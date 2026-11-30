@@ -6,7 +6,7 @@ import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/op
 import { loadData, InputError } from "./importers.mjs";
 import { autoCandidates, suggest } from "./candidates.mjs";
 import { makeFakeTransport, fakeModels } from "./fake.mjs";
-import { summarize, terminal, parseVolume } from "./verdict.mjs";
+import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
 import { html } from "./html.mjs";
 
 export class UsageError extends Error {}
@@ -34,6 +34,8 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   const concurrency = Math.round(num(args.concurrency ?? 6, "concurrency", 1, 32));
   let volume;
   try { volume = parseVolume(args.volume); } catch (e) { throw new UsageError(e.message); }
+  let bill;
+  try { bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new UsageError(e.message); }
   const promptText = readFileSync(resolve(cwd, String(args.prompt)), "utf8");
   const data = loadData(resolve(cwd, String(args.data)), promptText);
   if (data.rows.length < 30) err(`note: ${data.rows.length} rows. A paired verdict needs more than a handful; 100 or more is a good start.`);
@@ -100,8 +102,8 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     throw new UsageError(`a probe of the first rows puts the whole run at about $${r.estimate_usd ?? "?"}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
   }
   const result = r.result;
-  const sum = summarize(result, { volume });
-  const json = { ...result, clearbar: { cli: "clearbar", simulated, volume_per_month: volume, monthly: sum.monthly, unsettled: sum.unsettled, data_format: data.format } };
+  const sum = summarize(result, { volume, bill });
+  const json = { ...result, clearbar: { cli: "clearbar", simulated, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, data_format: data.format } };
   const files = { html: String(args.report || "clearbar-report.html"), json: String(args.json || "clearbar-result.json") };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
   writeFileSync(resolve(cwd, files.html), html(result, sum, { simulated }));

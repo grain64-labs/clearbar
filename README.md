@@ -4,19 +4,24 @@
 
 Per-token price tells you little: retries and bad outputs change what a finished task costs. Clearbar runs your baseline and cheaper candidate models on the same rows and tells you, with a paired test, whether the cheaper one is **not worse than what you ship today**, and what a successful task costs with retries counted.
 
-A real result (public data, run on 2026-11-04; yours will differ, which is the point of running it). The costs are what OpenRouter billed for each call (its `usage.cost`), retries included. The list prices stored with the result were read on 2026-11-05, two hours after the run ended; they are only used to re-check the verdict when prices change.
+A real result (public data, run on 2026-11-04; yours will differ, which is the point of running it). The costs are what OpenRouter billed for each call (its `usage.cost`), retries included. The list prices stored with the result were read on 2026-11-05, about five hours after the run ended; they are only used to re-check the verdict when prices change.
 
-Task: classification. Data: Amazon Polarity (fancyzhx/amazon_polarity), test split, 300 rows (Apache-2.0). Bar 88.0%, margin 5 points. The run tried 9 models; the table shows the baseline and the 4 cheapest that passed. The run cost, $0.215045, covers all 9 models and every retry.
+Task: classification into 77 intents. Data: BANKING77 (PolyAI/banking77), test split, 150 rows (CC BY 4.0). Bar 70.0%, margin 5 points. The table shows all 10 models the run tried; the run cost, $0.578772, covers all of them and every retry.
 
 | Model | Passed | Pass rate (95% interval) | Cost per successful task | vs baseline | Not worse than baseline by 5 points? |
 |---|---|---|---|---|---|
-| openai/gpt-6.1-sol | 296/300 | 98.7% (96.6%-99.5%) | $0.000319 | baseline | - |
-| mistralai/mistral-small-2603 | 293/300 | 97.7% (95.3%-98.9%) | $0.000019 | 94% cheaper | yes (it lost 4 rows the baseline won, won 1 it lost) |
-| anthropic/claude-haiku-5.5 | 292/300 | 97.3% (94.8%-98.6%) | $0.000023 | 93% cheaper | yes (it lost 4 rows the baseline won, won 0 it lost) |
-| openai/gpt-6-luna | 294/300 | 98.0% (95.7%-99.1%) | $0.000024 | 92% cheaper | yes (it lost 2 rows the baseline won, won 0 it lost) |
-| google/gemini-3.5-flash-lite | 296/300 | 98.7% (96.6%-99.5%) | $0.000041 | 87% cheaper | yes (it lost 0 rows the baseline won, won 0 it lost) |
+| openai/gpt-6.1-sol | 129/150 | 86.0% (79.5%-90.7%) | $0.001272 | baseline | - |
+| mistralai/mistral-small-2603 | 102/150 | 68.0% (60.2%-74.9%) | $0.000026 | 98% cheaper | not shown (it lost 31 rows the baseline won, won 4 it lost) |
+| openai/gpt-6-luna | 123/150 | 82.0% (75.1%-87.3%) | $0.000090 | 93% cheaper | not shown (it lost 8 rows the baseline won, won 2 it lost) |
+| meta-llama/llama-4-maverick | 107/150 | 71.3% (63.6%-78.0%) | $0.000125 | 90% cheaper | not shown (it lost 24 rows the baseline won, won 2 it lost) |
+| anthropic/claude-haiku-5.5 | 120/150 | 80.0% (72.9%-85.6%) | $0.000138 | 89% cheaper | not shown (it lost 12 rows the baseline won, won 3 it lost) |
+| qwen/qwen3.8-flash | 116/150 | 77.3% (70.0%-83.3%) | $0.000147 | 88% cheaper | not shown (it lost 15 rows the baseline won, won 2 it lost) |
+| deepseek/deepseek-v4.1-flash | 118/150 | 78.7% (71.4%-84.5%) | $0.000157 | 88% cheaper | not shown (it lost 14 rows the baseline won, won 3 it lost) |
+| google/gemini-3.5-flash-lite | 113/150 | 75.3% (67.9%-81.5%) | $0.000249 | 80% cheaper | not shown (it lost 18 rows the baseline won, won 2 it lost) |
+| openai/gpt-6.1-terra | 126/150 | 84.0% (77.3%-89.0%) | $0.000727 | 43% cheaper | yes (it lost 3 rows the baseline won, won 0 it lost) |
+| mistralai/mistral-large-4-0 | 95/150 | 63.3% (55.4%-70.6%) | $0.002274 | 79% dearer | not shown (it lost 34 rows the baseline won, won 2 it lost) |
 
-On 300 Amazon review rows, Mistral Small passes 97.7% against 98.7% for the baseline, at $0.000019 per successful task instead of $0.000319: 94% cheaper. Failures, method and the full table: https://clearbar.grain64.com/verdicts/amazon-sentiment/
+Every model cheaper than GPT-6.1 Terra clears the 70% bar or comes close, and every one of them fails the paired test: on the same rows, each gets more wrong than the baseline by more than the margin allows. GPT-6.1 Terra passes it (3 rows lost, 0 won) at $0.000727 per successful task instead of $0.001272: 43% cheaper. On a $500/month bill for this task, that is $214.23 a month saved. The cheapest model on the list would have cost you accuracy. Failures, method and the full table: https://clearbar.grain64.com/verdicts/banking77-intent/
 
 Prices move monthly. Check the table's date before you act on it.
 
@@ -30,24 +35,34 @@ Needs Node 20 or later. The download takes most of the time; the demo itself run
 
 ```text
 model                            passed  pass rate (95% interval)     $/success  tries    same as baseline?
-openai/gpt-6.1-sol              296/300  98.7% (96.6%-99.5%)          $0.000319   1.00    baseline
-mistralai/mistral-small-2603    293/300  97.7% (95.3%-98.9%)          $0.000019   1.00    yes (lost 4, won 1)
-anthropic/claude-haiku-5.5      292/300  97.3% (94.8%-98.6%)          $0.000023   1.01    yes (lost 4, won 0)
-...
+openai/gpt-6.1-sol              129/150  86.0% (79.5%-90.7%)          $0.001272   1.00    baseline
+mistralai/mistral-small-2603    102/150  68.0% (60.2%-74.9%)          $0.000026   1.00    not shown (lost 31, won 4)
+openai/gpt-6-luna               123/150  82.0% (75.1%-87.3%)          $0.000090   1.01    not shown (lost 8, won 2)
+meta-llama/llama-4-maverick     107/150  71.3% (63.6%-78.0%)          $0.000125   1.00    not shown (lost 24, won 2)
+anthropic/claude-haiku-5.5      120/150  80.0% (72.9%-85.6%)          $0.000138   1.03    not shown (lost 12, won 3)
+qwen/qwen3.8-flash              116/150  77.3% (70.0%-83.3%)          $0.000147   1.15    not shown (lost 15, won 2)
+deepseek/deepseek-v4.1-flash    118/150  78.7% (71.4%-84.5%)          $0.000157   1.21    not shown (lost 14, won 3)
+google/gemini-3.5-flash-lite    113/150  75.3% (67.9%-81.5%)          $0.000249   1.00    not shown (lost 18, won 2)
+openai/gpt-6.1-terra            126/150  84.0% (77.3%-89.0%)          $0.000727   1.00    yes (lost 3, won 0)
+mistralai/mistral-large-4-0      95/150  63.3% (55.4%-70.6%)          $0.002274   1.71    not shown (lost 34, won 2)
 
-VERDICT: switch to mistralai/mistral-small-2603.
-  Paired test: not worse than the baseline by more than 5 points: on the 300 rows both ran, it got 4 wrong that the baseline got right, and 1 right that the baseline got wrong (one-sided p = 0.0011, under 0.05).
-  Pass rate 97.7%, 95% interval 95.3% to 98.9% (bar 88.0%; baseline 98.7%, 96.6% to 99.5%).
-  Cost per successful task, retries counted: $0.000019 vs $0.000319 (94.0% less).
-  At 50,000 tasks a month: $15.95 -> $0.95, saving $15.00 a month.
+VERDICT: switch to openai/gpt-6.1-terra.
+  Paired test: not worse than the baseline by more than 5 points: on the 150 rows both ran, it got 3 wrong that the baseline got right, and 0 right that the baseline got wrong (one-sided p = 0.0459, under 0.05).
+  Pass rate 84.0%, 95% interval 77.3% to 89.0% (bar 70.0%; baseline 86.0%, 79.5% to 90.7%).
+  Cost per successful task, retries counted: $0.000727 vs $0.001272 (42.9% less).
+  On a $500/month bill for this task: you would pay $285.77, saving $214.23 a month.
+
+  Open: openai/gpt-6-luna got 8 rows wrong that openai/gpt-6.1-sol got right and 2 the other way; 150 rows are too few to call that within 5 points. If the pattern holds, 1,800 more rows would settle it.
 ```
+
+`--bill 2000/mo` restates the saving against your own bill, and `--volume 50000/mo` in tasks a month. `clearbar demo --dataset sentiment` prints the other stored verdict: 300 Amazon reviews, where nearly every model passes and Mistral Small is 94% cheaper (https://clearbar.grain64.com/verdicts/amazon-sentiment/).
 
 ## Run it on your own rows
 
 ```bash
 export OPENROUTER_API_KEY=...        # read from the environment only, never written to a file or report
 npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt \
-  --baseline openai/gpt-6.1-sol --candidates auto --bar 0.9 --volume 50000/mo
+  --baseline openai/gpt-6.1-sol --candidates auto --bar 0.9 --bill 500/mo
 ```
 
 You get the verdict in the terminal, `clearbar-report.html` (one self-contained file that lists the rows each model gets wrong) and `clearbar-result.json`. Finished calls are kept in `./.clearbar/`, so a re-run, or a run you stopped halfway, never pays twice for the same call. `--max-spend` (default $2) stops the run before it spends more.
@@ -57,7 +72,7 @@ To try it with no key and no spend, add `--fake`: a simulated model answers, and
 ```bash
 git clone https://github.com/grain64-labs/clearbar && cd clearbar
 node bin/clearbar.mjs run --data examples/pairs.csv --prompt examples/prompt.txt \
-  --baseline openai/gpt-6.1-sol --candidates auto --bar 0.9 --volume 50000/mo --fake
+  --baseline openai/gpt-6.1-sol --candidates auto --bar 0.9 --bill 500/mo --fake
 ```
 
 ### Your data
@@ -80,6 +95,7 @@ A row passes when the answer equals `expected` (ignoring case, extra spaces, sur
 | `--candidates auto` or `id,id,...` | `auto` (the default) takes up to 6 cheaper text models from the live OpenRouter list, the newest per provider, and prints which |
 | `--bar 0.9` | the pass rate a model must reach |
 | `--margin 0.05` | how much worse than the baseline still counts as the same (5 points) |
+| `--bill 500/mo` | what this task costs you a month today, for the saving on that bill |
 | `--volume 50000/mo` | your tasks a month, for the monthly saving |
 | `--max-spend 2` | dollars; the run stops before it spends more |
 | `--fake` | simulated run, no key, no model call, no spend |
@@ -99,7 +115,7 @@ Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization 
 
 - `lib/` is the verdict engine: the same files, byte for byte, that compute the verdicts in the public library. `engine.mjs` runs the calls and retries, `score.mjs` checks answers, `stats.mjs` has the Wilson interval and the paired test, `report.mjs` builds the result, `resume.mjs` keeps the cache, `openrouter.mjs` talks to OpenRouter, and `cli.mjs` is the engine's own runner, which `resume.mjs` calls. `judge.mjs` scores free-text summaries with a judge model; `engine.mjs` imports it, but `clearbar run` checks answers against `expected` or asserts and never calls a judge.
 - `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output.
-- `bin/clearbar.mjs` is the command. `demo/` holds the stored verdict the demo prints. `examples/` holds 100 rows to try.
+- `bin/clearbar.mjs` is the command. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try.
 
 ## Tests
 

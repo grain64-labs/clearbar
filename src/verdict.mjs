@@ -14,7 +14,15 @@ export function parseVolume(v) {
 
 const r2 = (x) => Math.round(x * 100) / 100;
 
-export function summarize(result, { volume = null } = {}) {
+/** "500", "$500", "500/mo", "$1.2k/month" -> dollars a month. */
+export function parseBill(v) {
+  if (v == null || v === "") return null;
+  const m = String(v).replace(/[$,_\s]/g, "").match(/^(\d+(?:\.\d+)?)(k)?(?:\/(?:mo|month))?$/i);
+  if (!m || Number(m[1]) <= 0) throw new Error(`--bill ${v}: write your monthly bill for this task in dollars, e.g. 500/mo`);
+  return Number(m[1]) * (m[2] ? 1e3 : 1);
+}
+
+export function summarize(result, { volume = null, bill = null } = {}) {
   const base = result.models.find((m) => m.is_baseline);
   const v = result.verdict;
   const pick = v.kind === "switch" ? result.models.find((m) => m.model === v.model) : null;
@@ -35,12 +43,20 @@ export function summarize(result, { volume = null } = {}) {
   } else if (volume && base.cost_per_success != null) {
     monthly = { volume, baseline_usd: r2(base.cost_per_success * volume), pick_usd: null, saving_usd: 0 };
   }
-  return { kind: v.kind, base, pick, margin, unsettled, monthly };
+  // Against a bill: what this task costs today on the baseline, scaled by cost per successful task.
+  let onBill = null;
+  if (bill && pick && base.cost_per_success) {
+    const after = r2(bill * (pick.cost_per_success / base.cost_per_success));
+    onBill = { bill_usd: r2(bill), pick_usd: after, saving_usd: r2(bill - after) };
+  }
+  return { kind: v.kind, base, pick, margin, unsettled, monthly, bill: onBill };
 }
 
 export const pc = (x) => (x * 100).toFixed(1) + "%";
 export const usd = (x) => (x == null ? "-" : "$" + (x < 0.01 ? x.toFixed(6) : x.toFixed(x < 10 ? 4 : 2)));
 export const money = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Whole dollars without cents ($500), otherwise money(). */
+export const dollars = (x) => (Number.isInteger(x) ? "$" + x.toLocaleString("en-US") : money(x));
 const pts = (m) => Math.round(m * 1000) / 10;
 
 /** The paired sentence for one candidate. */
@@ -81,6 +97,7 @@ export function terminal(result, sum, { simulated = false, files = null, header 
     L.push(`  Pass rate ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (bar ${pc(result.threshold)}; baseline ${pc(b.pass_rate)}, ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}).`);
     if (p.wilson_lo < result.threshold) L.push(`  The interval reaches below your bar: the pass rate clears it, but more rows would make that firm.`);
     L.push(`  Cost per successful task, retries counted: ${usd(p.cost_per_success)} vs ${usd(b.cost_per_success)} (${pc(result.verdict.saving_pct)} less).`);
+    if (sum.bill) L.push(`  On a ${dollars(sum.bill.bill_usd)}/month bill for this task: you would pay ${money(sum.bill.pick_usd)}, saving ${money(sum.bill.saving_usd)} a month.`);
     if (sum.monthly) L.push(`  At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month: ${money(sum.monthly.baseline_usd)} -> ${money(sum.monthly.pick_usd)}, saving ${money(sum.monthly.saving_usd)} a month.`);
   } else {
     L.push(`VERDICT: keep ${result.baseline}. No cheaper candidate is shown to be as good on these rows at your bar.`);

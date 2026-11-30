@@ -8,7 +8,13 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// The fake serves the sentiment verdict's models: every one of them passes, so a --fake run shows a switch.
 export const DEMO_FILE = resolve(here, "../demo/amazon-sentiment.json");
+/** The stored verdicts `clearbar demo` can print; the first is the default. */
+export const DEMOS = {
+  banking77: resolve(here, "../demo/banking77-intent.json"),
+  sentiment: DEMO_FILE,
+};
 
 export function hash01(s) {
   return parseInt(createHash("sha256").update(s).digest("hex").slice(0, 12), 16) / 2 ** 48;

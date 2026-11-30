@@ -17,9 +17,34 @@ const EX = resolve(here, "../examples");
 const cleanEnv = { PATH: process.env.PATH, HOME: process.env.HOME };
 const cli = (args, cwd, extra = {}) => spawnSync(process.execPath, [BIN, ...args], { cwd, env: { ...cleanEnv, ...extra }, encoding: "utf8", timeout: 60000 });
 
-test("demo prints the stored real verdict in well under 30 s with no key", () => {
+test("demo defaults to BANKING77: the cheapest fail the paired test, GPT-6.1 Terra passes, saving stated on a $500 bill", () => {
   const t0 = Date.now();
   const r = cli(["demo"], mkdtempSync(join(tmpdir(), "cb-demo-")));
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(Date.now() - t0 < 30000);
+  assert.match(r.stdout, /150 rows of BANKING77/);
+  assert.match(r.stdout, /mistralai\/mistral-small-2603 +102\/150 .*not shown \(lost 31, won 4\)/);
+  assert.match(r.stdout, /VERDICT: switch to openai\/gpt-6\.1-terra\./);
+  assert.match(r.stdout, /lost 3, won 0/);
+  assert.match(r.stdout, /\$0\.000727 vs \$0\.001272 \(42\.9% less\)/);
+  assert.match(r.stdout, /On a \$500\/month bill for this task: you would pay \$285\.77, saving \$214\.23 a month\./);
+  assert.match(r.stdout, /demo --dataset sentiment/);
+});
+
+test("demo --bill and --volume restate the saving; an unknown --dataset is refused", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cb-demo-"));
+  const r = cli(["demo", "--bill", "$2k/mo", "--volume", "10000/mo"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /On a \$2,000\/month bill for this task: you would pay \$1,143\.08, saving \$856\.92 a month\./);
+  assert.match(r.stdout, /At 10,000 tasks a month: \$12\.72 -> \$7\.27, saving \$5\.45 a month\./);
+  const bad = cli(["demo", "--dataset", "nope"], dir);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /choose one of banking77, sentiment/);
+});
+
+test("demo --dataset sentiment prints the stored Amazon verdict in well under 30 s with no key", () => {
+  const t0 = Date.now();
+  const r = cli(["demo", "--dataset", "sentiment"], mkdtempSync(join(tmpdir(), "cb-demo-")));
   assert.equal(r.status, 0, r.stderr);
   assert.ok(Date.now() - t0 < 30000);
   assert.match(r.stdout, /VERDICT: switch to mistralai\/mistral-small-2603\./);

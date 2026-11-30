@@ -4,8 +4,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { run, UsageError } from "../src/run.mjs";
 import { InputError } from "../src/importers.mjs";
-import { DEMO_FILE } from "../src/fake.mjs";
-import { summarize, terminal, parseVolume } from "../src/verdict.mjs";
+import { DEMOS } from "../src/fake.mjs";
+import { summarize, terminal, parseVolume, parseBill } from "../src/verdict.mjs";
 import { html } from "../src/html.mjs";
 import { FatalRunError } from "../lib/engine.mjs";
 
@@ -13,9 +13,13 @@ const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 
 const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your own data?
 
-  clearbar demo [--volume 50000/mo] [--report]
-      Prints a stored real verdict (300 public Amazon reviews). No key, no model call.
-      --report also writes clearbar-demo-report.html.
+  clearbar demo [--dataset banking77|sentiment] [--bill 500/mo] [--volume 50000/mo] [--report]
+      Prints a stored real verdict. No key, no model call.
+      --dataset   banking77 (default): 150 bank customer messages, 77 intents; the cheapest
+                  models fail and one passes. sentiment: 300 Amazon reviews; nearly all pass.
+      --bill      your monthly bill for this task in dollars (default 500/mo), for the saving
+      --volume    tasks per month, for a saving in tasks instead
+      --report    also writes clearbar-demo-report.html.
 
   clearbar run --data pairs.csv --prompt prompt.txt --baseline <model id> [options]
       --data        .csv or .jsonl with input and expected columns (other columns can fill
@@ -28,6 +32,7 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --bar         pass rate a model must reach, 0-1 (default 0.9)
       --margin      how much worse than the baseline still counts as the same, 0-0.5 (default 0.05)
       --volume      your tasks per month, e.g. 50000/mo, for the monthly saving
+      --bill        what this task costs you a month today, e.g. 500/mo, for the saving on it
       --max-spend   stop before spending more than this many dollars (default 2)
       --fake        simulated run: no key, no model call, no spend (try the tool, run the tests)
 
@@ -53,9 +58,15 @@ export function parseArgs(argv) {
 }
 
 function demo(args) {
-  const result = JSON.parse(readFileSync(DEMO_FILE, "utf8"));
-  const volume = parseVolume(args.volume && args.volume !== true ? args.volume : "50000/mo");
-  const sum = summarize(result, { volume });
+  const name = args.dataset && args.dataset !== true ? String(args.dataset).toLowerCase() : "banking77";
+  if (!DEMOS[name]) throw new UsageError(`--dataset ${args.dataset}: choose one of ${Object.keys(DEMOS).join(", ")}`);
+  const result = JSON.parse(readFileSync(DEMOS[name], "utf8"));
+  let volume, bill;
+  try {
+    volume = parseVolume(args.volume && args.volume !== true ? args.volume : null);
+    bill = parseBill(args.bill && args.bill !== true ? args.bill : "500/mo");
+  } catch (e) { throw new UsageError(e.message); }
+  const sum = summarize(result, { volume, bill });
   const header = `A stored real verdict: ${result.dataset.rows} rows of ${result.dataset.name} (${result.dataset.licence}), run ${result.ran_at.slice(0, 10)}.\nNo key, no model call. Prices move monthly: yours will differ, which is why you run it on your own rows.`;
   let files = null;
   if (args.report) {
@@ -63,7 +74,8 @@ function demo(args) {
     files = { html: "clearbar-demo-report.html", json: "(stored, not written)" };
   }
   console.log(terminal(result, sum, { header, files }));
-  console.log(`\nYour turn, on your own rows (key from OPENROUTER_API_KEY; add --fake to try it with no key):\n  npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline ${result.baseline} --candidates auto --bar 0.9 --volume 50000/mo`);
+  console.log(`\nYour turn, on your own rows (key from OPENROUTER_API_KEY; add --fake to try it with no key):\n  npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline ${result.baseline} --candidates auto --bar 0.9 --bill 500/mo`);
+  if (name === "banking77") console.log(`\nThe sentiment demo, where nearly every model passes: npx github:grain64-labs/clearbar demo --dataset sentiment`);
 }
 
 async function main() {

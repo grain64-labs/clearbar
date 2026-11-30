@@ -1,0 +1,1634 @@
+{
+  "schema": "clearbar.verdict.v1",
+  "slug": "banking77-intent",
+  "title": "Banking customer-message intent classification (77 intents)",
+  "task": "classification",
+  "ran_at": "2026-11-04T23:31:48.546Z",
+  "price_snapshot_at": "2026-11-05T04:12:42.348Z",
+  "dataset": {
+    "file": "data/banking77-intent.jsonl",
+    "name": "BANKING77 (PolyAI/banking77), test split",
+    "source": "https://huggingface.co/datasets/PolyAI/banking77",
+    "licence": "CC BY 4.0",
+    "sample": "150 rows drawn with a fixed seed from the 3,080-row test split",
+    "rows": 150
+  },
+  "threshold": 0.7,
+  "margin": 0.05,
+  "retries": 2,
+  "temperature": 0,
+  "max_tokens": 256,
+  "system_prompt": "You route banking customer messages. Choose the single intent from the label list that best matches the message. Reply with the label exactly as written and nothing else.",
+  "baseline": "openai/gpt-6.1-sol",
+  "models": [
+    {
+      "model": "openai/gpt-6.1-sol",
+      "is_baseline": true,
+      "cells": 150,
+      "successes": 129,
+      "pass_rate": 0.86,
+      "wilson_lo": 0.7954,
+      "wilson_hi": 0.9066,
+      "attempts": 150,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.164042,
+      "cost_per_success": 0.001272,
+      "cost_per_1k_tasks": 1.093613,
+      "cost_estimated": false,
+      "latency_p50_ms": 393,
+      "latency_p95_ms": 575,
+      "status": "cleared",
+      "paired": null,
+      "price": {
+        "prompt_per_mtok": 2,
+        "completion_per_mtok": 10
+      }
+    },
+    {
+      "model": "openai/gpt-6.1-terra",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 126,
+      "pass_rate": 0.84,
+      "wilson_lo": 0.773,
+      "wilson_hi": 0.8901,
+      "attempts": 150,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.091546,
+      "cost_per_success": 0.000727,
+      "cost_per_1k_tasks": 0.610307,
+      "cost_estimated": false,
+      "latency_p50_ms": 418,
+      "latency_p95_ms": 691,
+      "status": "cleared",
+      "paired": {
+        "b": 3,
+        "c": 0,
+        "n": 150,
+        "diff": -0.02,
+        "p": 0.045912,
+        "non_inferior": true,
+        "margin": 0.05,
+        "note": null
+      },
+      "price": {
+        "prompt_per_mtok": 1,
+        "completion_per_mtok": 5
+      }
+    },
+    {
+      "model": "openai/gpt-6-luna",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 123,
+      "pass_rate": 0.82,
+      "wilson_lo": 0.7508,
+      "wilson_hi": 0.8732,
+      "attempts": 151,
+      "attempts_per_task": 1.0067,
+      "retries_total": 1,
+      "retry_cost_share": 0.0156,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.011092,
+      "cost_per_success": 0.00009,
+      "cost_per_1k_tasks": 0.073949,
+      "cost_estimated": false,
+      "latency_p50_ms": 390,
+      "latency_p95_ms": 724,
+      "status": "cleared",
+      "paired": {
+        "b": 8,
+        "c": 2,
+        "n": 150,
+        "diff": -0.04,
+        "p": 0.322561,
+        "non_inferior": false,
+        "margin": 0.05,
+        "note": "openai/gpt-6-luna got 8 rows wrong that openai/gpt-6.1-sol got right and 2 the other way; 150 rows are too few to call that within 5 points. If the pattern holds, about 1950 rows (1800 more) would settle it."
+      },
+      "price": {
+        "prompt_per_mtok": 0.1,
+        "completion_per_mtok": 0.5
+      }
+    },
+    {
+      "model": "anthropic/claude-haiku-5.5",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 120,
+      "pass_rate": 0.8,
+      "wilson_lo": 0.7289,
+      "wilson_hi": 0.8562,
+      "attempts": 155,
+      "attempts_per_task": 1.0333,
+      "retries_total": 5,
+      "retry_cost_share": 0.0585,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.016501,
+      "cost_per_success": 0.000138,
+      "cost_per_1k_tasks": 0.110008,
+      "cost_estimated": false,
+      "latency_p50_ms": 249,
+      "latency_p95_ms": 410,
+      "status": "cleared",
+      "paired": {
+        "b": 12,
+        "c": 3,
+        "n": 150,
+        "diff": -0.06,
+        "p": 0.656321,
+        "non_inferior": false,
+        "margin": 0.05,
+        "note": "anthropic/claude-haiku-5.5 got 12 rows wrong that openai/gpt-6.1-sol got right and 3 the other way, 6 points lower on 150 rows. That is past your 5-point tolerance, so more rows would confirm the gap, not close it."
+      },
+      "price": {
+        "prompt_per_mtok": 0.1,
+        "completion_per_mtok": 0.5
+      }
+    },
+    {
+      "model": "google/gemini-3.5-flash-lite",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 113,
+      "pass_rate": 0.7533,
+      "wilson_lo": 0.6786,
+      "wilson_hi": 0.8154,
+      "attempts": 150,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.028089,
+      "cost_per_success": 0.000249,
+      "cost_per_1k_tasks": 0.187261,
+      "cost_estimated": false,
+      "latency_p50_ms": 406,
+      "latency_p95_ms": 608,
+      "status": "borderline",
+      "paired": {
+        "b": 18,
+        "c": 2,
+        "n": 150,
+        "diff": -0.1067,
+        "p": 0.982928,
+        "non_inferior": false,
+        "margin": 0.05,
+        "note": "google/gemini-3.5-flash-lite got 18 rows wrong that openai/gpt-6.1-sol got right and 2 the other way, 10.7 points lower on 150 rows. That is past your 5-point tolerance, so more rows would confirm the gap, not close it."
+      },
+      "price": {
+        "prompt_per_mtok": 0.3,
+        "completion_per_mtok": 2.5
+      }
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 118,
+      "pass_rate": 0.7867,
+      "wilson_lo": 0.7144,
+      "wilson_hi": 0.8446,
+      "attempts": 182,
+      "attempts_per_task": 1.2133,
+      "retries_total": 32,
+      "retry_cost_share": 0.3129,
+      "invalid_final": 11,
+      "errors": 0,
+      "cost_total": 0.018474,
+      "cost_per_success": 0.000157,
+      "cost_per_1k_tasks": 0.123162,
+      "cost_estimated": false,
+      "latency_p50_ms": 347,
+      "latency_p95_ms": 1063,
+      "status": "cleared",
+      "paired": {
+        "b": 14,
+        "c": 3,
+        "n": 150,
+        "diff": -0.0733,
+        "p": 0.816431,
+        "non_inferior": false,
+        "margin": 0.05,
+        "note": "deepseek/deepseek-v4.1-flash got 14 rows wrong that openai/gpt-6.1-sol got right and 3 the other way, 7.3 points lower on 150 rows. That is past your 5-point tolerance, so more rows would confirm the gap, not close it."
+      },
+      "price": {
+        "prompt_per_mtok": 0.045,
+        "completion_per_mtok": 0.5
+      }
+    },
+    {
+      "model": "qwen/qwen3.8-flash",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 116,
+      "pass_rate": 0.7733,
+      "wilson_lo": 0.7,
+      "wilson_hi": 0.833,
+      "attempts": 173,
+      "attempts_per_task": 1.1533,
+      "retries_total": 23,
+      "retry_cost_share": 0.1979,
+      "invalid_final": 8,
+      "errors": 0,
+      "cost_total": 0.017032,
+      "cost_per_success": 0.000147,
+      "cost_per_1k_tasks": 0.113544,
+      "cost_estimated": false,
+      "latency_p50_ms": 863,
+      "latency_p95_ms": 6727,
+      "status": "borderline",
+      "paired": {
+        "b": 15,
+        "c": 2,
+        "n": 150,
+        "diff": -0.0867,
+        "p": 0.929563,
+        "non_inferior": false,
+        "margin": 0.05,
+        "note": "qwen/qwen3.8-flash got 15 rows wrong that openai/gpt-6.1-sol got right and 2 the other way, 8.7 points lower on 150 rows. That is past your 5-point tolerance, so more rows would confirm the gap, not close it."
+      },
+      "price": {
+        "prompt_per_mtok": 0.15,
+        "completion_per_mtok": 0.47
+      }
+    },
+    {
+      "model": "mistralai/mistral-small-2603",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 102,
+      "pass_rate": 0.68,
+      "wilson_lo": 0.6017,
+      "wilson_hi": 0.7494,
+      "attempts": 150,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.00265,
+      "cost_per_success": 0.000026,
+      "cost_per_1k_tasks": 0.017664,
+      "cost_estimated": false,
+      "latency_p50_ms": 339,
+      "latency_p95_ms": 885,
+      "status": "below bar",
+      "paired": {
+        "b": 31,
+        "c": 4,
+        "n": 150,
+        "diff": -0.18,
+        "p": 0.999775,
+        "non_inferior": false,
+        "margin": 0.05,
+        "note": null
+      },
+      "price": {
+        "prompt_per_mtok": 0.15,
+        "completion_per_mtok": 0.6
+      }
+    },
+    {
+      "model": "meta-llama/llama-4-maverick",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 107,
+      "pass_rate": 0.7133,
+      "wilson_lo": 0.6364,
+      "wilson_hi": 0.7797,
+      "attempts": 150,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.013341,
+      "cost_per_success": 0.000125,
+      "cost_per_1k_tasks": 0.088941,
+      "cost_estimated": false,
+      "latency_p50_ms": 402,
+      "latency_p95_ms": 577,
+      "status": "borderline",
+      "paired": {
+        "b": 24,
+        "c": 2,
+        "n": 150,
+        "diff": -0.1467,
+        "p": 0.999172,
+        "non_inferior": false,
+        "margin": 0.05,
+        "note": "meta-llama/llama-4-maverick got 24 rows wrong that openai/gpt-6.1-sol got right and 2 the other way, 14.7 points lower on 150 rows. That is past your 5-point tolerance, so more rows would confirm the gap, not close it."
+      },
+      "price": {
+        "prompt_per_mtok": 0.35,
+        "completion_per_mtok": 1
+      },
+      "refreshed_at": "2026-11-05T01:49:15.059Z"
+    },
+    {
+      "model": "mistralai/mistral-large-4-0",
+      "is_baseline": false,
+      "cells": 150,
+      "successes": 95,
+      "pass_rate": 0.6333,
+      "wilson_lo": 0.5538,
+      "wilson_hi": 0.7062,
+      "attempts": 256,
+      "attempts_per_task": 1.7067,
+      "retries_total": 106,
+      "retry_cost_share": 0.4459,
+      "invalid_final": 45,
+      "failure_kinds": {
+        "empty_reply": 45,
+        "wrong_answer": 10
+      },
+      "errors": 0,
+      "cost_total": 0.216005,
+      "cost_per_success": 0.002274,
+      "cost_per_1k_tasks": 1.440035,
+      "cost_estimated": false,
+      "latency_p50_ms": 1007,
+      "latency_p95_ms": 4489,
+      "status": "below bar",
+      "paired": {
+        "b": 34,
+        "c": 2,
+        "n": 150,
+        "diff": -0.2133,
+        "p": 0.999995,
+        "non_inferior": false,
+        "margin": 0.05,
+        "note": null
+      },
+      "price": {
+        "prompt_per_mtok": 0.7,
+        "completion_per_mtok": 2.1
+      },
+      "added_at": "2026-11-05T04:12:42.350Z"
+    }
+  ],
+  "verdict": {
+    "kind": "switch",
+    "model": "openai/gpt-6.1-terra",
+    "matches_baseline": true,
+    "cost_per_success": 0.000727,
+    "baseline_cost_per_success": 0.001272,
+    "saving_pct": 0.4285
+  },
+  "payback": [
+    {
+      "monthly_bill": 200,
+      "monthly_saving": 85.69,
+      "days_to_repay": [
+        {
+          "price": 19,
+          "days": 6.7
+        },
+        {
+          "price": 49,
+          "days": 17.2
+        }
+      ]
+    },
+    {
+      "monthly_bill": 500,
+      "monthly_saving": 214.23,
+      "days_to_repay": [
+        {
+          "price": 19,
+          "days": 2.7
+        },
+        {
+          "price": 49,
+          "days": 6.9
+        }
+      ]
+    },
+    {
+      "monthly_bill": 2000,
+      "monthly_saving": 856.92,
+      "days_to_repay": [
+        {
+          "price": 19,
+          "days": 0.7
+        },
+        {
+          "price": 49,
+          "days": 1.7
+        }
+      ]
+    }
+  ],
+  "failures": {
+    "openai/gpt-6.1-sol": [
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "lost_or_stolen_card",
+        "outcome": "wrong",
+        "reason": "predicted lost_or_stolen_card",
+        "attempts": 1
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-42",
+        "input": "When will the card arrive?",
+        "expected": "card_delivery_estimate",
+        "got": "card_arrival",
+        "outcome": "wrong",
+        "reason": "predicted card_arrival",
+        "attempts": 1
+      },
+      {
+        "row": "b77-49",
+        "input": "Can I also transfer with SWIFT?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      },
+      {
+        "row": "b77-54",
+        "input": "Are there restrictions for my disposable card since it does not seem to be working?",
+        "expected": "virtual_card_not_working",
+        "got": "disposable_card_limits",
+        "outcome": "wrong",
+        "reason": "predicted disposable_card_limits",
+        "attempts": 1
+      },
+      {
+        "row": "b77-64",
+        "input": "The transactions showing up are strange, I think my card was used without me knowing.",
+        "expected": "compromised_card",
+        "got": "card_payment_not_recognised",
+        "outcome": "wrong",
+        "reason": "predicted card_payment_not_recognised",
+        "attempts": 1
+      },
+      {
+        "row": "b77-80",
+        "input": "how long do money transfers take?",
+        "expected": "transfer_not_received_by_recipient",
+        "got": "transfer_timing",
+        "outcome": "wrong",
+        "reason": "predicted transfer_timing",
+        "attempts": 1
+      },
+      {
+        "row": "b77-93",
+        "input": "My child needs a card, how can I add them to the account I currently have?",
+        "expected": "getting_spare_card",
+        "got": "age_limit",
+        "outcome": "wrong",
+        "reason": "predicted age_limit",
+        "attempts": 1
+      },
+      {
+        "row": "b77-101",
+        "input": "A couple weeks ago some money was deducted from my account by some seller that I don't remember. I'm pretty sure I didn't do that, but is it possible to trace back who that is just to make sure?",
+        "expected": "direct_debit_payment_not_recognised",
+        "got": "card_payment_not_recognised",
+        "outcome": "wrong",
+        "reason": "predicted card_payment_not_recognised",
+        "attempts": 1
+      },
+      {
+        "row": "b77-104",
+        "input": "Where has my available money come from?",
+        "expected": "verify_source_of_funds",
+        "got": "receiving_money",
+        "outcome": "wrong",
+        "reason": "predicted receiving_money",
+        "attempts": 1
+      }
+    ],
+    "openai/gpt-6.1-terra": [
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "lost_or_stolen_card",
+        "outcome": "wrong",
+        "reason": "predicted lost_or_stolen_card",
+        "attempts": 1
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-38",
+        "input": "I would appreciate that someone let me know when there is an extra charge for payments. I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.",
+        "expected": "card_payment_fee_charged",
+        "got": "extra_charge_on_statement",
+        "outcome": "wrong",
+        "reason": "predicted extra_charge_on_statement",
+        "attempts": 1
+      },
+      {
+        "row": "b77-42",
+        "input": "When will the card arrive?",
+        "expected": "card_delivery_estimate",
+        "got": "card_arrival",
+        "outcome": "wrong",
+        "reason": "predicted card_arrival",
+        "attempts": 1
+      },
+      {
+        "row": "b77-49",
+        "input": "Can I also transfer with SWIFT?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      },
+      {
+        "row": "b77-54",
+        "input": "Are there restrictions for my disposable card since it does not seem to be working?",
+        "expected": "virtual_card_not_working",
+        "got": "disposable_card_limits",
+        "outcome": "wrong",
+        "reason": "predicted disposable_card_limits",
+        "attempts": 1
+      },
+      {
+        "row": "b77-64",
+        "input": "The transactions showing up are strange, I think my card was used without me knowing.",
+        "expected": "compromised_card",
+        "got": "card_payment_not_recognised",
+        "outcome": "wrong",
+        "reason": "predicted card_payment_not_recognised",
+        "attempts": 1
+      },
+      {
+        "row": "b77-80",
+        "input": "how long do money transfers take?",
+        "expected": "transfer_not_received_by_recipient",
+        "got": "transfer_timing",
+        "outcome": "wrong",
+        "reason": "predicted transfer_timing",
+        "attempts": 1
+      },
+      {
+        "row": "b77-93",
+        "input": "My child needs a card, how can I add them to the account I currently have?",
+        "expected": "getting_spare_card",
+        "got": "age_limit",
+        "outcome": "wrong",
+        "reason": "predicted age_limit",
+        "attempts": 1
+      }
+    ],
+    "openai/gpt-6-luna": [
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "lost_or_stolen_card",
+        "outcome": "wrong",
+        "reason": "predicted lost_or_stolen_card",
+        "attempts": 1
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-38",
+        "input": "I would appreciate that someone let me know when there is an extra charge for payments. I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.",
+        "expected": "card_payment_fee_charged",
+        "got": "extra_charge_on_statement",
+        "outcome": "wrong",
+        "reason": "predicted extra_charge_on_statement",
+        "attempts": 1
+      },
+      {
+        "row": "b77-44",
+        "input": "How can I lookup where funds came from?",
+        "expected": "verify_source_of_funds",
+        "got": "receiving_money",
+        "outcome": "wrong",
+        "reason": "predicted receiving_money",
+        "attempts": 1
+      },
+      {
+        "row": "b77-47",
+        "input": "how much do you charge to accept transfers",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-49",
+        "input": "Can I also transfer with SWIFT?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      },
+      {
+        "row": "b77-54",
+        "input": "Are there restrictions for my disposable card since it does not seem to be working?",
+        "expected": "virtual_card_not_working",
+        "got": "disposable_card_limits",
+        "outcome": "wrong",
+        "reason": "predicted disposable_card_limits",
+        "attempts": 1
+      },
+      {
+        "row": "b77-64",
+        "input": "The transactions showing up are strange, I think my card was used without me knowing.",
+        "expected": "compromised_card",
+        "got": "card_payment_not_recognised",
+        "outcome": "wrong",
+        "reason": "predicted card_payment_not_recognised",
+        "attempts": 1
+      },
+      {
+        "row": "b77-66",
+        "input": "Where is my transfer from [country]?",
+        "expected": "balance_not_updated_after_bank_transfer",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      }
+    ],
+    "anthropic/claude-haiku-5.5": [
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "lost_or_stolen_card",
+        "outcome": "wrong",
+        "reason": "predicted lost_or_stolen_card",
+        "attempts": 1
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-38",
+        "input": "I would appreciate that someone let me know when there is an extra charge for payments. I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.",
+        "expected": "card_payment_fee_charged",
+        "got": "extra_charge_on_statement",
+        "outcome": "wrong",
+        "reason": "predicted extra_charge_on_statement",
+        "attempts": 1
+      },
+      {
+        "row": "b77-42",
+        "input": "When will the card arrive?",
+        "expected": "card_delivery_estimate",
+        "got": "card_arrival",
+        "outcome": "wrong",
+        "reason": "predicted card_arrival",
+        "attempts": 1
+      },
+      {
+        "row": "b77-44",
+        "input": "How can I lookup where funds came from?",
+        "expected": "verify_source_of_funds",
+        "got": "receiving_money",
+        "outcome": "wrong",
+        "reason": "predicted receiving_money",
+        "attempts": 1
+      },
+      {
+        "row": "b77-47",
+        "input": "how much do you charge to accept transfers",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "receiving_money",
+        "outcome": "wrong",
+        "reason": "predicted receiving_money",
+        "attempts": 1
+      },
+      {
+        "row": "b77-49",
+        "input": "Can I also transfer with SWIFT?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      },
+      {
+        "row": "b77-51",
+        "input": "I believe someone is using my card without my agreement!",
+        "expected": "compromised_card",
+        "got": "card_payment_not_recognised",
+        "outcome": "wrong",
+        "reason": "predicted card_payment_not_recognised",
+        "attempts": 2
+      },
+      {
+        "row": "b77-54",
+        "input": "Are there restrictions for my disposable card since it does not seem to be working?",
+        "expected": "virtual_card_not_working",
+        "got": "disposable_card_limits",
+        "outcome": "wrong",
+        "reason": "predicted disposable_card_limits",
+        "attempts": 1
+      }
+    ],
+    "google/gemini-3.5-flash-lite": [
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "lost_or_stolen_card",
+        "outcome": "wrong",
+        "reason": "predicted lost_or_stolen_card",
+        "attempts": 1
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-38",
+        "input": "I would appreciate that someone let me know when there is an extra charge for payments. I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.",
+        "expected": "card_payment_fee_charged",
+        "got": "extra_charge_on_statement",
+        "outcome": "wrong",
+        "reason": "predicted extra_charge_on_statement",
+        "attempts": 1
+      },
+      {
+        "row": "b77-42",
+        "input": "When will the card arrive?",
+        "expected": "card_delivery_estimate",
+        "got": "card_arrival",
+        "outcome": "wrong",
+        "reason": "predicted card_arrival",
+        "attempts": 1
+      },
+      {
+        "row": "b77-47",
+        "input": "how much do you charge to accept transfers",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-49",
+        "input": "Can I also transfer with SWIFT?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-53",
+        "input": "Can I give my friends access to my account so they can top it up for me?",
+        "expected": "topping_up_by_card",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      },
+      {
+        "row": "b77-54",
+        "input": "Are there restrictions for my disposable card since it does not seem to be working?",
+        "expected": "virtual_card_not_working",
+        "got": "disposable_card_limits",
+        "outcome": "wrong",
+        "reason": "predicted disposable_card_limits",
+        "attempts": 1
+      },
+      {
+        "row": "b77-58",
+        "input": "How do I know which ATMs will accept this card?",
+        "expected": "atm_support",
+        "got": "card_acceptance",
+        "outcome": "wrong",
+        "reason": "predicted card_acceptance",
+        "attempts": 1
+      }
+    ],
+    "deepseek/deepseek-v4.1-flash": [
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "lost_or_stolen_card",
+        "outcome": "wrong",
+        "reason": "predicted lost_or_stolen_card",
+        "attempts": 1
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-34",
+        "input": "Any fee for topping up?",
+        "expected": "top_up_by_card_charge",
+        "got": "",
+        "outcome": "invalid",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-44",
+        "input": "How can I lookup where funds came from?",
+        "expected": "verify_source_of_funds",
+        "got": "",
+        "outcome": "invalid",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-47",
+        "input": "how much do you charge to accept transfers",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-49",
+        "input": "Can I also transfer with SWIFT?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "",
+        "outcome": "invalid",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-54",
+        "input": "Are there restrictions for my disposable card since it does not seem to be working?",
+        "expected": "virtual_card_not_working",
+        "got": "disposable_card_limits",
+        "outcome": "wrong",
+        "reason": "predicted disposable_card_limits",
+        "attempts": 1
+      },
+      {
+        "row": "b77-53",
+        "input": "Can I give my friends access to my account so they can top it up for me?",
+        "expected": "topping_up_by_card",
+        "got": "",
+        "outcome": "invalid",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-66",
+        "input": "Where is my transfer from [country]?",
+        "expected": "balance_not_updated_after_bank_transfer",
+        "got": "",
+        "outcome": "invalid",
+        "reason": "empty output",
+        "attempts": 3
+      }
+    ],
+    "qwen/qwen3.8-flash": [
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "",
+        "outcome": "invalid",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-38",
+        "input": "I would appreciate that someone let me know when there is an extra charge for payments. I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.",
+        "expected": "card_payment_fee_charged",
+        "got": "extra_charge_on_statement",
+        "outcome": "wrong",
+        "reason": "predicted extra_charge_on_statement",
+        "attempts": 1
+      },
+      {
+        "row": "b77-34",
+        "input": "Any fee for topping up?",
+        "expected": "top_up_by_card_charge",
+        "got": "",
+        "outcome": "invalid",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-47",
+        "input": "how much do you charge to accept transfers",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-49",
+        "input": "Can I also transfer with SWIFT?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      },
+      {
+        "row": "b77-53",
+        "input": "Can I give my friends access to my account so they can top it up for me?",
+        "expected": "topping_up_by_card",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      },
+      {
+        "row": "b77-54",
+        "input": "Are there restrictions for my disposable card since it does not seem to be working?",
+        "expected": "virtual_card_not_working",
+        "got": "disposable_card_limits",
+        "outcome": "wrong",
+        "reason": "predicted disposable_card_limits",
+        "attempts": 1
+      },
+      {
+        "row": "b77-64",
+        "input": "The transactions showing up are strange, I think my card was used without me knowing.",
+        "expected": "compromised_card",
+        "got": "card_payment_not_recognised",
+        "outcome": "wrong",
+        "reason": "predicted card_payment_not_recognised",
+        "attempts": 1
+      }
+    ],
+    "mistralai/mistral-small-2603": [
+      {
+        "row": "b77-2",
+        "input": "There was an error in exchange rate for my cash withdrawal",
+        "expected": "wrong_exchange_rate_for_cash_withdrawal",
+        "got": "exchange_rate",
+        "outcome": "wrong",
+        "reason": "predicted exchange_rate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "lost_or_stolen_card",
+        "outcome": "wrong",
+        "reason": "predicted lost_or_stolen_card",
+        "attempts": 1
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-16",
+        "input": "In what ATM can I change my pin?",
+        "expected": "change_pin",
+        "got": "atm_support",
+        "outcome": "wrong",
+        "reason": "predicted atm_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-22",
+        "input": "Is there any place I cannot use my card?",
+        "expected": "card_acceptance",
+        "got": "country_support",
+        "outcome": "wrong",
+        "reason": "predicted country_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-23",
+        "input": "I think my card payment had been return",
+        "expected": "reverted_card_payment?",
+        "got": "Refund_not_showing_up",
+        "outcome": "wrong",
+        "reason": "predicted Refund_not_showing_up",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-36",
+        "input": "Is there a fee for transfer top-up?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-38",
+        "input": "I would appreciate that someone let me know when there is an extra charge for payments. I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.",
+        "expected": "card_payment_fee_charged",
+        "got": "extra_charge_on_statement",
+        "outcome": "wrong",
+        "reason": "predicted extra_charge_on_statement",
+        "attempts": 1
+      },
+      {
+        "row": "b77-46",
+        "input": "I live in the US but want to get a card",
+        "expected": "country_support",
+        "got": "visa_or_mastercard",
+        "outcome": "wrong",
+        "reason": "predicted visa_or_mastercard",
+        "attempts": 1
+      }
+    ],
+    "meta-llama/llama-4-maverick": [
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "lost_or_stolen_card",
+        "outcome": "wrong",
+        "reason": "predicted lost_or_stolen_card",
+        "attempts": 1
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-16",
+        "input": "In what ATM can I change my pin?",
+        "expected": "change_pin",
+        "got": "atm_support",
+        "outcome": "wrong",
+        "reason": "predicted atm_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-22",
+        "input": "Is there any place I cannot use my card?",
+        "expected": "card_acceptance",
+        "got": "country_support",
+        "outcome": "wrong",
+        "reason": "predicted country_support",
+        "attempts": 1
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "change_pin",
+        "outcome": "wrong",
+        "reason": "predicted change_pin",
+        "attempts": 1
+      },
+      {
+        "row": "b77-36",
+        "input": "Is there a fee for transfer top-up?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "top_up_by_card_charge",
+        "outcome": "wrong",
+        "reason": "predicted top_up_by_card_charge",
+        "attempts": 1
+      },
+      {
+        "row": "b77-38",
+        "input": "I would appreciate that someone let me know when there is an extra charge for payments. I was checking the app earlier and saying a charge on one of my payments that was additional that no one made me aware of before.",
+        "expected": "card_payment_fee_charged",
+        "got": "extra_charge_on_statement",
+        "outcome": "wrong",
+        "reason": "predicted extra_charge_on_statement",
+        "attempts": 1
+      },
+      {
+        "row": "b77-44",
+        "input": "How can I lookup where funds came from?",
+        "expected": "verify_source_of_funds",
+        "got": "receiving_money",
+        "outcome": "wrong",
+        "reason": "predicted receiving_money",
+        "attempts": 1
+      },
+      {
+        "row": "b77-47",
+        "input": "how much do you charge to accept transfers",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_fee_charged",
+        "outcome": "wrong",
+        "reason": "predicted transfer_fee_charged",
+        "attempts": 1
+      },
+      {
+        "row": "b77-49",
+        "input": "Can I also transfer with SWIFT?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "transfer_into_account",
+        "outcome": "wrong",
+        "reason": "predicted transfer_into_account",
+        "attempts": 1
+      }
+    ],
+    "mistralai/mistral-large-4-0": [
+      {
+        "row": "b77-0",
+        "input": "How do I pay by check?",
+        "expected": "top_up_by_cash_or_cheque",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-5",
+        "input": "Do you accept other currencies besides US Dollars?",
+        "expected": "supported_cards_and_currencies",
+        "got": "fiat_currency_support",
+        "outcome": "wrong",
+        "kind": "wrong_answer",
+        "reason": "predicted fiat_currency_support",
+        "attempts": 3
+      },
+      {
+        "row": "b77-7",
+        "input": "How do I use the top up app with my apple watch?",
+        "expected": "apple_pay_or_google_pay",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-13",
+        "input": "How long does a card delivery take?",
+        "expected": "card_arrival",
+        "got": "card_delivery_estimate",
+        "outcome": "wrong",
+        "kind": "wrong_answer",
+        "reason": "predicted card_delivery_estimate",
+        "attempts": 1
+      },
+      {
+        "row": "b77-11",
+        "input": "Help! My wallet was stolen and someone is taking money out. I need this money! What can I do?",
+        "expected": "cash_withdrawal_not_recognised",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-20",
+        "input": "Can you let me know if Visa is among the card scheme assignments?",
+        "expected": "visa_or_mastercard",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-21",
+        "input": "Can you tell me the total cost of a transfer?",
+        "expected": "top_up_by_bank_transfer_charge",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-27",
+        "input": "Why can't I top up?",
+        "expected": "top_up_failed",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-28",
+        "input": "Some of my card payments look different than where I purchased products from. Why is that?",
+        "expected": "card_payment_not_recognised",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-33",
+        "input": "How do I set-up my PIN for the new card?",
+        "expected": "get_physical_card",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-34",
+        "input": "Any fee for topping up?",
+        "expected": "top_up_by_card_charge",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      },
+      {
+        "row": "b77-42",
+        "input": "When will the card arrive?",
+        "expected": "card_delivery_estimate",
+        "got": "",
+        "outcome": "invalid",
+        "kind": "empty_reply",
+        "reason": "empty output",
+        "attempts": 3
+      }
+    ]
+  },
+  "run_cost_usd": 0.578772,
+  "spend_cap_usd": 2,
+  "capped": false,
+  "cost_note": "cost = sum of OpenRouter usage.cost over every attempt, retries included",
+  "cell_refreshes": [
+    {
+      "model": "meta-llama/llama-4-maverick",
+      "at": "2026-11-05T01:49:15.059Z",
+      "baseline_successes_stored": 129,
+      "baseline_successes_fresh": 129,
+      "rows": 150,
+      "spent_usd": 0.177643,
+      "before": {
+        "price": {
+          "prompt_per_mtok": 0.1875,
+          "completion_per_mtok": 0.6525
+        },
+        "successes": 108,
+        "pass_rate": 0.72,
+        "cost_per_success": 0.000099,
+        "attempts_per_task": 1.1067,
+        "latency_p50_ms": 792,
+        "latency_p95_ms": 1480,
+        "status": "borderline"
+      },
+      "after": {
+        "price": {
+          "prompt_per_mtok": 0.35,
+          "completion_per_mtok": 1
+        },
+        "successes": 107,
+        "pass_rate": 0.7133,
+        "cost_per_success": 0.000125,
+        "attempts_per_task": 1,
+        "latency_p50_ms": 402,
+        "latency_p95_ms": 577,
+        "status": "borderline"
+      },
+      "verdict_before": "openai/gpt-6.1-terra",
+      "verdict_after": "openai/gpt-6.1-terra"
+    }
+  ],
+  "model_additions": [
+    {
+      "model": "mistralai/mistral-large-4-0",
+      "at": "2026-11-05T04:12:42.350Z",
+      "rows": 150,
+      "baseline_successes_stored": 129,
+      "baseline_successes_fresh": 127,
+      "baseline_cost_fresh": 0.166042,
+      "spent_usd": 0.382047,
+      "figures": {
+        "price": {
+          "prompt_per_mtok": 0.7,
+          "completion_per_mtok": 2.1
+        },
+        "successes": 95,
+        "cells": 150,
+        "pass_rate": 0.6333,
+        "cost_total": 0.216005,
+        "cost_per_success": 0.002274,
+        "attempts_per_task": 1.7067,
+        "retries_total": 106,
+        "latency_p50_ms": 1007,
+        "latency_p95_ms": 4489,
+        "status": "below bar",
+        "paired": {
+          "b": 34,
+          "c": 2,
+          "n": 150,
+          "diff": -0.2133,
+          "p": 1,
+          "non_inferior": false,
+          "margin": 0.05
+        }
+      },
+      "eligible": false,
+      "rank": null,
+      "of": 2,
+      "pick_before": "openai/gpt-6.1-terra",
+      "pick_before_cost_per_success": 0.000727,
+      "cheaper_than_pick": false,
+      "verdict_before": "openai/gpt-6.1-terra",
+      "verdict_after": "openai/gpt-6.1-terra"
+    }
+  ]
+}

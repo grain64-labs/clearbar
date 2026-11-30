@@ -1,6 +1,6 @@
 // clearbar-report.html: one self-contained file (no script, no external request) a buyer can open, keep
 // or send to a colleague. Every number comes from the engine's result and summarize().
-import { pairedLine, pc, usd, money, DOCS_URL } from "./verdict.mjs";
+import { pairedLine, pc, usd, money, dollars, DOCS_URL } from "./verdict.mjs";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -33,6 +33,7 @@ export function html(result, sum, { simulated = false } = {}) {
 <p><b>Paired test:</b> ${esc(pairedLine(p, result))}.</p>
 <p><b>Pass rate</b> ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (bar ${pc(result.threshold)}; baseline ${pc(b.pass_rate)}).${p.wilson_lo < result.threshold ? " The interval reaches below your bar; more rows would make the call firm." : ""}</p>
 <p><b>Cost per successful task</b>, retries counted: ${usd(p.cost_per_success)} vs ${usd(b.cost_per_success)} (${pc(result.verdict.saving_pct)} less).</p>
+${sum.bill ? `<p><b>On a ${dollars(sum.bill.bill_usd)}/month bill for this task:</b> you would pay ${money(sum.bill.pick_usd)}, saving ${money(sum.bill.saving_usd)} a month.</p>` : ""}
 ${sum.monthly ? `<p><b>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month:</b> ${money(sum.monthly.baseline_usd)} becomes ${money(sum.monthly.pick_usd)}, saving ${money(sum.monthly.saving_usd)} a month.</p>` : ""}</div>`
     : `<div class="verdict keep"><h2>Keep <code>${esc(result.baseline)}</code></h2>
 <p>No cheaper candidate is shown to be as good on these rows at your bar. Baseline: ${pc(b.pass_rate)} (95% interval ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}), ${usd(b.cost_per_success)} per successful task, retries counted.</p>
