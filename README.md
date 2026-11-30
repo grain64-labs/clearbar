@@ -11,17 +11,17 @@ Task: classification into 77 intents. Data: BANKING77 (PolyAI/banking77), test s
 | Model | Passed | Pass rate (95% interval) | Cost per successful task | vs baseline | Not worse than baseline by 5 points? |
 |---|---|---|---|---|---|
 | openai/gpt-6.1-sol | 129/150 | 86.0% (79.5%-90.7%) | $0.001272 | baseline | - |
-| mistralai/mistral-small-2603 | 102/150 | 68.0% (60.2%-74.9%) | $0.000026 | 98% cheaper | not shown (it lost 31 rows the baseline won, won 4 it lost) |
-| openai/gpt-6-luna | 123/150 | 82.0% (75.1%-87.3%) | $0.000090 | 93% cheaper | not shown (it lost 8 rows the baseline won, won 2 it lost) |
-| meta-llama/llama-4-maverick | 107/150 | 71.3% (63.6%-78.0%) | $0.000125 | 90% cheaper | not shown (it lost 24 rows the baseline won, won 2 it lost) |
-| anthropic/claude-haiku-5.5 | 120/150 | 80.0% (72.9%-85.6%) | $0.000138 | 89% cheaper | not shown (it lost 12 rows the baseline won, won 3 it lost) |
-| qwen/qwen3.8-flash | 116/150 | 77.3% (70.0%-83.3%) | $0.000147 | 88% cheaper | not shown (it lost 15 rows the baseline won, won 2 it lost) |
-| deepseek/deepseek-v4.1-flash | 118/150 | 78.7% (71.4%-84.5%) | $0.000157 | 88% cheaper | not shown (it lost 14 rows the baseline won, won 3 it lost) |
-| google/gemini-3.5-flash-lite | 113/150 | 75.3% (67.9%-81.5%) | $0.000249 | 80% cheaper | not shown (it lost 18 rows the baseline won, won 2 it lost) |
-| openai/gpt-6.1-terra | 126/150 | 84.0% (77.3%-89.0%) | $0.000727 | 43% cheaper | yes (it lost 3 rows the baseline won, won 0 it lost) |
-| mistralai/mistral-large-4-0 | 95/150 | 63.3% (55.4%-70.6%) | $0.002274 | 79% dearer | not shown (it lost 34 rows the baseline won, won 2 it lost) |
+| mistralai/mistral-small-2603 | 102/150 | 68.0% (60.2%-74.9%) | $0.000026 | 98.0% less | not shown (it lost 31 rows the baseline won, won 4 it lost) |
+| openai/gpt-6-luna | 123/150 | 82.0% (75.1%-87.3%) | $0.000090 | 92.9% less | not shown (it lost 8 rows the baseline won, won 2 it lost) |
+| meta-llama/llama-4-maverick | 107/150 | 71.3% (63.6%-78.0%) | $0.000125 | 90.2% less | not shown (it lost 24 rows the baseline won, won 2 it lost) |
+| anthropic/claude-haiku-5.5 | 120/150 | 80.0% (72.9%-85.6%) | $0.000138 | 89.1% less | not shown (it lost 12 rows the baseline won, won 3 it lost) |
+| qwen/qwen3.8-flash | 116/150 | 77.3% (70.0%-83.3%) | $0.000147 | 88.4% less | not shown (it lost 15 rows the baseline won, won 2 it lost) |
+| deepseek/deepseek-v4.1-flash | 118/150 | 78.7% (71.4%-84.5%) | $0.000157 | 87.7% less | not shown (it lost 14 rows the baseline won, won 3 it lost) |
+| google/gemini-3.5-flash-lite | 113/150 | 75.3% (67.9%-81.5%) | $0.000249 | 80.4% less | not shown (it lost 18 rows the baseline won, won 2 it lost) |
+| openai/gpt-6.1-terra | 126/150 | 84.0% (77.3%-89.0%) | $0.000727 | 42.9% less | yes (it lost 3 rows the baseline won, won 0 it lost) |
+| mistralai/mistral-large-4-0 | 95/150 | 63.3% (55.4%-70.6%) | $0.002274 | 78.8% more | not shown (it lost 34 rows the baseline won, won 2 it lost) |
 
-Seven models are cheaper than GPT-6.1 Terra, and none of them passes the paired test: on the same rows, none is shown to be within 5 points of the baseline. GPT-6.1 Terra passes it (3 rows lost, 0 won) at $0.000727 per successful task instead of $0.001272: 43% cheaper. On a $500/month bill for this task, that is $214.23 a month saved. The cheapest model on the list would have cost you accuracy. Failures, method and the full table: https://clearbar.grain64.com/verdicts/banking77-intent/
+Seven models are cheaper than GPT-6.1 Terra, and none of them passes the paired test: on the same rows, none is shown to be within 5 points of the baseline. GPT-6.1 Terra passes it (3 rows lost, 0 won) at $0.000727 per successful task instead of $0.001272: 43% less. On a $500/month bill for this task, that is $214.23 a month saved. The cheapest model on the list would have cost you accuracy. Failures, method and the full table: https://clearbar.grain64.com/verdicts/banking77-intent/
 
 Prices move monthly. Check the table's date before you act on it.
 
@@ -102,7 +102,7 @@ A row passes when the answer equals `expected` (ignoring case, extra spaces, sur
 
 ## How to read the verdict
 
-- **Paired test.** Both models answer the same rows. Clearbar counts the rows the candidate lost that the baseline won, and the other way, and runs a one-sided paired score test (Tango's test for paired proportions) that the candidate is not worse by more than your margin. The p is computed in every case, including when the two models never disagree, so a handful of identical rows is not a match: 20 such rows give p = 0.15, about 60 are needed. "Not shown" means your rows cannot rule that out yet, not that the model is worse.
+- **Paired test.** Both models answer the same rows. Clearbar counts the rows the candidate lost that the baseline won, and the other way, and runs a one-sided paired score test (Tango's test for paired proportions) that the candidate is not worse by more than your margin. The p is computed in every case, including when the two models never disagree, so a handful of identical rows is not a match: 20 such rows give p = 0.15; 52 are needed (p = 0.049). "Not shown" means your rows cannot rule that out yet, not that the model is worse.
 - **Wilson interval.** The 95% interval on each pass rate. When it reaches below your bar, the verdict says so.
 - **Cost per successful task.** What you paid, retries included, divided by the rows that passed. This is the number your bill follows, not the per-token price.
 - **N more rows would settle it.** When a cheaper model than the pick is not settled yet, Clearbar says how many more rows, if the pattern holds, would settle it.

@@ -1,7 +1,10 @@
-// `--fake`: a simulated OpenRouter for trying the CLI and for the tests. No network, no key, no spend.
-// Every answer is decided by a hash of (model, row), so a run is repeatable to the micro-dollar. Each known
-// model gets right the share of rows it really passed in the stored demo verdict, at that verdict's stored
-// list prices; an unknown id gets a rate between 85% and 98%. Output and reports say SIMULATED.
+// `--fake`: a simulated OpenRouter for trying the CLI and for the tests. No model call, no key, no spend.
+// The model list and prices come from the public OpenRouter list (a GET that needs no key), so any id on it
+// can be simulated and prices carry the date they were read; with no network it falls back to the 10 models
+// of the two stored demo verdicts, at their stored prices and date. Every answer is decided by a hash of
+// (model, row), so a run is repeatable to the micro-dollar. A demo model gets right the share of rows it
+// really passed in the stored sentiment verdict (banking77 for the one model only there); any other id gets
+// a rate between 85% and 98%. Output and reports say SIMULATED.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -20,18 +23,36 @@ export function hash01(s) {
   return parseInt(createHash("sha256").update(s).digest("hex").slice(0, 12), 16) / 2 ** 48;
 }
 
-/** The model list the fake serves: the 9 models of the stored demo verdict with its stored prices. */
+const readDemo = (f) => JSON.parse(readFileSync(f, "utf8"));
+/** The offline model list: the sentiment verdict's 9 models, plus the one banking77 model it lacks, at their stored prices. */
 export function fakeModels() {
-  const demo = JSON.parse(readFileSync(DEMO_FILE, "utf8"));
-  return demo.models.filter((m) => m.price).map((m) => ({
-    id: m.model,
-    name: m.model,
-    created: 0,
-    context_length: 128000,
-    architecture: { input_modalities: ["text"], output_modalities: ["text"] },
-    pricing: { prompt: String(m.price.prompt_per_mtok / 1e6), completion: String(m.price.completion_per_mtok / 1e6) },
-    _pass_rate: m.pass_rate,
-  }));
+  const seen = new Set();
+  const out = [];
+  for (const f of [DEMO_FILE, DEMOS.banking77]) {
+    for (const m of readDemo(f).models) {
+      if (!m.price || seen.has(m.model)) continue;
+      seen.add(m.model);
+      out.push({
+        id: m.model,
+        name: m.model,
+        created: 0,
+        context_length: 128000,
+        architecture: { input_modalities: ["text"], output_modalities: ["text"] },
+        pricing: { prompt: String(m.price.prompt_per_mtok / 1e6), completion: String(m.price.completion_per_mtok / 1e6) },
+        _pass_rate: m.pass_rate,
+      });
+    }
+  }
+  return out;
+}
+/** The date of the stored prices the offline list uses. */
+export const fakePriceDate = () => String(readDemo(DEMO_FILE).price_snapshot_at);
+export const FAKE_OFFLINE_ERROR = (n) => `--fake knows only the demo's ${n} models; with a key this id runs`;
+
+/** The public list with each demo model's stored pass rate attached, so a --fake run on a live id behaves like the demo. */
+export function withDemoRates(live) {
+  const rate = new Map(fakeModels().map((m) => [m.id, m._pass_rate]));
+  return live.map((m) => (rate.has(m.id) ? { ...m, _pass_rate: rate.get(m.id) } : m));
 }
 
 export function fakeQuality(models, id) {

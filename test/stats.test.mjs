@@ -50,10 +50,12 @@ test("normal upper tail matches the tables", () => {
   near(normUpper(-1), 0.8413447460685429, 1e-12, "Q(-1)");
 });
 
-test("settleNote: the same pattern on 200 rows (100 more) would settle it", () => {
+test("settleNote: the smallest row count that settles the same pattern, row by row", () => {
   const s = settleNote({ b: 4, c: 3, n: 100, margin: 0.05 });
-  assert.equal(s.rows, 200);
-  assert.match(s.text, /about 200 rows \(100 more\) would settle it/);
+  assert.equal(s.rows, 132);
+  assert.match(s.text, /about 132 rows \(32 more\) would settle it/);
+  // 20 identical rows: p = 0.0507 at 51 rows, 0.0490 at 52, so 52 settle it (not 60, a multiple of 20)
+  assert.equal(settleNote({ b: 0, c: 0, n: 20, margin: 0.05 }).rows, 52);
   const past = settleNote({ b: 12, c: 2, n: 100, margin: 0.05 }); // 10 points lower: more rows confirm the gap
   assert.equal(past.rows, null);
   assert.match(past.text, /confirm the gap/);

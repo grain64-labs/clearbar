@@ -14,7 +14,8 @@ import { renderMessages } from "../lib/engine.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const BIN = resolve(here, "../bin/clearbar.mjs");
 const EX = resolve(here, "../examples");
-const cleanEnv = { PATH: process.env.PATH, HOME: process.env.HOME };
+// The tests run --fake offline (the demo's 10 models); the live-list path is tested against a local stand-in below.
+const cleanEnv = { PATH: process.env.PATH, HOME: process.env.HOME, CLEARBAR_FAKE_OFFLINE: "1" };
 const cli = (args, cwd, extra = {}) => spawnSync(process.execPath, [BIN, ...args], { cwd, env: { ...cleanEnv, ...extra }, encoding: "utf8", timeout: 60000 });
 
 test("demo defaults to BANKING77: the cheapest fail the paired test, GPT-6.1 Terra passes, saving stated on a $500 bill", () => {
@@ -125,7 +126,7 @@ test("clear errors: no key, unknown model, bad volume", () => {
   assert.match(noKey.stderr, /OPENROUTER_API_KEY is not set/);
   const bad = cli([...RUN.slice(0, 5), "--baseline", "openai/gpt-nope", "--fake"], dir);
   assert.equal(bad.status, 2);
-  assert.match(bad.stderr, /is not on the OpenRouter list/);
+  assert.match(bad.stderr, /--baseline openai\/gpt-nope: --fake knows only the demo's 10 models; with a key this id runs/);
   const vol = cli([...RUN.slice(0, -3), "--volume", "lots", "--fake"], dir);
   assert.equal(vol.status, 2);
   assert.match(vol.stderr, /--volume lots/);

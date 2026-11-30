@@ -5,7 +5,7 @@ import { runResumable } from "../lib/resume.mjs";
 import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/openrouter.mjs";
 import { loadData, InputError } from "./importers.mjs";
 import { autoCandidates, suggest } from "./candidates.mjs";
-import { makeFakeTransport, fakeModels } from "./fake.mjs";
+import { makeFakeTransport, fakeModels, fakePriceDate, withDemoRates, FAKE_OFFLINE_ERROR } from "./fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
 import { html } from "./html.mjs";
 
@@ -45,14 +45,24 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   if (!simulated && !key) throw new UsageError("OPENROUTER_API_KEY is not set. Run: export OPENROUTER_API_KEY=sk-or-...  (or add --fake for a simulated run with no key)");
   const base = openRouterBase(env.CLEARBAR_OPENROUTER_BASE);
 
-  let models;
-  if (simulated) models = fakeModels();
-  else {
+  // --fake reads the public list too (no key needed), so every id the site hands out can be simulated at today's
+  // prices. With no network (or CLEARBAR_FAKE_OFFLINE=1, the tests) it falls back to the demo's 10 models.
+  let models, offline = false, listedAt = null;
+  if (simulated) {
+    if (env.CLEARBAR_FAKE_OFFLINE === "1") offline = true;
+    else {
+      try { models = withDemoRates(await fetchModels(base)); listedAt = new Date().toISOString(); } catch { offline = true; }
+    }
+    if (offline) { models = fakeModels(); err(`--fake: the OpenRouter list could not be read; simulating the demo's ${models.length} models at their stored prices of ${fakePriceDate().slice(0, 10)}`); }
+  } else {
     try { models = await fetchModels(base); } catch (e) { throw new UsageError("could not read the OpenRouter model list: " + e.message); }
   }
   const ids = new Set(models.map((m) => m.id));
+  const notListed = (flag, id) => offline
+    ? new UsageError(`${flag} ${id}: ${FAKE_OFFLINE_ERROR(models.length)}`)
+    : new UsageError(`${flag} ${id} is not on the OpenRouter list.${suggest(models, id).length ? " Did you mean: " + suggest(models, id).join(", ") + "?" : ""}`);
   const baseline = String(args.baseline);
-  if (!ids.has(baseline)) throw new UsageError(`--baseline ${baseline} is not on the OpenRouter list.${suggest(models, baseline).length ? " Did you mean: " + suggest(models, baseline).join(", ") + "?" : ""}`);
+  if (!ids.has(baseline)) throw notListed("--baseline", baseline);
   let candidates;
   const cand = args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
   if (cand === "auto") {
@@ -61,7 +71,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     err(`auto candidates (newest cheaper text model per provider, up to 6): ${candidates.join(", ")}`);
   } else {
     candidates = cand.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => c !== baseline);
-    for (const c of candidates) if (!ids.has(c)) throw new UsageError(`--candidates: ${c} is not on the OpenRouter list.${suggest(models, c).length ? " Did you mean: " + suggest(models, c).join(", ") + "?" : ""}`);
+    for (const c of candidates) if (!ids.has(c)) throw notListed("--candidates:", c);
     if (!candidates.length) throw new UsageError("--candidates: name at least one model other than the baseline");
   }
   const prices = Object.fromEntries(models.filter((m) => m.pricing).map((m) => [m.id, { prompt: Number(m.pricing.prompt), completion: Number(m.pricing.completion) }]));
@@ -102,6 +112,8 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     throw new UsageError(`a probe of the first rows puts the whole run at about $${r.estimate_usd ?? "?"}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
   }
   const result = r.result;
+  // Prices carry the date they were read: today's for the public list, the demo's stored date offline.
+  if (simulated) result.price_snapshot_at = offline ? fakePriceDate() : listedAt;
   const sum = summarize(result, { volume, bill });
   const json = { ...result, clearbar: { cli: "clearbar", simulated, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, data_format: data.format } };
   const files = { html: String(args.report || "clearbar-report.html"), json: String(args.json || "clearbar-result.json") };

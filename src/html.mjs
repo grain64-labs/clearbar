@@ -25,7 +25,7 @@ export function html(result, sum, { simulated = false } = {}) {
   const sorted = [...result.models].sort((a, c) => (c.is_baseline - a.is_baseline) || ((a.cost_per_success ?? 1e9) - (c.cost_per_success ?? 1e9)));
   const rows = sorted.map((m) => `<tr><td><code>${esc(m.model)}</code>${m.is_baseline ? " (baseline)" : ""}</td>
 <td class="n">${m.successes}/${m.cells}</td><td class="n">${pc(m.pass_rate)}<br><span class="meta">${pc(m.wilson_lo)} to ${pc(m.wilson_hi)}</span></td>
-<td class="n">${usd(m.cost_per_success)}</td><td class="n">${m.attempts_per_task.toFixed(2)}</td><td class="n">${m.latency_p50_ms ?? "-"} ms</td>
+<td class="n">${usd(m.cost_per_success)}</td><td class="n">${m.attempts_per_task.toFixed(2)}</td><td class="n">${m.retry_cost_share != null ? pc(m.retry_cost_share) : "-"}</td><td class="n">${m.latency_p50_ms ?? "-"} / ${m.latency_p95_ms ?? "-"} ms</td>
 <td>${m.is_baseline ? "-" : m.paired ? `<span class="${m.paired.non_inferior ? "yes" : "no"}">${m.paired.non_inferior ? "yes" : "not shown"}</span><br><span class="meta">lost ${m.paired.b}, won ${m.paired.c}, p ${m.paired.p < 0.0001 ? "< 0.0001" : "= " + m.paired.p.toFixed(4)}</span>` : "-"}</td></tr>`).join("\n");
 
   const verdict = p
@@ -59,14 +59,14 @@ ${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was call
 ${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}
 ${verdict}
 <h2>Every model on the same rows</h2>
-<table><thead><tr><th>Model</th><th>Passed</th><th>Pass rate (95% interval)</th><th>$ per success</th><th>Tries per task</th><th>p50 latency</th><th>As good as the baseline?</th></tr></thead><tbody>
+<table><thead><tr><th>Model</th><th>Passed</th><th>Pass rate (95% interval)</th><th>$ per success</th><th>Tries per task</th><th>Retry tax (share of cost)</th><th>Latency p50 / p95</th><th>As good as the baseline?</th></tr></thead><tbody>
 ${rows}</tbody></table>
 ${open}
 <h2>Failures</h2>
 <p class="meta">The rows each model got wrong, so you can judge whether a miss matters before you switch.</p>
 ${fails}
 <h2>How this was decided</h2>
-<p>Each model answered every row with the same prompt at temperature ${result.temperature}. An empty reply, or a reply that is not JSON when the row asks for JSON, is retried up to ${result.retries} times and every try is paid for and counted; a wrong answer is final. A candidate is recommended only if its pass rate meets your bar and a one-sided paired score test (Tango's, on the rows each model got right and the other got wrong, out of all rows both ran) shows it is not worse than the baseline by more than the tolerance (one-sided, 5%). Pass-rate intervals are Wilson 95% intervals. Cost per successful task is the total cost of all tries divided by the rows passed.</p>
+<p>Each model answered every row with the same prompt at temperature ${result.temperature}. An empty reply, or a reply that is not JSON when the row asks for JSON, is retried up to ${result.retries} times and every try is paid for and counted; a wrong answer is final. A candidate is recommended only if its pass rate meets your bar and a one-sided paired score test (Tango's, on the rows each model got right and the other got wrong, out of all rows both ran) shows it is not worse than the baseline by more than ${Math.round((result.margin ?? 0.05) * 1000) / 10} points (one-sided test at the 5% level). Pass-rate intervals are Wilson 95% intervals. Cost per successful task is the total cost of all tries divided by the rows passed; the retry tax is the share of that cost spent on second and later tries. Latency is per row, all tries included.</p>
 ${result.system_prompt ? `<details><summary>The prompt</summary><pre>${esc(result.system_prompt)}</pre></details>` : ""}
 <footer>verdict by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
 </main></body></html>
