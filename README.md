@@ -36,7 +36,7 @@ anthropic/claude-haiku-5.5      292/300  97.3% (94.8%-98.6%)          $0.000023 
 ...
 
 VERDICT: switch to mistralai/mistral-small-2603.
-  Paired test: not worse than the baseline by more than 5 points: on the 300 rows both ran, it got 4 wrong that the baseline got right, and 1 right that the baseline got wrong (one-sided p < 0.0001, under 0.05).
+  Paired test: not worse than the baseline by more than 5 points: on the 300 rows both ran, it got 4 wrong that the baseline got right, and 1 right that the baseline got wrong (one-sided p = 0.0011, under 0.05).
   Pass rate 97.7%, 95% interval 95.3% to 98.9% (bar 88.0%; baseline 98.7%, 96.6% to 99.5%).
   Cost per successful task, retries counted: $0.000019 vs $0.000319 (94.0% less).
   At 50,000 tasks a month: $15.95 -> $0.95, saving $15.00 a month.
@@ -86,7 +86,7 @@ A row passes when the answer equals `expected` (ignoring case, extra spaces, sur
 
 ## How to read the verdict
 
-- **Paired test.** Both models answer the same rows. Clearbar counts the rows the candidate lost that the baseline won, and the other way, and runs a one-sided paired test that the candidate is not worse by more than your margin. "Not shown" means your rows cannot rule that out yet, not that the model is worse.
+- **Paired test.** Both models answer the same rows. Clearbar counts the rows the candidate lost that the baseline won, and the other way, and runs a one-sided paired score test (Tango's test for paired proportions) that the candidate is not worse by more than your margin. The p is computed in every case, including when the two models never disagree, so a handful of identical rows is not a match: 20 such rows give p = 0.15, about 60 are needed. "Not shown" means your rows cannot rule that out yet, not that the model is worse.
 - **Wilson interval.** The 95% interval on each pass rate. When it reaches below your bar, the verdict says so.
 - **Cost per successful task.** What you paid, retries included, divided by the rows that passed. This is the number your bill follows, not the per-token price.
 - **N more rows would settle it.** When a cheaper model than the pick is not settled yet, Clearbar says how many more rows, if the pattern holds, would settle it.

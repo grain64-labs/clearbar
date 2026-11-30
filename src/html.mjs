@@ -65,7 +65,7 @@ ${open}
 <p class="meta">The rows each model got wrong, so you can judge whether a miss matters before you switch.</p>
 ${fails}
 <h2>How this was decided</h2>
-<p>Each model answered every row with the same prompt at temperature ${result.temperature}. An empty reply, or a reply that is not JSON when the row asks for JSON, is retried up to ${result.retries} times and every try is paid for and counted; a wrong answer is final. A candidate is recommended only if its pass rate meets your bar and an exact paired test on the rows where the two models disagree shows it is not worse than the baseline by more than the tolerance (one-sided, 5%). Pass-rate intervals are Wilson 95% intervals. Cost per successful task is the total cost of all tries divided by the rows passed.</p>
+<p>Each model answered every row with the same prompt at temperature ${result.temperature}. An empty reply, or a reply that is not JSON when the row asks for JSON, is retried up to ${result.retries} times and every try is paid for and counted; a wrong answer is final. A candidate is recommended only if its pass rate meets your bar and a one-sided paired score test (Tango's, on the rows each model got right and the other got wrong, out of all rows both ran) shows it is not worse than the baseline by more than the tolerance (one-sided, 5%). Pass-rate intervals are Wilson 95% intervals. Cost per successful task is the total cost of all tries divided by the rows passed.</p>
 ${result.system_prompt ? `<details><summary>The prompt</summary><pre>${esc(result.system_prompt)}</pre></details>` : ""}
 <footer>verdict by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
 </main></body></html>

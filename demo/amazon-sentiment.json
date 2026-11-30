@@ -74,9 +74,10 @@
         "c": 0,
         "n": 300,
         "diff": -0.0067,
-        "p": 0,
+        "p": 0.000287,
         "non_inferior": true,
-        "margin": 0.05
+        "margin": 0.05,
+        "note": null
       },
       "price": {
         "prompt_per_mtok": 1,
@@ -109,9 +110,10 @@
         "c": 0,
         "n": 300,
         "diff": -0.0067,
-        "p": 0,
+        "p": 0.000287,
         "non_inferior": true,
-        "margin": 0.05
+        "margin": 0.05,
+        "note": null
       },
       "price": {
         "prompt_per_mtok": 0.1,
@@ -144,9 +146,10 @@
         "c": 0,
         "n": 300,
         "diff": -0.0133,
-        "p": 0,
+        "p": 0.001784,
         "non_inferior": true,
-        "margin": 0.05
+        "margin": 0.05,
+        "note": null
       },
       "price": {
         "prompt_per_mtok": 0.1,
@@ -179,9 +182,10 @@
         "c": 0,
         "n": 300,
         "diff": 0,
-        "p": 0,
+        "p": 0.000035,
         "non_inferior": true,
-        "margin": 0.05
+        "margin": 0.05,
+        "note": null
       },
       "price": {
         "prompt_per_mtok": 0.3,
@@ -214,9 +218,10 @@
         "c": 0,
         "n": 300,
         "diff": -0.0067,
-        "p": 0,
+        "p": 0.000287,
         "non_inferior": true,
-        "margin": 0.05
+        "margin": 0.05,
+        "note": null
       },
       "price": {
         "prompt_per_mtok": 0.045,
@@ -249,9 +254,10 @@
         "c": 0,
         "n": 300,
         "diff": -0.0067,
-        "p": 0,
+        "p": 0.000287,
         "non_inferior": true,
-        "margin": 0.05
+        "margin": 0.05,
+        "note": null
       },
       "price": {
         "prompt_per_mtok": 0.15,
@@ -284,9 +290,10 @@
         "c": 1,
         "n": 300,
         "diff": -0.01,
-        "p": 0,
+        "p": 0.001096,
         "non_inferior": true,
-        "margin": 0.05
+        "margin": 0.05,
+        "note": null
       },
       "price": {
         "prompt_per_mtok": 0.15,
@@ -319,9 +326,10 @@
         "c": 1,
         "n": 300,
         "diff": -0.0033,
-        "p": 0,
+        "p": 0.00017,
         "non_inferior": true,
-        "margin": 0.05
+        "margin": 0.05,
+        "note": null
       },
       "price": {
         "prompt_per_mtok": 0.35,

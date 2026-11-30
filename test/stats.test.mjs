@@ -1,7 +1,7 @@
 // The verdict's statistics, checked against figures worked out by hand (and against the stored demo verdict).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { wilson, binomUpperTail, pairedNonInferiority, percentile, settleNote } from "../lib/stats.mjs";
+import { wilson, binomUpperTail, normUpper, pairedNonInferiority, percentile, settleNote } from "../lib/stats.mjs";
 
 const near = (a, b, eps, what) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} vs ${b}`);
 
@@ -20,24 +20,34 @@ test("binomial upper tail is exact on small cases", () => {
   assert.equal(binomUpperTail(5, 0.3, 6), 0);
 });
 
-test("paired test: lost 4, won 1 on 300 rows at a 5-point margin is not worse (the demo's pick)", () => {
+test("paired test: lost 4, won 1 on 300 rows at a 5-point margin is not worse (the demo's pick), p 0.0011", () => {
   const t = pairedNonInferiority({ b: 4, c: 1, n: 300, margin: 0.05 });
   assert.equal(t.m, 5);
-  assert.ok(t.theta0 <= 0); // even 5 losses out of 300 stay inside 5 points
-  assert.equal(t.p, 0);
+  near(t.z, 3.0630, 1e-4, "z");
+  near(t.p, 0.0010956, 1e-6, "p");
   assert.equal(t.nonInferior, true);
 });
 
-test("paired test: lost 4, won 3 on 100 rows is not settled (p 0.065229)", () => {
+test("paired test: lost 4, won 3 on 100 rows is not settled (p 0.0889)", () => {
   const t = pairedNonInferiority({ b: 4, c: 3, n: 100, margin: 0.05 });
-  near(t.theta0, (1 - 5 / 7) / 2, 1e-12, "theta0");
-  near(t.p, 0.065229, 1e-6, "p");
+  near(t.z, 1.3474, 1e-4, "z");
+  near(t.p, 0.088932, 1e-5, "p");
   assert.equal(t.nonInferior, false);
 });
 
-test("paired test: identical answers on every row count as not worse", () => {
-  const t = pairedNonInferiority({ b: 0, c: 0, n: 50, margin: 0.05 });
-  assert.equal(t.nonInferior, true);
+test("paired test: identical answers count as not worse only when there are enough rows", () => {
+  const few = pairedNonInferiority({ b: 0, c: 0, n: 50, margin: 0.05 }); // z = 2.5 / sqrt(50 x .0475) = 1.622
+  near(few.p, 0.052379, 1e-5, "p at 50 rows");
+  assert.equal(few.nonInferior, false);
+  const many = pairedNonInferiority({ b: 0, c: 0, n: 300, margin: 0.05 }); // z = 15 / sqrt(300 x .0475) = 3.974
+  near(many.p, 0.0000354, 1e-6, "p at 300 rows");
+  assert.equal(many.nonInferior, true);
+});
+
+test("normal upper tail matches the tables", () => {
+  near(normUpper(0), 0.5, 1e-15, "Q(0)"); near(normUpper(1.959963984540054), 0.025, 1e-12, "Q(1.96)");
+  near(normUpper(3), 0.0013498980316301, 1e-15, "Q(3)"); near(normUpper(6) / 9.8658764503769e-10, 1, 1e-9, "Q(6)");
+  near(normUpper(-1), 0.8413447460685429, 1e-12, "Q(-1)");
 });
 
 test("settleNote: the same pattern on 200 rows (100 more) would settle it", () => {
