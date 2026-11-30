@@ -21,7 +21,7 @@ Task: classification into 77 intents. Data: BANKING77 (PolyAI/banking77), test s
 | openai/gpt-6.1-terra | 126/150 | 84.0% (77.3%-89.0%) | $0.000727 | 43% cheaper | yes (it lost 3 rows the baseline won, won 0 it lost) |
 | mistralai/mistral-large-4-0 | 95/150 | 63.3% (55.4%-70.6%) | $0.002274 | 79% dearer | not shown (it lost 34 rows the baseline won, won 2 it lost) |
 
-Every model cheaper than GPT-6.1 Terra clears the 70% bar or comes close, and every one of them fails the paired test: on the same rows, each gets more wrong than the baseline by more than the margin allows. GPT-6.1 Terra passes it (3 rows lost, 0 won) at $0.000727 per successful task instead of $0.001272: 43% cheaper. On a $500/month bill for this task, that is $214.23 a month saved. The cheapest model on the list would have cost you accuracy. Failures, method and the full table: https://clearbar.grain64.com/verdicts/banking77-intent/
+Seven models are cheaper than GPT-6.1 Terra, and none of them passes the paired test: on the same rows, none is shown to be within 5 points of the baseline. GPT-6.1 Terra passes it (3 rows lost, 0 won) at $0.000727 per successful task instead of $0.001272: 43% cheaper. On a $500/month bill for this task, that is $214.23 a month saved. The cheapest model on the list would have cost you accuracy. Failures, method and the full table: https://clearbar.grain64.com/verdicts/banking77-intent/
 
 Prices move monthly. Check the table's date before you act on it.
 
