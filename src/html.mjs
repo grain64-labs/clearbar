@@ -1,0 +1,73 @@
+// clearbar-report.html: one self-contained file (no script, no external request) a buyer can open, keep
+// or send to a colleague. Every number comes from the engine's result and summarize().
+import { pairedLine, pc, usd, money, DOCS_URL } from "./verdict.mjs";
+
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const CSS = `
+:root{--ink:#14161a;--mute:#5b6270;--line:#dfe2e8;--ok:#0f7b45;--warn:#9a5b00;--bad:#b3261e;--bg:#fff;--soft:#f5f6f8}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:980px;margin:0 auto;padding:32px 20px 48px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}
+.meta{color:var(--mute);font-size:13px}.sim{background:#fff4e0;border:1px solid #f0c36d;padding:10px 14px;border-radius:6px;margin:16px 0}
+.verdict{border:2px solid var(--ok);border-radius:8px;padding:16px 18px;margin:20px 0}.verdict.keep{border-color:var(--warn)}
+.verdict h2{margin:0 0 8px;font-size:20px}.verdict p{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.yes{color:var(--ok)}.no{color:var(--warn)}code,pre{font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;background:var(--soft);padding:10px;border-radius:6px;margin:0}
+details{border:1px solid var(--line);border-radius:6px;margin:8px 0;padding:8px 12px}summary{cursor:pointer;font-weight:600}
+.fail{border-top:1px solid var(--line);padding:10px 0}.fail:first-of-type{border-top:0}.k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}a{color:#1d4ed8}
+@media (max-width:640px){table{font-size:12px}th,td{padding:5px}}`;
+
+export function html(result, sum, { simulated = false } = {}) {
+  const b = sum.base, p = sum.pick;
+  const sorted = [...result.models].sort((a, c) => (c.is_baseline - a.is_baseline) || ((a.cost_per_success ?? 1e9) - (c.cost_per_success ?? 1e9)));
+  const rows = sorted.map((m) => `<tr><td><code>${esc(m.model)}</code>${m.is_baseline ? " (baseline)" : ""}</td>
+<td class="n">${m.successes}/${m.cells}</td><td class="n">${pc(m.pass_rate)}<br><span class="meta">${pc(m.wilson_lo)} to ${pc(m.wilson_hi)}</span></td>
+<td class="n">${usd(m.cost_per_success)}</td><td class="n">${m.attempts_per_task.toFixed(2)}</td><td class="n">${m.latency_p50_ms ?? "-"} ms</td>
+<td>${m.is_baseline ? "-" : m.paired ? `<span class="${m.paired.non_inferior ? "yes" : "no"}">${m.paired.non_inferior ? "yes" : "not shown"}</span><br><span class="meta">lost ${m.paired.b}, won ${m.paired.c}, p ${m.paired.p < 0.0001 ? "< 0.0001" : "= " + m.paired.p.toFixed(4)}</span>` : "-"}</td></tr>`).join("\n");
+
+  const verdict = p
+    ? `<div class="verdict"><h2>Switch to <code>${esc(p.model)}</code></h2>
+<p><b>Paired test:</b> ${esc(pairedLine(p, result))}.</p>
+<p><b>Pass rate</b> ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (bar ${pc(result.threshold)}; baseline ${pc(b.pass_rate)}).${p.wilson_lo < result.threshold ? " The interval reaches below your bar; more rows would make the call firm." : ""}</p>
+<p><b>Cost per successful task</b>, retries counted: ${usd(p.cost_per_success)} vs ${usd(b.cost_per_success)} (${pc(result.verdict.saving_pct)} less).</p>
+${sum.monthly ? `<p><b>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month:</b> ${money(sum.monthly.baseline_usd)} becomes ${money(sum.monthly.pick_usd)}, saving ${money(sum.monthly.saving_usd)} a month.</p>` : ""}</div>`
+    : `<div class="verdict keep"><h2>Keep <code>${esc(result.baseline)}</code></h2>
+<p>No cheaper candidate is shown to be as good on these rows at your bar. Baseline: ${pc(b.pass_rate)} (95% interval ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}), ${usd(b.cost_per_success)} per successful task, retries counted.</p>
+${sum.monthly ? `<p>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month that is ${money(sum.monthly.baseline_usd)}.</p>` : ""}</div>`;
+
+  const open = sum.unsettled.length ? `<h2>Not settled yet</h2>${sum.unsettled.map((u) => `<p>${esc(u.text)}</p>`).join("")}` : "";
+
+  const fails = sorted.map((m) => {
+    const list = result.failures[m.model] || [];
+    const total = (result.failed_rows[m.model] || []).length;
+    if (!total) return `<details><summary><code>${esc(m.model)}</code>: no failed rows</summary></details>`;
+    const items = list.map((f) => `<div class="fail"><div class="k">row ${esc(f.row)} · ${esc(f.outcome)}${f.attempts > 1 ? " after " + f.attempts + " tries" : ""}${f.reason ? " · " + esc(f.reason) : ""}</div>
+<div class="k">input</div><pre>${esc(f.input)}</pre><div class="k">expected</div><pre>${esc(f.expected)}</pre><div class="k">got</div><pre>${esc(f.got || "(empty)")}</pre></div>`).join("");
+    const more = total > list.length ? `<p class="meta">Showing ${list.length} of ${total}. All failed row ids: ${esc(result.failed_rows[m.model].join(", "))}</p>` : "";
+    return `<details${m === p || m.is_baseline ? " open" : ""}><summary><code>${esc(m.model)}</code>: ${total} failed row${total === 1 ? "" : "s"}</summary>${items}${more}</details>`;
+  }).join("\n");
+
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clearbar verdict: ${esc(result.title)}</title><style>${CSS}</style></head><body><main>
+<h1>Clearbar verdict: ${esc(result.title)}</h1>
+<p class="meta">${result.dataset.rows} rows · bar ${pc(result.threshold)} · tolerance ${Math.round((result.margin ?? 0.05) * 1000) / 10} points · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · prices of ${esc(String(result.price_snapshot_at).slice(0, 10))} · run cost ${usd(result.run_cost_usd)}</p>
+${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was called and nothing was spent. The numbers show the method, not a real model.</div>` : ""}
+${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}
+${verdict}
+<h2>Every model on the same rows</h2>
+<table><thead><tr><th>Model</th><th>Passed</th><th>Pass rate (95% interval)</th><th>$ per success</th><th>Tries per task</th><th>p50 latency</th><th>As good as the baseline?</th></tr></thead><tbody>
+${rows}</tbody></table>
+${open}
+<h2>Failures</h2>
+<p class="meta">The rows each model got wrong, so you can judge whether a miss matters before you switch.</p>
+${fails}
+<h2>How this was decided</h2>
+<p>Each model answered every row with the same prompt at temperature ${result.temperature}. An empty reply, or a reply that is not JSON when the row asks for JSON, is retried up to ${result.retries} times and every try is paid for and counted; a wrong answer is final. A candidate is recommended only if its pass rate meets your bar and an exact paired test on the rows where the two models disagree shows it is not worse than the baseline by more than the tolerance (one-sided, 5%). Pass-rate intervals are Wilson 95% intervals. Cost per successful task is the total cost of all tries divided by the rows passed.</p>
+${result.system_prompt ? `<details><summary>The prompt</summary><pre>${esc(result.system_prompt)}</pre></details>` : ""}
+<footer>verdict by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
+</main></body></html>
+`;
+}

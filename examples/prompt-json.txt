@@ -1,0 +1,4 @@
+Label the sentiment of this product review. Reply with JSON only, like {"sentiment": "positive"} or {"sentiment": "negative"}.
+
+Review:
+{{review}}

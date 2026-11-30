@@ -1,0 +1,111 @@
+// `clearbar run`: rows + prompt + baseline -> a paired switch verdict, on the buyer's machine with their key.
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
+import { resolve, basename, join } from "node:path";
+import { runResumable } from "../lib/resume.mjs";
+import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/openrouter.mjs";
+import { loadData, InputError } from "./importers.mjs";
+import { autoCandidates, suggest } from "./candidates.mjs";
+import { makeFakeTransport, fakeModels } from "./fake.mjs";
+import { summarize, terminal, parseVolume } from "./verdict.mjs";
+import { html } from "./html.mjs";
+
+export class UsageError extends Error {}
+
+const num = (v, name, lo, hi) => {
+  const x = Number(v);
+  if (!Number.isFinite(x) || x < lo || x > hi) throw new UsageError(`--${name} ${v}: give a number from ${lo} to ${hi}`);
+  return x;
+};
+
+/** Only a local stand-in may replace OpenRouter (the canary-key test); anything else is refused. */
+export function openRouterBase(override) {
+  if (!override) return OPENROUTER_BASE;
+  if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(override)) throw new UsageError("CLEARBAR_OPENROUTER_BASE may only point at 127.0.0.1 or localhost (tests)");
+  return override.replace(/\/$/, "");
+}
+
+export async function run(args, { env, out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd(), now } = {}) {
+  for (const k of ["data", "prompt", "baseline"]) if (!args[k] || args[k] === true) throw new UsageError(`--${k} is required`);
+  const simulated = !!args.fake;
+  const bar = num(args.bar ?? 0.9, "bar", 0, 1);
+  const margin = num(args.margin ?? 0.05, "margin", 0.001, 0.5);
+  const cap = num(args["max-spend"] ?? 2, "max-spend", 0, 10000);
+  const maxTokens = Math.round(num(args["max-tokens"] ?? 512, "max-tokens", 1, 100000));
+  const concurrency = Math.round(num(args.concurrency ?? 6, "concurrency", 1, 32));
+  let volume;
+  try { volume = parseVolume(args.volume); } catch (e) { throw new UsageError(e.message); }
+  const promptText = readFileSync(resolve(cwd, String(args.prompt)), "utf8");
+  const data = loadData(resolve(cwd, String(args.data)), promptText);
+  if (data.rows.length < 30) err(`note: ${data.rows.length} rows. A paired verdict needs more than a handful; 100 or more is a good start.`);
+
+  // The key: the environment only. It goes into the Authorization header and nowhere else.
+  const key = simulated ? null : env.OPENROUTER_API_KEY;
+  if (!simulated && !key) throw new UsageError("OPENROUTER_API_KEY is not set. Run: export OPENROUTER_API_KEY=sk-or-...  (or add --fake for a simulated run with no key)");
+  const base = openRouterBase(env.CLEARBAR_OPENROUTER_BASE);
+
+  let models;
+  if (simulated) models = fakeModels();
+  else {
+    try { models = await fetchModels(base); } catch (e) { throw new UsageError("could not read the OpenRouter model list: " + e.message); }
+  }
+  const ids = new Set(models.map((m) => m.id));
+  const baseline = String(args.baseline);
+  if (!ids.has(baseline)) throw new UsageError(`--baseline ${baseline} is not on the OpenRouter list.${suggest(models, baseline).length ? " Did you mean: " + suggest(models, baseline).join(", ") + "?" : ""}`);
+  let candidates;
+  const cand = args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
+  if (cand === "auto") {
+    candidates = autoCandidates(models, baseline);
+    if (!candidates.length) throw new UsageError(`no model on the list is cheaper than ${baseline}; name candidates with --candidates a,b,c`);
+    err(`auto candidates (newest cheaper text model per provider, up to 6): ${candidates.join(", ")}`);
+  } else {
+    candidates = cand.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => c !== baseline);
+    for (const c of candidates) if (!ids.has(c)) throw new UsageError(`--candidates: ${c} is not on the OpenRouter list.${suggest(models, c).length ? " Did you mean: " + suggest(models, c).join(", ") + "?" : ""}`);
+    if (!candidates.length) throw new UsageError("--candidates: name at least one model other than the baseline");
+  }
+  const prices = Object.fromEntries(models.filter((m) => m.pricing).map((m) => [m.id, { prompt: Number(m.pricing.prompt), completion: Number(m.pricing.completion) }]));
+
+  const config = {
+    slug: "your-data",
+    title: String(args.title || basename(String(args.data))),
+    task: "match",
+    dataset: { file: basename(String(args.data)), name: basename(String(args.data)), format: data.format },
+    system_prompt: data.system_prompt,
+    baseline,
+    candidates,
+    threshold: bar,
+    margin,
+    retries: 2,
+    temperature: 0,
+    max_tokens: maxTokens,
+    spend_cap_usd: cap,
+  };
+  const dir = resolve(cwd, ".clearbar");
+  mkdirSync(dir, { recursive: true });
+  const checkpoint = join(dir, simulated ? "cells-simulated.jsonl" : "cells.jsonl");
+  const transport = simulated ? makeFakeTransport(data.rows, models) : makeOpenRouterTransport(key, { base, title: "Clearbar CLI" });
+  const calls = data.rows.length * (1 + candidates.length);
+  err(`${data.rows.length} rows x ${1 + candidates.length} models = ${calls} calls${simulated ? " (simulated)" : ""}, spend cap $${cap}`);
+
+  // progress: one line per tenth of the run, not one per 25 calls
+  let shown = -1;
+  const log = (s) => {
+    const m = /^progress (\d+)\/(\d+) spent \$([\d.]+)/.exec(s);
+    if (!m) return err(s);
+    const tenth = Math.floor((10 * Number(m[1])) / Number(m[2]));
+    if (tenth > shown) { shown = tenth; err(`  ${m[1]}/${m[2]} calls done${simulated ? "" : ", $" + m[3] + " spent this run"}`); }
+  };
+  const r = await runResumable({ config, rows: data.rows, apiKey: key, transport, prices, checkpoint, cap, concurrency, log, now });
+  if (r.resumedCells) err(`${r.resumedCells} of ${calls} calls reused from .clearbar/ (paid for earlier, not paid again)`);
+  if (r.status === "estimate_exceeds_cap") {
+    throw new UsageError(`a probe of the first rows puts the whole run at about $${r.estimate_usd ?? "?"}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
+  }
+  const result = r.result;
+  const sum = summarize(result, { volume });
+  const json = { ...result, clearbar: { cli: "clearbar", simulated, volume_per_month: volume, monthly: sum.monthly, unsettled: sum.unsettled, data_format: data.format } };
+  const files = { html: String(args.report || "clearbar-report.html"), json: String(args.json || "clearbar-result.json") };
+  writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
+  writeFileSync(resolve(cwd, files.html), html(result, sum, { simulated }));
+  out(terminal(result, sum, { simulated, files }));
+  if (r.status === "capped") err(`stopped at --max-spend $${cap}: run the same command with a higher --max-spend to finish; finished calls are reused.`);
+  return { result: json, status: r.status };
+}

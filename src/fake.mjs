@@ -1,0 +1,77 @@
+// `--fake`: a simulated OpenRouter for trying the CLI and for the tests. No network, no key, no spend.
+// Every answer is decided by a hash of (model, row), so a run is repeatable to the micro-dollar. Each known
+// model gets right the share of rows it really passed in the stored demo verdict, at that verdict's stored
+// list prices; an unknown id gets a rate between 85% and 98%. Output and reports say SIMULATED.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+export const DEMO_FILE = resolve(here, "../demo/amazon-sentiment.json");
+
+export function hash01(s) {
+  return parseInt(createHash("sha256").update(s).digest("hex").slice(0, 12), 16) / 2 ** 48;
+}
+
+/** The model list the fake serves: the 9 models of the stored demo verdict with its stored prices. */
+export function fakeModels() {
+  const demo = JSON.parse(readFileSync(DEMO_FILE, "utf8"));
+  return demo.models.filter((m) => m.price).map((m) => ({
+    id: m.model,
+    name: m.model,
+    created: 0,
+    context_length: 128000,
+    architecture: { input_modalities: ["text"], output_modalities: ["text"] },
+    pricing: { prompt: String(m.price.prompt_per_mtok / 1e6), completion: String(m.price.completion_per_mtok / 1e6) },
+    _pass_rate: m.pass_rate,
+  }));
+}
+
+export function fakeQuality(models, id) {
+  const m = models.find((x) => x.id === id);
+  return m && m._pass_rate != null ? m._pass_rate : 0.85 + 0.13 * hash01("q|" + id);
+}
+
+export function rightAnswer(row) {
+  const as = row.asserts || [];
+  const eq = as.find((a) => a.type === "equals");
+  if (eq) return typeof eq.value === "string" ? eq.value : JSON.stringify(eq.value);
+  if (!as.length) return typeof row.expected === "string" ? row.expected : JSON.stringify(row.expected);
+  const parts = as.filter((a) => a.type === "contains" || a.type === "icontains").map((a) => String(a.value));
+  if (as.some((a) => a.type === "is-json")) return JSON.stringify({ answer: parts.join(" ") || "ok" });
+  return parts.join(" ") || "ok";
+}
+
+export function wrongAnswer(row) {
+  return (row.asserts || []).some((a) => a.type === "is-json") ? '{"answer":"(simulated wrong answer)"}' : "(simulated wrong answer)";
+}
+
+export const tokensOf = (s) => Math.ceil(String(s).length / 4);
+
+/** One simulated call: what the fake would say for (model, row, attempt) and what it costs. */
+export function fakeCall({ models, model, row, messages, attempt }) {
+  const m = models.find((x) => x.id === model);
+  if (!m) return { ok: false, status: 404, ms: 1, error: "simulated: no such model " + model };
+  const empty = hash01(`empty|${model}|${row.id}|${attempt}`) < 0.02;
+  const right = hash01(`right|${model}|${row.id}`) < fakeQuality(models, model);
+  const text = empty ? "" : right ? rightAnswer(row) : wrongAnswer(row);
+  const prompt_tokens = tokensOf(messages.map((x) => x.content).join("\n")) + 8;
+  const completion_tokens = tokensOf(text) + 1;
+  const cost = prompt_tokens * Number(m.pricing.prompt) + completion_tokens * Number(m.pricing.completion);
+  return { ok: true, status: 200, ms: 150 + Math.round(500 * hash01(`ms|${model}|${row.id}|${attempt}`)), text, usage: { prompt_tokens, completion_tokens, cost } };
+}
+
+export function makeFakeTransport(rows, models = fakeModels()) {
+  const byInput = new Map();
+  for (const r of rows) if (!byInput.has(String(r.input))) byInput.set(String(r.input), r);
+  const tries = new Map();
+  return async ({ model, messages }) => {
+    const row = byInput.get(messages[messages.length - 1].content);
+    if (!row) return { ok: false, status: 400, ms: 1, error: "simulated: unknown row" };
+    const k = model + "|" + row.id;
+    const attempt = tries.get(k) || 0;
+    tries.set(k, attempt + 1);
+    return fakeCall({ models, model, row, messages, attempt });
+  };
+}

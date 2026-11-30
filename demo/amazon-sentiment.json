@@ -1,0 +1,924 @@
+{
+  "schema": "clearbar.verdict.v1",
+  "slug": "amazon-sentiment",
+  "title": "Product-review sentiment (positive or negative)",
+  "task": "classification",
+  "ran_at": "2026-11-04T23:36:35.739Z",
+  "price_snapshot_at": "2026-11-05T01:50:17.977Z",
+  "dataset": {
+    "file": "data/amazon-sentiment.jsonl",
+    "name": "Amazon Polarity (fancyzhx/amazon_polarity), test split",
+    "source": "https://huggingface.co/datasets/fancyzhx/amazon_polarity",
+    "licence": "Apache-2.0",
+    "sample": "300 rows drawn with a fixed seed from 1,200 rows at 12 seeded pages of the 400,000-row test split",
+    "rows": 300
+  },
+  "threshold": 0.88,
+  "margin": 0.05,
+  "retries": 2,
+  "temperature": 0,
+  "max_tokens": 256,
+  "system_prompt": "You label the sentiment of a product review. Choose the single label from the list that best matches the reviewer's overall opinion. Reply with the label exactly as written and nothing else.",
+  "baseline": "openai/gpt-6.1-sol",
+  "models": [
+    {
+      "model": "openai/gpt-6.1-sol",
+      "is_baseline": true,
+      "cells": 300,
+      "successes": 296,
+      "pass_rate": 0.9867,
+      "wilson_lo": 0.9662,
+      "wilson_hi": 0.9948,
+      "attempts": 300,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.094552,
+      "cost_per_success": 0.000319,
+      "cost_per_1k_tasks": 0.315173,
+      "cost_estimated": false,
+      "latency_p50_ms": 405,
+      "latency_p95_ms": 657,
+      "status": "cleared",
+      "paired": null,
+      "price": {
+        "prompt_per_mtok": 2,
+        "completion_per_mtok": 10
+      }
+    },
+    {
+      "model": "openai/gpt-6.1-terra",
+      "is_baseline": false,
+      "cells": 300,
+      "successes": 294,
+      "pass_rate": 0.98,
+      "wilson_lo": 0.9571,
+      "wilson_hi": 0.9908,
+      "attempts": 300,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.048596,
+      "cost_per_success": 0.000165,
+      "cost_per_1k_tasks": 0.161987,
+      "cost_estimated": false,
+      "latency_p50_ms": 405,
+      "latency_p95_ms": 595,
+      "status": "cleared",
+      "paired": {
+        "b": 2,
+        "c": 0,
+        "n": 300,
+        "diff": -0.0067,
+        "p": 0,
+        "non_inferior": true,
+        "margin": 0.05
+      },
+      "price": {
+        "prompt_per_mtok": 1,
+        "completion_per_mtok": 5
+      }
+    },
+    {
+      "model": "openai/gpt-6-luna",
+      "is_baseline": false,
+      "cells": 300,
+      "successes": 294,
+      "pass_rate": 0.98,
+      "wilson_lo": 0.9571,
+      "wilson_hi": 0.9908,
+      "attempts": 300,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.006951,
+      "cost_per_success": 0.000024,
+      "cost_per_1k_tasks": 0.023169,
+      "cost_estimated": false,
+      "latency_p50_ms": 394,
+      "latency_p95_ms": 615,
+      "status": "cleared",
+      "paired": {
+        "b": 2,
+        "c": 0,
+        "n": 300,
+        "diff": -0.0067,
+        "p": 0,
+        "non_inferior": true,
+        "margin": 0.05
+      },
+      "price": {
+        "prompt_per_mtok": 0.1,
+        "completion_per_mtok": 0.5
+      }
+    },
+    {
+      "model": "anthropic/claude-haiku-5.5",
+      "is_baseline": false,
+      "cells": 300,
+      "successes": 292,
+      "pass_rate": 0.9733,
+      "wilson_lo": 0.9483,
+      "wilson_hi": 0.9864,
+      "attempts": 302,
+      "attempts_per_task": 1.0067,
+      "retries_total": 2,
+      "retry_cost_share": 0.0141,
+      "invalid_final": 1,
+      "errors": 0,
+      "cost_total": 0.006822,
+      "cost_per_success": 0.000023,
+      "cost_per_1k_tasks": 0.022739,
+      "cost_estimated": false,
+      "latency_p50_ms": 253,
+      "latency_p95_ms": 336,
+      "status": "cleared",
+      "paired": {
+        "b": 4,
+        "c": 0,
+        "n": 300,
+        "diff": -0.0133,
+        "p": 0,
+        "non_inferior": true,
+        "margin": 0.05
+      },
+      "price": {
+        "prompt_per_mtok": 0.1,
+        "completion_per_mtok": 0.5
+      }
+    },
+    {
+      "model": "google/gemini-3.5-flash-lite",
+      "is_baseline": false,
+      "cells": 300,
+      "successes": 296,
+      "pass_rate": 0.9867,
+      "wilson_lo": 0.9662,
+      "wilson_hi": 0.9948,
+      "attempts": 300,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.012012,
+      "cost_per_success": 0.000041,
+      "cost_per_1k_tasks": 0.04004,
+      "cost_estimated": false,
+      "latency_p50_ms": 373,
+      "latency_p95_ms": 543,
+      "status": "cleared",
+      "paired": {
+        "b": 0,
+        "c": 0,
+        "n": 300,
+        "diff": 0,
+        "p": 0,
+        "non_inferior": true,
+        "margin": 0.05
+      },
+      "price": {
+        "prompt_per_mtok": 0.3,
+        "completion_per_mtok": 2.5
+      }
+    },
+    {
+      "model": "deepseek/deepseek-v4.1-flash",
+      "is_baseline": false,
+      "cells": 300,
+      "successes": 294,
+      "pass_rate": 0.98,
+      "wilson_lo": 0.9571,
+      "wilson_hi": 0.9908,
+      "attempts": 301,
+      "attempts_per_task": 1.0033,
+      "retries_total": 1,
+      "retry_cost_share": 0.0041,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.012552,
+      "cost_per_success": 0.000043,
+      "cost_per_1k_tasks": 0.041841,
+      "cost_estimated": false,
+      "latency_p50_ms": 324,
+      "latency_p95_ms": 547,
+      "status": "cleared",
+      "paired": {
+        "b": 2,
+        "c": 0,
+        "n": 300,
+        "diff": -0.0067,
+        "p": 0,
+        "non_inferior": true,
+        "margin": 0.05
+      },
+      "price": {
+        "prompt_per_mtok": 0.045,
+        "completion_per_mtok": 0.5
+      }
+    },
+    {
+      "model": "qwen/qwen3.8-flash",
+      "is_baseline": false,
+      "cells": 300,
+      "successes": 294,
+      "pass_rate": 0.98,
+      "wilson_lo": 0.9571,
+      "wilson_hi": 0.9908,
+      "attempts": 305,
+      "attempts_per_task": 1.0167,
+      "retries_total": 5,
+      "retry_cost_share": 0.0149,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.015837,
+      "cost_per_success": 0.000054,
+      "cost_per_1k_tasks": 0.052791,
+      "cost_estimated": false,
+      "latency_p50_ms": 783,
+      "latency_p95_ms": 5759,
+      "status": "cleared",
+      "paired": {
+        "b": 2,
+        "c": 0,
+        "n": 300,
+        "diff": -0.0067,
+        "p": 0,
+        "non_inferior": true,
+        "margin": 0.05
+      },
+      "price": {
+        "prompt_per_mtok": 0.15,
+        "completion_per_mtok": 0.47
+      }
+    },
+    {
+      "model": "mistralai/mistral-small-2603",
+      "is_baseline": false,
+      "cells": 300,
+      "successes": 293,
+      "pass_rate": 0.9767,
+      "wilson_lo": 0.9526,
+      "wilson_hi": 0.9887,
+      "attempts": 300,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.005426,
+      "cost_per_success": 0.000019,
+      "cost_per_1k_tasks": 0.018085,
+      "cost_estimated": false,
+      "latency_p50_ms": 336,
+      "latency_p95_ms": 912,
+      "status": "cleared",
+      "paired": {
+        "b": 4,
+        "c": 1,
+        "n": 300,
+        "diff": -0.01,
+        "p": 0,
+        "non_inferior": true,
+        "margin": 0.05
+      },
+      "price": {
+        "prompt_per_mtok": 0.15,
+        "completion_per_mtok": 0.6
+      }
+    },
+    {
+      "model": "meta-llama/llama-4-maverick",
+      "is_baseline": false,
+      "cells": 300,
+      "successes": 294,
+      "pass_rate": 0.98,
+      "wilson_lo": 0.9571,
+      "wilson_hi": 0.9908,
+      "attempts": 300,
+      "attempts_per_task": 1,
+      "retries_total": 0,
+      "retry_cost_share": 0,
+      "invalid_final": 0,
+      "errors": 0,
+      "cost_total": 0.012297,
+      "cost_per_success": 0.000042,
+      "cost_per_1k_tasks": 0.04099,
+      "cost_estimated": false,
+      "latency_p50_ms": 422,
+      "latency_p95_ms": 568,
+      "status": "cleared",
+      "paired": {
+        "b": 2,
+        "c": 1,
+        "n": 300,
+        "diff": -0.0033,
+        "p": 0,
+        "non_inferior": true,
+        "margin": 0.05
+      },
+      "price": {
+        "prompt_per_mtok": 0.35,
+        "completion_per_mtok": 1
+      },
+      "refreshed_at": "2026-11-05T01:50:17.979Z"
+    }
+  ],
+  "verdict": {
+    "kind": "switch",
+    "model": "mistralai/mistral-small-2603",
+    "matches_baseline": true,
+    "cost_per_success": 0.000019,
+    "baseline_cost_per_success": 0.000319,
+    "saving_pct": 0.9404
+  },
+  "payback": [
+    {
+      "monthly_bill": 200,
+      "monthly_saving": 188.09,
+      "days_to_repay": [
+        {
+          "price": 19,
+          "days": 3
+        },
+        {
+          "price": 49,
+          "days": 7.8
+        }
+      ]
+    },
+    {
+      "monthly_bill": 500,
+      "monthly_saving": 470.22,
+      "days_to_repay": [
+        {
+          "price": 19,
+          "days": 1.2
+        },
+        {
+          "price": 49,
+          "days": 3.1
+        }
+      ]
+    },
+    {
+      "monthly_bill": 2000,
+      "monthly_saving": 1880.88,
+      "days_to_repay": [
+        {
+          "price": 19,
+          "days": 0.3
+        },
+        {
+          "price": 49,
+          "days": 0.8
+        }
+      ]
+    }
+  ],
+  "failures": {
+    "openai/gpt-6.1-sol": [
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-166",
+        "input": "Ok but It Could Have Been Better. i think that the book was ok but it could have been better. Like the fact that Glory won the Breeders Cup Classic by 31 lengths! I mean not even most REAL racehorses today could do such a thing. Also Cindy is a brat and that is something I can agree with. it's like \"oh Samantha are you …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      }
+    ],
+    "openai/gpt-6.1-terra": [
+      {
+        "row": "az-31",
+        "input": "comfortable, but not completely stable Good price, and saves yours wrists from the painful angle of a normal pushup. This version seems to want to tip over when you go wide with your pushups.",
+        "expected": "negative",
+        "got": "positive",
+        "outcome": "wrong",
+        "reason": "predicted positive",
+        "attempts": 1
+      },
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-166",
+        "input": "Ok but It Could Have Been Better. i think that the book was ok but it could have been better. Like the fact that Glory won the Breeders Cup Classic by 31 lengths! I mean not even most REAL racehorses today could do such a thing. Also Cindy is a brat and that is something I can agree with. it's like \"oh Samantha are you …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-214",
+        "input": "DVD already Put the show on DVD already!!! They haven't even syndicated it...is someone holding the originals ransom or something?",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      }
+    ],
+    "openai/gpt-6-luna": [
+      {
+        "row": "az-31",
+        "input": "comfortable, but not completely stable Good price, and saves yours wrists from the painful angle of a normal pushup. This version seems to want to tip over when you go wide with your pushups.",
+        "expected": "negative",
+        "got": "positive",
+        "outcome": "wrong",
+        "reason": "predicted positive",
+        "attempts": 1
+      },
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-166",
+        "input": "Ok but It Could Have Been Better. i think that the book was ok but it could have been better. Like the fact that Glory won the Breeders Cup Classic by 31 lengths! I mean not even most REAL racehorses today could do such a thing. Also Cindy is a brat and that is something I can agree with. it's like \"oh Samantha are you …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-214",
+        "input": "DVD already Put the show on DVD already!!! They haven't even syndicated it...is someone holding the originals ransom or something?",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      }
+    ],
+    "anthropic/claude-haiku-5.5": [
+      {
+        "row": "az-31",
+        "input": "comfortable, but not completely stable Good price, and saves yours wrists from the painful angle of a normal pushup. This version seems to want to tip over when you go wide with your pushups.",
+        "expected": "negative",
+        "got": "Mixed, leaning positive. The reviewer praises comfort, good price, and wrist relief, but notes instability. Between the two labels, the overall opinion is more favorable. positive",
+        "outcome": "invalid",
+        "reason": "label outside the set: Mixed, leaning positive. The reviewer praises comfort, good",
+        "attempts": 3
+      },
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-132",
+        "input": "It is accurate and true!!! See: Schaff-Herzog Encyclopedia of Religious Knowledge (Baker Book House, 1950), p. 371. to see for yourself that that John (the heretic) Calvin said, \"If he [Servetus] comes [to Geneva], I shall never let him go out alive if my authority has weight.\" And this was said seven years before Serv …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-166",
+        "input": "Ok but It Could Have Been Better. i think that the book was ok but it could have been better. Like the fact that Glory won the Breeders Cup Classic by 31 lengths! I mean not even most REAL racehorses today could do such a thing. Also Cindy is a brat and that is something I can agree with. it's like \"oh Samantha are you …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-214",
+        "input": "DVD already Put the show on DVD already!!! They haven't even syndicated it...is someone holding the originals ransom or something?",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-241",
+        "input": "Don't waste your $$$ HOUR OF REDEMPTION by Forrest Bryant Johnson is a thousand times the book that Breuer's is. Don't waste your $$$ on this one. Johnson wrote the original and it is the gold standard for the Cabanatuan raid (even far better than Sides' GHOST SOLDIERS).If you are interested in this subject, buy Johnso …",
+        "expected": "negative",
+        "got": "positive",
+        "outcome": "wrong",
+        "reason": "predicted positive",
+        "attempts": 1
+      }
+    ],
+    "google/gemini-3.5-flash-lite": [
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-166",
+        "input": "Ok but It Could Have Been Better. i think that the book was ok but it could have been better. Like the fact that Glory won the Breeders Cup Classic by 31 lengths! I mean not even most REAL racehorses today could do such a thing. Also Cindy is a brat and that is something I can agree with. it's like \"oh Samantha are you …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      }
+    ],
+    "deepseek/deepseek-v4.1-flash": [
+      {
+        "row": "az-31",
+        "input": "comfortable, but not completely stable Good price, and saves yours wrists from the painful angle of a normal pushup. This version seems to want to tip over when you go wide with your pushups.",
+        "expected": "negative",
+        "got": "positive",
+        "outcome": "wrong",
+        "reason": "predicted positive",
+        "attempts": 1
+      },
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-166",
+        "input": "Ok but It Could Have Been Better. i think that the book was ok but it could have been better. Like the fact that Glory won the Breeders Cup Classic by 31 lengths! I mean not even most REAL racehorses today could do such a thing. Also Cindy is a brat and that is something I can agree with. it's like \"oh Samantha are you …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-214",
+        "input": "DVD already Put the show on DVD already!!! They haven't even syndicated it...is someone holding the originals ransom or something?",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      }
+    ],
+    "qwen/qwen3.8-flash": [
+      {
+        "row": "az-31",
+        "input": "comfortable, but not completely stable Good price, and saves yours wrists from the painful angle of a normal pushup. This version seems to want to tip over when you go wide with your pushups.",
+        "expected": "negative",
+        "got": "positive",
+        "outcome": "wrong",
+        "reason": "predicted positive",
+        "attempts": 1
+      },
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-166",
+        "input": "Ok but It Could Have Been Better. i think that the book was ok but it could have been better. Like the fact that Glory won the Breeders Cup Classic by 31 lengths! I mean not even most REAL racehorses today could do such a thing. Also Cindy is a brat and that is something I can agree with. it's like \"oh Samantha are you …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-214",
+        "input": "DVD already Put the show on DVD already!!! They haven't even syndicated it...is someone holding the originals ransom or something?",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      }
+    ],
+    "mistralai/mistral-small-2603": [
+      {
+        "row": "az-31",
+        "input": "comfortable, but not completely stable Good price, and saves yours wrists from the painful angle of a normal pushup. This version seems to want to tip over when you go wide with your pushups.",
+        "expected": "negative",
+        "got": "positive",
+        "outcome": "wrong",
+        "reason": "predicted positive",
+        "attempts": 1
+      },
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-150",
+        "input": "A Sad State but true. This is a very well written story of a cops everyday life in LA. Very sad that things have to be the way they are but he tells it like it really is. He is misjudged, mistreated and underrated which causes him to doubt himself and everyone else. He fights to stay true to all he believes and has bee …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-183",
+        "input": "Nothing has changed except from the graphics The game looks nice but except from the graphics nothing else has been changed from the previous version.You should by this game only if you missed playing heroes but do not expect much from it.",
+        "expected": "negative",
+        "got": "positive",
+        "outcome": "wrong",
+        "reason": "predicted positive",
+        "attempts": 1
+      },
+      {
+        "row": "az-214",
+        "input": "DVD already Put the show on DVD already!!! They haven't even syndicated it...is someone holding the originals ransom or something?",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      }
+    ],
+    "meta-llama/llama-4-maverick": [
+      {
+        "row": "az-111",
+        "input": "Too much irrelevant trivia The idea of emphasizing the rivals in Lincoln's cabinet is different from anything else I've read about that period. However, Goodwin uses up too many pages on the socializing in Washington..especially with Kate Chase. 757 pages is is a big bite, and some trimming tto the identified issue wou …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-112",
+        "input": "Not that great \"Freewheel Burning\" and \"Some Heads are Gonna Roll\" are both very good songs, but other than that I didn't really like this album. It is still much better than Point of Entry, Rocka Rolla, and Turbo. I suggest you get Sad Wings of Destiny, Painkiller, British Steel, Stained Class, and Hell Bent for Leath …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-138",
+        "input": "I love mandatory fees The regulatory cost recovery fee rocks! I haven't had any problems with the charge being added to my bill. I was afraid that this was one of those specials that only select customers would win, but fortunately I was able to qualify without filling out any forms. Thank you Amazon for not doing any  …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-150",
+        "input": "A Sad State but true. This is a very well written story of a cops everyday life in LA. Very sad that things have to be the way they are but he tells it like it really is. He is misjudged, mistreated and underrated which causes him to doubt himself and everyone else. He fights to stay true to all he believes and has bee …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-166",
+        "input": "Ok but It Could Have Been Better. i think that the book was ok but it could have been better. Like the fact that Glory won the Breeders Cup Classic by 31 lengths! I mean not even most REAL racehorses today could do such a thing. Also Cindy is a brat and that is something I can agree with. it's like \"oh Samantha are you …",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      },
+      {
+        "row": "az-214",
+        "input": "DVD already Put the show on DVD already!!! They haven't even syndicated it...is someone holding the originals ransom or something?",
+        "expected": "positive",
+        "got": "negative",
+        "outcome": "wrong",
+        "reason": "predicted negative",
+        "attempts": 1
+      }
+    ]
+  },
+  "run_cost_usd": 0.215045,
+  "spend_cap_usd": 1,
+  "capped": false,
+  "cost_note": "cost = sum of OpenRouter usage.cost over every attempt, retries included",
+  "cell_refreshes": [
+    {
+      "model": "meta-llama/llama-4-maverick",
+      "at": "2026-11-05T01:50:17.979Z",
+      "baseline_successes_stored": 296,
+      "baseline_successes_fresh": 295,
+      "rows": 300,
+      "spent_usd": 0.106969,
+      "before": {
+        "price": {
+          "prompt_per_mtok": 0.1875,
+          "completion_per_mtok": 0.6525
+        },
+        "successes": 294,
+        "pass_rate": 0.98,
+        "cost_per_success": 0.000041,
+        "attempts_per_task": 1.0467,
+        "latency_p50_ms": 400,
+        "latency_p95_ms": 947,
+        "status": "cleared"
+      },
+      "after": {
+        "price": {
+          "prompt_per_mtok": 0.35,
+          "completion_per_mtok": 1
+        },
+        "successes": 294,
+        "pass_rate": 0.98,
+        "cost_per_success": 0.000042,
+        "attempts_per_task": 1,
+        "latency_p50_ms": 422,
+        "latency_p95_ms": 568,
+        "status": "cleared"
+      },
+      "verdict_before": "mistralai/mistral-small-2603",
+      "verdict_after": "mistralai/mistral-small-2603"
+    }
+  ]
+}

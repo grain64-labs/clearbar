@@ -1,0 +1,97 @@
+// What a verdict means for the buyer: the pick, the paired line, the interval, the monthly saving at their
+// volume and how many more rows would settle an open call. Read from the engine's result; no new maths
+// beyond multiplying the engine's cost per success by the volume.
+import { settleNote } from "../lib/stats.mjs";
+
+export const DOCS_URL = "https://clearbar.grain64.com/docs";
+
+export function parseVolume(v) {
+  if (v == null || v === "") return null;
+  const m = String(v).replace(/[,_\s]/g, "").match(/^(\d+(?:\.\d+)?)([km])?(?:\/(?:mo|month))?$/i);
+  if (!m) throw new Error(`--volume ${v}: write tasks per month, e.g. 50000/mo or 50k/mo`);
+  return Math.round(Number(m[1]) * (m[2] ? (m[2].toLowerCase() === "k" ? 1e3 : 1e6) : 1));
+}
+
+const r2 = (x) => Math.round(x * 100) / 100;
+
+export function summarize(result, { volume = null } = {}) {
+  const base = result.models.find((m) => m.is_baseline);
+  const v = result.verdict;
+  const pick = v.kind === "switch" ? result.models.find((m) => m.model === v.model) : null;
+  const margin = result.margin ?? 0.05;
+  const unsettled = [];
+  for (const m of result.models) {
+    if (m.is_baseline || !m.paired || m.paired.non_inferior || m.cost_per_success == null) continue;
+    if (base.cost_per_success != null && m.cost_per_success >= base.cost_per_success) continue;
+    if (pick && m.cost_per_success >= pick.cost_per_success) continue;
+    const s = settleNote({ b: m.paired.b, c: m.paired.c, n: m.paired.n, margin, name: m.model, baseName: result.baseline });
+    if (s.rows != null && s.text) unsettled.push({ model: m.model, rows: s.rows, more: s.rows - m.paired.n, text: s.text });
+  }
+  unsettled.sort((a, b) => a.more - b.more);
+  let monthly = null;
+  if (volume && pick && base.cost_per_success != null) {
+    const b = base.cost_per_success * volume, p = pick.cost_per_success * volume;
+    monthly = { volume, baseline_usd: r2(b), pick_usd: r2(p), saving_usd: r2(b - p) };
+  } else if (volume && base.cost_per_success != null) {
+    monthly = { volume, baseline_usd: r2(base.cost_per_success * volume), pick_usd: null, saving_usd: 0 };
+  }
+  return { kind: v.kind, base, pick, margin, unsettled, monthly };
+}
+
+export const pc = (x) => (x * 100).toFixed(1) + "%";
+export const usd = (x) => (x == null ? "-" : "$" + (x < 0.01 ? x.toFixed(6) : x.toFixed(x < 10 ? 4 : 2)));
+export const money = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const pts = (m) => Math.round(m * 1000) / 10;
+
+/** The paired sentence for one candidate. */
+export function pairedLine(m, result) {
+  const p = m.paired;
+  if (!p) return "baseline";
+  const how = `on the ${p.n} rows both ran, it got ${p.b} wrong that the baseline got right, and ${p.c} right that the baseline got wrong`;
+  const pv = p.p < 0.0001 ? "p < 0.0001" : "p = " + p.p.toFixed(4);
+  return p.non_inferior
+    ? `not worse than the baseline by more than ${pts(p.margin)} points: ${how} (one-sided ${pv}, under 0.05)`
+    : `not shown to be within ${pts(p.margin)} points of the baseline: ${how} (one-sided ${pv})`;
+}
+
+export function terminal(result, sum, { simulated = false, files = null, header = null } = {}) {
+  const L = [];
+  const n = result.dataset.rows;
+  if (header) L.push(header, "");
+  if (simulated) L.push("SIMULATED RUN (--fake): no model was called and nothing was spent. The numbers show the method, not a real model.", "");
+  L.push(`${result.title}: ${n} rows, bar ${pc(result.threshold)}, tolerance ${pts(sum.margin)} points, retries ${result.retries}`);
+  L.push(`prices of ${String(result.price_snapshot_at).slice(0, 10)}, run ${String(result.ran_at).slice(0, 10)}, run cost ${usd(result.run_cost_usd)}${result.capped ? "  (STOPPED AT THE SPEND CAP: not every row ran)" : ""}`);
+  L.push("");
+  const w = Math.max(24, ...result.models.map((m) => m.model.length));
+  L.push(["model".padEnd(w), "passed".padStart(9), "pass rate (95% interval)".padEnd(26), "$/success".padStart(10), "tries".padStart(5), "  same as baseline?"].join("  "));
+  const sorted = [...result.models].sort((a, b) => (b.is_baseline - a.is_baseline) || ((a.cost_per_success ?? 1e9) - (b.cost_per_success ?? 1e9)));
+  for (const m of sorted) {
+    const same = m.is_baseline ? "baseline" : m.paired ? (m.paired.non_inferior ? `yes (lost ${m.paired.b}, won ${m.paired.c})` : `not shown (lost ${m.paired.b}, won ${m.paired.c})`) : "-";
+    L.push([
+      m.model.padEnd(w), `${m.successes}/${m.cells}`.padStart(9), `${pc(m.pass_rate)} (${pc(m.wilson_lo)}-${pc(m.wilson_hi)})`.padEnd(26),
+      usd(m.cost_per_success).padStart(10), m.attempts_per_task.toFixed(2).padStart(5), "  " + same,
+    ].join("  "));
+  }
+  L.push("");
+  const b = sum.base;
+  if (sum.pick) {
+    const p = sum.pick;
+    L.push(`VERDICT: switch to ${p.model}.`);
+    L.push(`  Paired test: ${pairedLine(p, result)}.`);
+    L.push(`  Pass rate ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (bar ${pc(result.threshold)}; baseline ${pc(b.pass_rate)}, ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}).`);
+    if (p.wilson_lo < result.threshold) L.push(`  The interval reaches below your bar: the pass rate clears it, but more rows would make that firm.`);
+    L.push(`  Cost per successful task, retries counted: ${usd(p.cost_per_success)} vs ${usd(b.cost_per_success)} (${pc(result.verdict.saving_pct)} less).`);
+    if (sum.monthly) L.push(`  At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month: ${money(sum.monthly.baseline_usd)} -> ${money(sum.monthly.pick_usd)}, saving ${money(sum.monthly.saving_usd)} a month.`);
+  } else {
+    L.push(`VERDICT: keep ${result.baseline}. No cheaper candidate is shown to be as good on these rows at your bar.`);
+    L.push(`  Baseline: ${pc(b.pass_rate)}, 95% interval ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}, ${usd(b.cost_per_success)} per successful task, retries counted.`);
+    if (sum.monthly) L.push(`  At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month that is ${money(sum.monthly.baseline_usd)}; no saving is shown yet.`);
+  }
+  if (sum.unsettled.length) {
+    L.push("");
+    for (const u of sum.unsettled.slice(0, 3)) L.push(`  Open: ${u.text.replace(/about \d+ rows \((\d+) more\) would settle it/, (_, more) => `${Number(more).toLocaleString("en-US")} more rows would settle it`)}`);
+  }
+  if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
+  L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);
+  return L.join("\n");
+}
