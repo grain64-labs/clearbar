@@ -8,10 +8,19 @@ import { DEMOS } from "../src/fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "../src/verdict.mjs";
 import { html } from "../src/html.mjs";
 import { FatalRunError } from "../lib/engine.mjs";
+import { scan, ScanError } from "../src/scan.mjs";
 
 const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 
 const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your own data?
+
+  clearbar scan [path]
+      Finds the model ids pinned in your code, prints each one's shutdown date and the vendor's
+      replacement (public data from clearbar.grain64.com/guard/v1.json), then the ready
+      "clearbar run" line for that replacement. No key, no model call; your code stays here.
+      --format    text (default), json, or github (the GitHub Action's job summary)
+      --guard     a saved copy of the guard data (a file), instead of the public URL
+      --today     count days left from this date (YYYY-MM-DD; default today, UTC)
 
   clearbar demo [--dataset banking77|sentiment] [--bill 500/mo] [--report]
       Prints a stored real verdict. No key, no model call.
@@ -34,6 +43,8 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --bill        what this task costs you a month today, e.g. 500/mo, for the saving on it
       --max-spend   stop before spending more than this many dollars (default 2)
       --fake        simulated run: no key, no model call, no spend (try the tool, run the tests)
+      --example     use the bundled example rows and prompt (200 product reviews) instead of
+                    --data and --prompt
 
   The key is read from OPENROUTER_API_KEY only, sent only to OpenRouter, and written nowhere.
   Finished calls are kept in ./.clearbar/ so a re-run never pays twice.
@@ -84,11 +95,12 @@ async function main() {
   if (!cmd || cmd === "help" || args.help) { console.log(HELP); return; }
   if (cmd === "demo") return demo(args);
   if (cmd === "run") { await run(args, { env: process.env }); return; }
-  throw new UsageError(`unknown command "${cmd}". Try: clearbar demo, or clearbar run --help`);
+  if (cmd === "scan") { process.exitCode = await scan(args, { env: process.env }); return; }
+  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, or clearbar run --help`);
 }
 
 main().catch((e) => {
-  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError) {
+  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError) {
     console.error("clearbar: " + e.message);
     process.exit(2);
   }

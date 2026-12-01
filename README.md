@@ -57,6 +57,35 @@ VERDICT: switch to openai/gpt-6.1-terra.
 
 `--bill 2000/mo` restates the saving against your own bill. `clearbar demo --dataset sentiment` prints the other stored verdict: 300 Amazon reviews, where nearly every model passes and Mistral Small is 94% cheaper (https://clearbar.grain64.com/verdicts/amazon-sentiment/).
 
+## Is a model you pin shutting down? `clearbar scan`
+
+```bash
+npx github:grain64-labs/clearbar scan
+```
+
+Run it in your repository root. It lists every pinned model id with an announced shutdown: where it is pinned (file and line), the date and the days left, the vendor's replacement and the vendor's page. Then, for each replacement, it prints the command that tests it against cheaper models on your own rows:
+
+```bash
+npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline <replacement id> --candidates auto
+```
+
+No key, no model call: it reads one public file, https://clearbar.grain64.com/guard/v1.json, and nothing from your repository leaves your machine. `--format json` for scripts. No rows yet? `npx github:grain64-labs/clearbar run --example --baseline <replacement id> --fake` shows the report on the bundled example rows, simulated, at no cost.
+
+The same scan runs in CI on every pull request, with the result in the job summary:
+
+```yaml
+# .github/workflows/clearbar-scan.yml
+on: [pull_request, workflow_dispatch]
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grain64-labs/clearbar@v9
+        with:
+          fail-on-retired: true # optional: fail the job while a pinned id is past its shutdown date
+```
+
 ## Run it on your own rows
 
 ```bash
@@ -129,8 +158,6 @@ No key and no network. It covers the Wilson interval and the paired test against
 - **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, and the CSV, JSONL and promptfoo importers. Model calls go from your machine to OpenRouter with your key.
 - **Hosted, no account needed to read:** the public verdict library at https://clearbar.grain64.com/verdicts/ and the method at https://clearbar.grain64.com/docs.
 - **Not here yet:** a verdict from production logs, a GitHub Action that opens the switch pull request, shareable report links.
-
-Related: [model-price-guard](https://github.com/grain64-labs/model-price-guard), a GitHub Action that lists the model ids pinned in your repository and flags retired or expiring ones. No key, no model call.
 
 ## License
 

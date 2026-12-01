@@ -1,6 +1,7 @@
 // `clearbar run`: rows + prompt + baseline -> a paired switch verdict, on the buyer's machine with their key.
 import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve, basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runResumable } from "../lib/resume.mjs";
 import { minRowsToMatch, tooFewRowsLine } from "../lib/stats.mjs";
 import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/openrouter.mjs";
@@ -25,7 +26,15 @@ export function openRouterBase(override) {
   return override.replace(/\/$/, "");
 }
 
+// --example: the bundled rows (200 product reviews, sentiment) and their prompt, so a first run needs no file of your own.
+export const EXAMPLE = { data: new URL("../examples/pairs.csv", import.meta.url), prompt: new URL("../examples/prompt.txt", import.meta.url) };
+
 export async function run(args, { env, out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd(), now } = {}) {
+  if (args.example) {
+    if ((args.data && args.data !== true) || (args.prompt && args.prompt !== true)) throw new UsageError("--example brings its own rows and prompt: drop --data and --prompt, or drop --example");
+    args = { ...args, data: fileURLToPath(EXAMPLE.data), prompt: fileURLToPath(EXAMPLE.prompt), title: args.title || "Example rows: product-review sentiment" };
+    err("--example: 200 bundled product reviews (positive or negative) and their prompt. Your own rows: --data pairs.csv --prompt prompt.txt");
+  }
   for (const k of ["data", "prompt", "baseline"]) if (!args[k] || args[k] === true) throw new UsageError(`--${k} is required`);
   const simulated = !!args.fake;
   const bar = num(args.bar ?? 0.9, "bar", 0, 1);

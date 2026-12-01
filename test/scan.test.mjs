@@ -1,0 +1,126 @@
+// `clearbar scan` (M9b): a fixture repo and a saved copy of /guard/v1.json. No network, no key, no model call.
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import { mkdirSync, writeFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { scan, runLine, exampleLine } from "../src/scan.mjs";
+
+const here = (p) => fileURLToPath(new URL(p, import.meta.url));
+const REPO = here("./fixtures/scan-repo");
+const GUARD = here("./fixtures/guard-v1.json");
+const BIN = here("../bin/clearbar.mjs");
+// node_modules and env-named files are made here, not shipped (gitignore; release scanners refuse env-named files).
+mkdirSync(join(REPO, "node_modules/x"), { recursive: true });
+writeFileSync(join(REPO, "node_modules/x/ignored.js"), 'const m = "openai/gpt-5-nano";\n');
+writeFileSync(join(REPO, ".env.example"), "OPENROUTER_API_KEY=\nDEFAULT_MODEL=openai/gpt-6.1-terra\n");
+after(() => { rmSync(join(REPO, "node_modules"), { recursive: true, force: true }); rmSync(join(REPO, ".env.example"), { force: true }); });
+
+const cli = (args, env = {}) => spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8", env: { PATH: process.env.PATH, ...env } });
+const SCAN = ["scan", REPO, "--guard", GUARD, "--today", "2026-12-01"];
+
+test("the ready line is the exact command", () => {
+  assert.equal(runLine("openai/gpt-6.1-sol"), "npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline openai/gpt-6.1-sol --candidates auto");
+  assert.equal(exampleLine("openai/gpt-6.1-sol"), "npx github:grain64-labs/clearbar run --example --baseline openai/gpt-6.1-sol --fake");
+});
+
+test("scan: finds the pinned ids (slug, bare, dated, :batch), with file and line, skips markdown and node_modules", () => {
+  const r = cli([...SCAN, "--format", "json"]);
+  assert.equal(r.status, 0, r.stderr);
+  const j = JSON.parse(r.stdout);
+  const ids = Object.fromEntries(j.ids.map((x) => [x.id, x]));
+  assert.deepEqual(Object.keys(ids).sort(), ["claude-3-5-haiku-typo-9", "openai/gpt-5-mini", "openai/gpt-5-mini:batch", "openai/gpt-5-pro", "openai/gpt-6.1-terra", "openai/o3"]);
+  assert.deepEqual(ids["openai/gpt-5-pro"].where, ["src/agent.py:2"]);
+  assert.deepEqual(ids["openai/gpt-5-mini"].where, ["src/agent.py:3"]); // pinned bare: "gpt-5-mini"
+  assert.deepEqual(ids["openai/o3"].where, ["src/agent.py:4"]); // pinned dated: "o3-2025-04-16"
+  assert.deepEqual(ids["openai/gpt-6.1-terra"].where, [".env.example:2", "config/models.yaml:3"]);
+  assert.ok(!r.stdout.includes("gpt-5-nano"), "markdown and node_modules are not scanned");
+  assert.deepEqual(j.counts, { pinned: 6, retired: 4, unlisted: 1, beaten: 1 });
+});
+
+test("scan: each id's shutdown date, days left and the vendor's replacement come from the guard JSON", () => {
+  const j = JSON.parse(cli([...SCAN, "--format", "json"]).stdout);
+  const pro = j.ids.find((x) => x.id === "openai/gpt-5-pro");
+  assert.deepEqual([pro.status, pro.shutdown, pro.days_left, pro.replacement, pro.replacement_id, pro.source_url],
+    ["expiring", "2026-12-11", 10, "gpt-6.1-sol (reasoning.mode: pro, Responses API)", "openai/gpt-6.1-sol-pro", "https://developers.openai.com/api/docs/deprecations"]);
+  assert.equal(j.ids.find((x) => x.id === "openai/gpt-6.1-terra").status, "listed");
+  assert.equal(j.ids.find((x) => x.id === "claude-3-5-haiku-typo-9").status, "unlisted");
+  // One command per distinct replacement, earliest date first.
+  assert.deepEqual(j.commands.map((c) => [c.baseline, c.ids]), [
+    ["openai/gpt-6.1-sol", ["openai/o3"]],
+    ["openai/gpt-6.1-sol-pro", ["openai/gpt-5-pro"]],
+    ["openai/gpt-6.1-terra", ["openai/gpt-5-mini", "openai/gpt-5-mini:batch"]],
+  ]);
+});
+
+test("scan: the terminal prints the dates, the replacements and the exact ready commands", () => {
+  const r = cli(SCAN);
+  assert.equal(r.status, 0, r.stderr);
+  const out = r.stdout;
+  assert.match(out, /^6 pinned model ids in 3 scanned files · guard data of 2026-11-30 · today 2026-12-01$/m);
+  assert.match(out, /^ {2}openai\/gpt-5-pro {2}shuts down 2026-12-11 \(10 days\) {2}at src\/agent\.py:2$/m);
+  assert.match(out, /^ {6}vendor replacement: gpt-6\.1-terra, list price \$1 \/ \$5 per Mtok in\/out \(was \$0\.25 \/ \$2\)$/m);
+  assert.match(out, /^ {6}vendor page: https:\/\/developers\.openai\.com\/api\/docs\/deprecations$/m);
+  for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(out.split("\n").includes("  " + runLine(b)), b);
+  assert.ok(out.split("\n").includes("  openai/gpt-5-mini, openai/gpt-5-mini:batch -> openai/gpt-6.1-terra"));
+  assert.ok(out.split("\n").includes("  " + exampleLine("openai/gpt-6.1-sol")));
+  assert.match(out, /claude-3-5-haiku-typo-9 {2}at config\/models\.yaml:4/);
+  assert.match(out, /utm_source=scan/);
+  assert.ok(!/utm_source=action/.test(out));
+});
+
+test("scan: a retired date reads 'retired on', and a repo with only listed ids gets lines for its own ids", () => {
+  const late = cli(["scan", REPO, "--guard", GUARD, "--today", "2026-12-20"]).stdout;
+  assert.match(late, /openai\/gpt-5-pro {2}retired on 2026-12-11/);
+  const dir = mkdtempSync(join(tmpdir(), "scan-listed-"));
+  writeFileSync(join(dir, "app.ts"), 'const model = "openai/gpt-6.1-sol";\n');
+  const r = cli(["scan", dir, "--guard", GUARD, "--today", "2026-12-01"]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Listed, no shutdown date \(1\): openai\/gpt-6\.1-sol/);
+  assert.ok(r.stdout.split("\n").includes("  " + runLine("openai/gpt-6.1-sol")));
+  const empty = mkdtempSync(join(tmpdir(), "scan-empty-"));
+  writeFileSync(join(empty, "a.py"), "print(1)\n");
+  assert.match(cli(["scan", empty, "--guard", GUARD]).stdout, /No pinned model ids found in 1 scanned file\./);
+});
+
+test("scan: no guard data is a clear error in the terminal and a warning (exit 0) in the Action", async () => {
+  const r = cli(["scan", REPO, "--guard", join(tmpdir(), "no-such-guard.json")]);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /could not read the guard data .* Nothing was checked/);
+  const lines = [];
+  const code = await scan({ _: ["scan"], format: "github", guard: join(tmpdir(), "no-such-guard.json") }, { out: (s) => lines.push(s), env: { GITHUB_WORKSPACE: REPO } });
+  assert.equal(code, 0);
+  assert.match(lines[0], /^::warning::model-price-guard could not read/);
+});
+
+test("scan: the github format writes the job summary with the same ready line (utm_source=action), the outputs and the fail flags", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "scan-gh-"));
+  const env = { GITHUB_WORKSPACE: REPO, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), GITHUB_OUTPUT: join(dir, "out.txt") };
+  const lines = [];
+  const code = await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01" }, { out: (s) => lines.push(s), env });
+  assert.equal(code, 0);
+  const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
+  assert.match(summary, /^## model-price-guard$/m);
+  assert.match(summary, /`openai\/gpt-5-pro` \| `src\/agent\.py:2` \| \*\*expires 2026-12-11 \(10 days\)\*\* · vendor replacement: `gpt-6\.1-sol \(reasoning\.mode: pro, Responses API\)` \(\$2 \/ \$10 per Mtok in\/out\) · \[vendor page\]/);
+  for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(summary.split("\n").includes(runLine(b)), b);
+  assert.match(summary, /utm_source=action/);
+  assert.ok(!summary.includes("utm_source=scan"));
+  assert.equal(readFileSync(env.GITHUB_OUTPUT, "utf8"), "pinned=6\nretired=4\nunlisted=1\nbeaten=1\n");
+  assert.ok(lines.some((l) => l === "::warning file=src/agent.py,line=2::openai/gpt-5-pro is retired, expiring or not on the price list of 2026-11-30"));
+  assert.equal(await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01", "fail-on-retired": "true" }, { out: () => {}, env: { GITHUB_WORKSPACE: REPO } }), 1);
+  assert.equal(await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01", "fail-on-retired": "false" }, { out: () => {}, env: { GITHUB_WORKSPACE: REPO } }), 0);
+  assert.equal(await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01", "fail-on-unlisted": "true" }, { out: () => {}, env: { GITHUB_WORKSPACE: REPO } }), 1);
+});
+
+test("run --example: the bundled rows run simulated with no file of your own", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "scan-example-"));
+  const r = spawnSync(process.execPath, [BIN, "run", "--example", "--baseline", "openai/gpt-6.1-sol", "--fake"], { cwd, encoding: "utf8", env: { PATH: process.env.PATH, CLEARBAR_FAKE_OFFLINE: "1" } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stderr, /--example: 200 bundled product reviews/);
+  assert.match(r.stdout, /VERDICT/);
+  const bad = spawnSync(process.execPath, [BIN, "run", "--example", "--data", "x.csv", "--baseline", "openai/gpt-6.1-sol", "--fake"], { cwd, encoding: "utf8", env: { PATH: process.env.PATH, CLEARBAR_FAKE_OFFLINE: "1" } });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /--example brings its own rows/);
+});

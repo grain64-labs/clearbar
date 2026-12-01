@@ -1,0 +1,3575 @@
+{
+ "schema": "clearbar.guard.v1",
+ "site": "https://clearbar.grain64.com",
+ "price_list": {
+  "date": "2026-11-30",
+  "source": "https://openrouter.ai/api/v1/models",
+  "count": 444
+ },
+ "verdicts_priced_at": "2026-11-05",
+ "tasks": [
+  "classification",
+  "extraction",
+  "tool-call"
+ ],
+ "verdicts": [
+  {
+   "slug": "amazon-sentiment",
+   "title": "Product-review sentiment (positive or negative)",
+   "task": "classification",
+   "url": "https://clearbar.grain64.com/verdicts/amazon-sentiment/",
+   "bar": 0.88,
+   "rows": 300,
+   "baseline": "openai/gpt-6.1-sol",
+   "price_snapshot_at": "2026-11-05",
+   "cheapest": {
+    "model": "mistralai/mistral-small-2603",
+    "cost_per_success": 0.000019,
+    "pass_rate": 0.9767,
+    "saving_pct": 0.9404
+   },
+   "models": [
+    {
+     "model": "openai/gpt-6.1-sol",
+     "status": "cleared",
+     "pass_rate": 0.9867,
+     "cost_per_success": 0.000319,
+     "baseline": true
+    },
+    {
+     "model": "openai/gpt-6.1-terra",
+     "status": "cleared",
+     "pass_rate": 0.98,
+     "cost_per_success": 0.000165,
+     "baseline": false
+    },
+    {
+     "model": "openai/gpt-6-luna",
+     "status": "cleared",
+     "pass_rate": 0.98,
+     "cost_per_success": 0.000024,
+     "baseline": false
+    },
+    {
+     "model": "anthropic/claude-haiku-5.5",
+     "status": "cleared",
+     "pass_rate": 0.9733,
+     "cost_per_success": 0.000023,
+     "baseline": false
+    },
+    {
+     "model": "google/gemini-3.5-flash-lite",
+     "status": "cleared",
+     "pass_rate": 0.9867,
+     "cost_per_success": 0.000041,
+     "baseline": false
+    },
+    {
+     "model": "deepseek/deepseek-v4.1-flash",
+     "status": "cleared",
+     "pass_rate": 0.98,
+     "cost_per_success": 0.000043,
+     "baseline": false
+    },
+    {
+     "model": "qwen/qwen3.8-flash",
+     "status": "cleared",
+     "pass_rate": 0.98,
+     "cost_per_success": 0.000054,
+     "baseline": false
+    },
+    {
+     "model": "mistralai/mistral-small-2603",
+     "status": "cleared",
+     "pass_rate": 0.9767,
+     "cost_per_success": 0.000019,
+     "baseline": false
+    },
+    {
+     "model": "meta-llama/llama-4-maverick",
+     "status": "cleared",
+     "pass_rate": 0.98,
+     "cost_per_success": 0.000042,
+     "baseline": false
+    }
+   ]
+  },
+  {
+   "slug": "banking77-intent",
+   "title": "Banking customer-message intent classification (77 intents)",
+   "task": "classification",
+   "url": "https://clearbar.grain64.com/verdicts/banking77-intent/",
+   "bar": 0.7,
+   "rows": 150,
+   "baseline": "openai/gpt-6.1-sol",
+   "price_snapshot_at": "2026-11-05",
+   "cheapest": {
+    "model": "openai/gpt-6.1-terra",
+    "cost_per_success": 0.000727,
+    "pass_rate": 0.84,
+    "saving_pct": 0.4285
+   },
+   "models": [
+    {
+     "model": "openai/gpt-6.1-sol",
+     "status": "cleared",
+     "pass_rate": 0.86,
+     "cost_per_success": 0.001272,
+     "baseline": true
+    },
+    {
+     "model": "openai/gpt-6.1-terra",
+     "status": "cleared",
+     "pass_rate": 0.84,
+     "cost_per_success": 0.000727,
+     "baseline": false
+    },
+    {
+     "model": "openai/gpt-6-luna",
+     "status": "cleared",
+     "pass_rate": 0.82,
+     "cost_per_success": 0.00009,
+     "baseline": false
+    },
+    {
+     "model": "anthropic/claude-haiku-5.5",
+     "status": "cleared",
+     "pass_rate": 0.8,
+     "cost_per_success": 0.000138,
+     "baseline": false
+    },
+    {
+     "model": "google/gemini-3.5-flash-lite",
+     "status": "borderline",
+     "pass_rate": 0.7533,
+     "cost_per_success": 0.000249,
+     "baseline": false
+    },
+    {
+     "model": "deepseek/deepseek-v4.1-flash",
+     "status": "cleared",
+     "pass_rate": 0.7867,
+     "cost_per_success": 0.000157,
+     "baseline": false
+    },
+    {
+     "model": "qwen/qwen3.8-flash",
+     "status": "borderline",
+     "pass_rate": 0.7733,
+     "cost_per_success": 0.000147,
+     "baseline": false
+    },
+    {
+     "model": "mistralai/mistral-small-2603",
+     "status": "below bar",
+     "pass_rate": 0.68,
+     "cost_per_success": 0.000026,
+     "baseline": false
+    },
+    {
+     "model": "meta-llama/llama-4-maverick",
+     "status": "borderline",
+     "pass_rate": 0.7133,
+     "cost_per_success": 0.000125,
+     "baseline": false
+    },
+    {
+     "model": "mistralai/mistral-large-4-0",
+     "status": "below bar",
+     "pass_rate": 0.6333,
+     "cost_per_success": 0.002274,
+     "baseline": false
+    }
+   ]
+  },
+  {
+   "slug": "glaive-tool-call",
+   "title": "Tool-call argument checking: pick the right function and fill its arguments",
+   "task": "tool-call",
+   "url": "https://clearbar.grain64.com/verdicts/glaive-tool-call/",
+   "bar": 0.85,
+   "rows": 300,
+   "baseline": "openai/gpt-6.1-sol",
+   "price_snapshot_at": "2026-11-05",
+   "cheapest": {
+    "model": "openai/gpt-6-luna",
+    "cost_per_success": 0.000051,
+    "pass_rate": 0.93,
+    "saving_pct": 0.9337
+   },
+   "models": [
+    {
+     "model": "openai/gpt-6.1-sol",
+     "status": "cleared",
+     "pass_rate": 0.94,
+     "cost_per_success": 0.000769,
+     "baseline": true
+    },
+    {
+     "model": "openai/gpt-6.1-terra",
+     "status": "cleared",
+     "pass_rate": 0.9367,
+     "cost_per_success": 0.000425,
+     "baseline": false
+    },
+    {
+     "model": "openai/gpt-6-luna",
+     "status": "cleared",
+     "pass_rate": 0.93,
+     "cost_per_success": 0.000051,
+     "baseline": false
+    },
+    {
+     "model": "anthropic/claude-haiku-5.5",
+     "status": "cleared",
+     "pass_rate": 0.9467,
+     "cost_per_success": 0.000064,
+     "baseline": false
+    },
+    {
+     "model": "google/gemini-3.5-flash-lite",
+     "status": "cleared",
+     "pass_rate": 0.95,
+     "cost_per_success": 0.000157,
+     "baseline": false
+    },
+    {
+     "model": "deepseek/deepseek-v4.1-flash",
+     "status": "cleared",
+     "pass_rate": 0.96,
+     "cost_per_success": 0.000072,
+     "baseline": false
+    },
+    {
+     "model": "qwen/qwen3.8-flash",
+     "status": "cleared",
+     "pass_rate": 0.93,
+     "cost_per_success": 0.000093,
+     "baseline": false
+    },
+    {
+     "model": "mistralai/mistral-small-2603",
+     "status": "below bar",
+     "pass_rate": 0.7067,
+     "cost_per_success": 0.000098,
+     "baseline": false
+    },
+    {
+     "model": "meta-llama/llama-4-maverick",
+     "status": "cleared",
+     "pass_rate": 0.9467,
+     "cost_per_success": 0.00008,
+     "baseline": false
+    }
+   ]
+  },
+  {
+   "slug": "paraloq-json-extraction",
+   "title": "Structured JSON extraction from messy documents",
+   "task": "extraction",
+   "url": "https://clearbar.grain64.com/verdicts/paraloq-json-extraction/",
+   "bar": 0.55,
+   "rows": 150,
+   "baseline": "openai/gpt-6.1-sol",
+   "price_snapshot_at": "2026-11-05",
+   "cheapest": {
+    "model": "openai/gpt-6-luna",
+    "cost_per_success": 0.000401,
+    "pass_rate": 0.5515,
+    "saving_pct": 0.9452
+   },
+   "models": [
+    {
+     "model": "openai/gpt-6.1-sol",
+     "status": "below bar",
+     "pass_rate": 0.5328,
+     "cost_per_success": 0.007313,
+     "baseline": true
+    },
+    {
+     "model": "openai/gpt-6.1-terra",
+     "status": "below bar",
+     "pass_rate": 0.5182,
+     "cost_per_success": 0.003926,
+     "baseline": false
+    },
+    {
+     "model": "openai/gpt-6-luna",
+     "status": "borderline",
+     "pass_rate": 0.5515,
+     "cost_per_success": 0.000401,
+     "baseline": false
+    },
+    {
+     "model": "anthropic/claude-haiku-5.5",
+     "status": "borderline",
+     "pass_rate": 0.6103,
+     "cost_per_success": 0.000577,
+     "baseline": false
+    },
+    {
+     "model": "google/gemini-3.5-flash-lite",
+     "status": "borderline",
+     "pass_rate": 0.5882,
+     "cost_per_success": 0.001478,
+     "baseline": false
+    },
+    {
+     "model": "deepseek/deepseek-v4.1-flash",
+     "status": "below bar",
+     "pass_rate": 0.5368,
+     "cost_per_success": 0.0026,
+     "baseline": false
+    },
+    {
+     "model": "qwen/qwen3.8-flash",
+     "status": "below bar",
+     "pass_rate": 0.5294,
+     "cost_per_success": 0.001849,
+     "baseline": false
+    },
+    {
+     "model": "mistralai/mistral-small-2603",
+     "status": "borderline",
+     "pass_rate": 0.5588,
+     "cost_per_success": 0.000416,
+     "baseline": false
+    },
+    {
+     "model": "meta-llama/llama-4-maverick",
+     "status": "borderline",
+     "pass_rate": 0.5809,
+     "cost_per_success": 0.000556,
+     "baseline": false
+    }
+   ]
+  },
+  {
+   "slug": "sms-spam",
+   "title": "SMS spam detection (spam or legitimate message)",
+   "task": "classification",
+   "url": "https://clearbar.grain64.com/verdicts/sms-spam/",
+   "bar": 0.9,
+   "rows": 300,
+   "baseline": "openai/gpt-6.1-sol",
+   "price_snapshot_at": "2026-11-05",
+   "cheapest": {
+    "model": "anthropic/claude-haiku-5.5",
+    "cost_per_success": 0.000021,
+    "pass_rate": 0.9733,
+    "saving_pct": 0.9216
+   },
+   "models": [
+    {
+     "model": "openai/gpt-6.1-sol",
+     "status": "cleared",
+     "pass_rate": 0.9833,
+     "cost_per_success": 0.000268,
+     "baseline": true
+    },
+    {
+     "model": "openai/gpt-6.1-terra",
+     "status": "cleared",
+     "pass_rate": 0.9833,
+     "cost_per_success": 0.000163,
+     "baseline": false
+    },
+    {
+     "model": "openai/gpt-6-luna",
+     "status": "cleared",
+     "pass_rate": 0.97,
+     "cost_per_success": 0.000026,
+     "baseline": false
+    },
+    {
+     "model": "anthropic/claude-haiku-5.5",
+     "status": "cleared",
+     "pass_rate": 0.9733,
+     "cost_per_success": 0.000021,
+     "baseline": false
+    },
+    {
+     "model": "google/gemini-3.5-flash-lite",
+     "status": "cleared",
+     "pass_rate": 0.9733,
+     "cost_per_success": 0.000032,
+     "baseline": false
+    },
+    {
+     "model": "deepseek/deepseek-v4.1-flash",
+     "status": "cleared",
+     "pass_rate": 0.9633,
+     "cost_per_success": 0.000051,
+     "baseline": false
+    },
+    {
+     "model": "qwen/qwen3.8-flash",
+     "status": "cleared",
+     "pass_rate": 0.9767,
+     "cost_per_success": 0.000075,
+     "baseline": false
+    },
+    {
+     "model": "mistralai/mistral-small-2603",
+     "status": "cleared",
+     "pass_rate": 0.94,
+     "cost_per_success": 0.000016,
+     "baseline": false
+    },
+    {
+     "model": "meta-llama/llama-4-maverick",
+     "status": "cleared",
+     "pass_rate": 0.9433,
+     "cost_per_success": 0.000027,
+     "baseline": false
+    }
+   ]
+  }
+ ],
+ "retired": [],
+ "models": [
+  {
+   "id": "~anthropic/claude-fable-latest",
+   "name": "Anthropic: Claude Fable Latest",
+   "in": 8,
+   "out": 40
+  },
+  {
+   "id": "~anthropic/claude-haiku-latest",
+   "name": "Anthropic: Claude Haiku Latest",
+   "in": 0.1,
+   "out": 0.5
+  },
+  {
+   "id": "~anthropic/claude-opus-latest",
+   "name": "Anthropic: Claude Opus Latest",
+   "in": 4,
+   "out": 20
+  },
+  {
+   "id": "~anthropic/claude-sonnet-latest",
+   "name": "Anthropic: Claude Sonnet Latest",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "~deepseek/deepseek-flash-latest",
+   "name": "DeepSeek: DeepSeek Flash Latest",
+   "in": 0.036,
+   "out": 0.5
+  },
+  {
+   "id": "~deepseek/deepseek-pro-latest",
+   "name": "DeepSeek: DeepSeek Pro Latest",
+   "in": 0.0999,
+   "out": 5
+  },
+  {
+   "id": "~deepseek/deepseek-v4-flash-latest",
+   "name": "DeepSeek: DeepSeek V4 Flash Latest",
+   "in": 0.0453,
+   "out": 0.136
+  },
+  {
+   "id": "~google/gemini-flash-latest",
+   "name": "Google: Gemini Flash Latest",
+   "in": 1.5,
+   "out": 7.5
+  },
+  {
+   "id": "~google/gemini-pro-latest",
+   "name": "Google: Gemini Pro Latest",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "~moonshotai/kimi-latest",
+   "name": "MoonshotAI: Kimi Latest",
+   "in": 0.1453,
+   "out": 12.2894
+  },
+  {
+   "id": "~moonshotai/kimi-pro-latest",
+   "name": "MoonshotAI: Kimi Pro Latest",
+   "in": 0.2403,
+   "out": 8.1523
+  },
+  {
+   "id": "~openai/gpt-astra-latest",
+   "name": "OpenAI: GPT Astra Latest",
+   "in": 8,
+   "out": 40
+  },
+  {
+   "id": "~openai/gpt-luna-latest",
+   "name": "OpenAI: GPT Luna Latest",
+   "in": 0.1,
+   "out": 0.5
+  },
+  {
+   "id": "~openai/gpt-mini-latest",
+   "name": "OpenAI: GPT Mini Latest",
+   "in": 0.75,
+   "out": 4.5
+  },
+  {
+   "id": "~openai/gpt-sol-latest",
+   "name": "OpenAI: GPT Sol Latest",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "~openai/gpt-terra-latest",
+   "name": "OpenAI: GPT Terra Latest",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "~x-ai/grok-latest",
+   "name": "xAI: Grok Latest",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "~z-ai/glm-flash-latest",
+   "name": "Z.ai: GLM Flash Latest",
+   "in": 0.0356,
+   "out": 0.0815
+  },
+  {
+   "id": "~z-ai/glm-latest",
+   "name": "Z.ai: GLM Latest",
+   "in": 0.0698,
+   "out": 1.32
+  },
+  {
+   "id": "aion-labs/aion-2.0",
+   "c": "aion-labs/aion-2.0-20260223",
+   "name": "AionLabs: Aion-2.0",
+   "in": 0.8,
+   "out": 1.6
+  },
+  {
+   "id": "aion-labs/aion-3.0",
+   "c": "aion-labs/aion-3.0-20260707",
+   "name": "AionLabs: Aion-3.0",
+   "in": 3,
+   "out": 6
+  },
+  {
+   "id": "aion-labs/aion-3.0-mini",
+   "c": "aion-labs/aion-3.0-mini-20260707",
+   "name": "AionLabs: Aion-3.0-Mini",
+   "in": 0.7,
+   "out": 1.4
+  },
+  {
+   "id": "aion-labs/aion-3.5",
+   "c": "aion-labs/aion-3.5-20260923",
+   "name": "AionLabs: Aion 3.5",
+   "in": 3,
+   "out": 6
+  },
+  {
+   "id": "aion-labs/aion-3.5-mini",
+   "c": "aion-labs/aion-3.5-mini-20260923",
+   "name": "AionLabs: Aion 3.5 Mini",
+   "in": 0.7,
+   "out": 1.4
+  },
+  {
+   "id": "aion-labs/aion-rp-llama-3.1-8b",
+   "name": "AionLabs: Aion-RP 1.0 (8B)",
+   "in": 0.8,
+   "out": 1.6
+  },
+  {
+   "id": "amazon/nova-2-lite-v1",
+   "name": "Amazon: Nova 2 Lite",
+   "in": 0.3,
+   "out": 2.5
+  },
+  {
+   "id": "amazon/nova-lite-v1",
+   "name": "Amazon: Nova Lite 1.0",
+   "in": 0.06,
+   "out": 0.24
+  },
+  {
+   "id": "amazon/nova-micro-v1",
+   "name": "Amazon: Nova Micro 1.0",
+   "in": 0.035,
+   "out": 0.14
+  },
+  {
+   "id": "amazon/nova-premier-v1",
+   "name": "Amazon: Nova Premier 1.0",
+   "in": 2.5,
+   "out": 12.5
+  },
+  {
+   "id": "amazon/nova-pro-v1",
+   "name": "Amazon: Nova Pro 1.0",
+   "in": 0.8,
+   "out": 3.2
+  },
+  {
+   "id": "anthracite-org/magnum-v4-72b",
+   "name": "Magnum v4 72B",
+   "in": 2.5,
+   "out": 5
+  },
+  {
+   "id": "anthropic/claude-fable-5",
+   "c": "anthropic/claude-5-fable-20260609",
+   "name": "Anthropic: Claude Fable 5",
+   "in": 10,
+   "out": 50
+  },
+  {
+   "id": "anthropic/claude-fable-5:batch",
+   "c": "anthropic/claude-5-fable-20260609",
+   "name": "Anthropic: Claude Fable 5 (batch)",
+   "in": 5,
+   "out": 25
+  },
+  {
+   "id": "anthropic/claude-fable-5.1",
+   "c": "anthropic/claude-fable-5.1-20260831",
+   "name": "Anthropic: Claude Fable 5.1",
+   "in": 10,
+   "out": 50
+  },
+  {
+   "id": "anthropic/claude-fable-5.1:batch",
+   "c": "anthropic/claude-fable-5.1-20260831",
+   "name": "Anthropic: Claude Fable 5.1 (batch)",
+   "in": 5,
+   "out": 25
+  },
+  {
+   "id": "anthropic/claude-fable-5.2",
+   "c": "anthropic/claude-fable-5.2-20261109",
+   "name": "Anthropic: Claude Fable 5.2",
+   "in": 8,
+   "out": 40
+  },
+  {
+   "id": "anthropic/claude-fable-5.2:batch",
+   "c": "anthropic/claude-fable-5.2-20261109",
+   "name": "Anthropic: Claude Fable 5.2 (batch)",
+   "in": 4,
+   "out": 20
+  },
+  {
+   "id": "anthropic/claude-haiku-4.5",
+   "c": "anthropic/claude-4.5-haiku-20251001",
+   "name": "Anthropic: Claude Haiku 4.5",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "anthropic/claude-haiku-4.5:batch",
+   "c": "anthropic/claude-4.5-haiku-20251001",
+   "name": "Anthropic: Claude Haiku 4.5 (batch)",
+   "in": 0.5,
+   "out": 2.5
+  },
+  {
+   "id": "anthropic/claude-haiku-5.5",
+   "c": "anthropic/claude-haiku-5.5-20261007",
+   "name": "Anthropic: Claude Haiku 5.5",
+   "in": 0.1,
+   "out": 0.5
+  },
+  {
+   "id": "anthropic/claude-haiku-5.5:batch",
+   "c": "anthropic/claude-haiku-5.5-20261007",
+   "name": "Anthropic: Claude Haiku 5.5 (batch)",
+   "in": 0.05,
+   "out": 0.25
+  },
+  {
+   "id": "anthropic/claude-opus-4.1",
+   "c": "anthropic/claude-4.1-opus-20250805",
+   "name": "Anthropic: Claude Opus 4.1",
+   "in": 15,
+   "out": 75
+  },
+  {
+   "id": "anthropic/claude-opus-4.1:batch",
+   "c": "anthropic/claude-4.1-opus-20250805",
+   "name": "Anthropic: Claude Opus 4.1 (batch)",
+   "in": 7.5,
+   "out": 37.5
+  },
+  {
+   "id": "anthropic/claude-opus-4.5",
+   "c": "anthropic/claude-4.5-opus-20251124",
+   "name": "Anthropic: Claude Opus 4.5",
+   "in": 5,
+   "out": 25,
+   "exp": "2027-01-22",
+   "shutdown": "2027-01-22",
+   "replacement": "claude-opus-5-5",
+   "replacement_id": "anthropic/claude-opus-5.5",
+   "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+  },
+  {
+   "id": "anthropic/claude-opus-4.5:batch",
+   "c": "anthropic/claude-4.5-opus-20251124",
+   "name": "Anthropic: Claude Opus 4.5 (batch)",
+   "in": 2.5,
+   "out": 12.5,
+   "exp": "2027-01-22",
+   "shutdown": "2027-01-22",
+   "replacement": "claude-opus-5-5",
+   "replacement_id": "anthropic/claude-opus-5.5",
+   "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+  },
+  {
+   "id": "anthropic/claude-opus-4.6",
+   "c": "anthropic/claude-4.6-opus-20260205",
+   "name": "Anthropic: Claude Opus 4.6",
+   "in": 5,
+   "out": 25
+  },
+  {
+   "id": "anthropic/claude-opus-4.6:batch",
+   "c": "anthropic/claude-4.6-opus-20260205",
+   "name": "Anthropic: Claude Opus 4.6 (batch)",
+   "in": 2.5,
+   "out": 12.5
+  },
+  {
+   "id": "anthropic/claude-opus-4.7",
+   "c": "anthropic/claude-4.7-opus-20260416",
+   "name": "Anthropic: Claude Opus 4.7",
+   "in": 5,
+   "out": 25
+  },
+  {
+   "id": "anthropic/claude-opus-4.7:batch",
+   "c": "anthropic/claude-4.7-opus-20260416",
+   "name": "Anthropic: Claude Opus 4.7 (batch)",
+   "in": 2.5,
+   "out": 12.5
+  },
+  {
+   "id": "anthropic/claude-opus-4.8",
+   "c": "anthropic/claude-4.8-opus-20260528",
+   "name": "Anthropic: Claude Opus 4.8",
+   "in": 5,
+   "out": 25
+  },
+  {
+   "id": "anthropic/claude-opus-4.8:batch",
+   "c": "anthropic/claude-4.8-opus-20260528",
+   "name": "Anthropic: Claude Opus 4.8 (batch)",
+   "in": 2.5,
+   "out": 12.5
+  },
+  {
+   "id": "anthropic/claude-opus-5",
+   "c": "anthropic/claude-opus-5-20260723",
+   "name": "Anthropic: Claude Opus 5",
+   "in": 5,
+   "out": 25
+  },
+  {
+   "id": "anthropic/claude-opus-5:batch",
+   "c": "anthropic/claude-opus-5-20260723",
+   "name": "Anthropic: Claude Opus 5 (batch)",
+   "in": 2.5,
+   "out": 12.5
+  },
+  {
+   "id": "anthropic/claude-opus-5.5",
+   "c": "anthropic/claude-opus-5.5-20260921",
+   "name": "Anthropic: Claude Opus 5.5",
+   "in": 4,
+   "out": 20
+  },
+  {
+   "id": "anthropic/claude-opus-5.5:batch",
+   "c": "anthropic/claude-opus-5.5-20260921",
+   "name": "Anthropic: Claude Opus 5.5 (batch)",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "anthropic/claude-sonnet-4.5",
+   "c": "anthropic/claude-4.5-sonnet-20250929",
+   "name": "Anthropic: Claude Sonnet 4.5",
+   "in": 3,
+   "out": 15,
+   "exp": "2026-11-30",
+   "shutdown": "2026-11-30",
+   "replacement": "claude-sonnet-5-5",
+   "replacement_id": "anthropic/claude-sonnet-5.5",
+   "source_url": "https://platform.claude.com/docs/en/about-claude/model-deprecations"
+  },
+  {
+   "id": "anthropic/claude-sonnet-4.6",
+   "c": "anthropic/claude-4.6-sonnet-20260217",
+   "name": "Anthropic: Claude Sonnet 4.6",
+   "in": 3,
+   "out": 15
+  },
+  {
+   "id": "anthropic/claude-sonnet-4.6:batch",
+   "c": "anthropic/claude-4.6-sonnet-20260217",
+   "name": "Anthropic: Claude Sonnet 4.6 (batch)",
+   "in": 1.5,
+   "out": 7.5
+  },
+  {
+   "id": "anthropic/claude-sonnet-5",
+   "c": "anthropic/claude-sonnet-5-20260630",
+   "name": "Anthropic: Claude Sonnet 5",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "anthropic/claude-sonnet-5:batch",
+   "c": "anthropic/claude-sonnet-5-20260630",
+   "name": "Anthropic: Claude Sonnet 5 (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "anthropic/claude-sonnet-5.5",
+   "c": "anthropic/claude-sonnet-5.5-20260928",
+   "name": "Anthropic: Claude Sonnet 5.5",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "anthropic/claude-sonnet-5.5:batch",
+   "c": "anthropic/claude-sonnet-5.5-20260928",
+   "name": "Anthropic: Claude Sonnet 5.5 (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "baidu/ernie-5.5-flash-preview:free",
+   "c": "baidu/ernie-5.5-flash-preview-20261110",
+   "name": "Baidu: ERNIE-5.5-Flash-Preview (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "baidu/ernie-light-dt-1.0-intl",
+   "c": "baidu/ernie-light-dt-1.0-intl-20261110",
+   "name": "Baidu: ERNIE-Light-DT-1.0",
+   "in": 1.13,
+   "out": 3.94
+  },
+  {
+   "id": "bytedance-seed/seed-2-1-turbo",
+   "c": "bytedance-seed/seed-2-1-turbo-20260810",
+   "name": "ByteDance Seed: Seed 2.1 Turbo",
+   "in": 0.5,
+   "out": 2.5
+  },
+  {
+   "id": "bytedance-seed/seed-2.0-lite",
+   "c": "bytedance-seed/seed-2.0-lite-20260309",
+   "name": "ByteDance Seed: Seed-2.0-Lite",
+   "in": 0.25,
+   "out": 2
+  },
+  {
+   "id": "bytedance-seed/seed-2.0-mini",
+   "c": "bytedance-seed/seed-2.0-mini-20260224",
+   "name": "ByteDance Seed: Seed-2.0-Mini",
+   "in": 0.1,
+   "out": 0.4
+  },
+  {
+   "id": "bytedance/ui-tars-1.5-7b",
+   "name": "ByteDance: UI-TARS 7B ",
+   "in": 0.1,
+   "out": 0.2
+  },
+  {
+   "id": "cognitivecomputations/dolphin-mistral-24b-venice-edition",
+   "c": "venice/uncensored",
+   "name": "Venice: Uncensored",
+   "in": 0.2,
+   "out": 0.9
+  },
+  {
+   "id": "cohere/command-a",
+   "c": "cohere/command-a-03-2025",
+   "name": "Cohere: Command A",
+   "in": 2.5,
+   "out": 10
+  },
+  {
+   "id": "cohere/command-a-plus",
+   "c": "cohere/command-a-plus-05-2026",
+   "name": "Cohere: Command A+",
+   "in": 0.3,
+   "out": 1.5
+  },
+  {
+   "id": "cohere/command-r-08-2024",
+   "name": "Cohere: Command R (08-2024)",
+   "in": 0.15,
+   "out": 0.6
+  },
+  {
+   "id": "cohere/command-r-plus-08-2024",
+   "name": "Cohere: Command R+ (08-2024)",
+   "in": 2.5,
+   "out": 10
+  },
+  {
+   "id": "cohere/command-r7b-12-2024",
+   "name": "Cohere: Command R7B (12-2024)",
+   "in": 0.0375,
+   "out": 0.15
+  },
+  {
+   "id": "deepseek/deepseek-chat",
+   "c": "deepseek/deepseek-chat-v3",
+   "name": "DeepSeek: DeepSeek V3",
+   "in": 0.2574,
+   "out": 1.0287
+  },
+  {
+   "id": "deepseek/deepseek-chat-v3-0324",
+   "name": "DeepSeek: DeepSeek V3 0324",
+   "in": 0.25,
+   "out": 1
+  },
+  {
+   "id": "deepseek/deepseek-chat-v3.1",
+   "name": "DeepSeek: DeepSeek V3.1",
+   "in": 0.25,
+   "out": 0.95
+  },
+  {
+   "id": "deepseek/deepseek-r1-0528",
+   "name": "DeepSeek: R1 0528",
+   "in": 0.5,
+   "out": 2.18
+  },
+  {
+   "id": "deepseek/deepseek-v3.1-terminus",
+   "name": "DeepSeek: DeepSeek V3.1 Terminus",
+   "in": 0.27,
+   "out": 1
+  },
+  {
+   "id": "deepseek/deepseek-v3.2",
+   "c": "deepseek/deepseek-v3.2-20251201",
+   "name": "DeepSeek: DeepSeek V3.2",
+   "in": 0.26,
+   "out": 0.38
+  },
+  {
+   "id": "deepseek/deepseek-v3.2-exp",
+   "name": "DeepSeek: DeepSeek V3.2 Exp",
+   "in": 0.27,
+   "out": 0.41
+  },
+  {
+   "id": "deepseek/deepseek-v4-flash",
+   "c": "deepseek/deepseek-v4-flash-20260423",
+   "name": "DeepSeek: DeepSeek V4 Flash 0423",
+   "in": 0.09,
+   "out": 0.18
+  },
+  {
+   "id": "deepseek/deepseek-v4-flash-0731",
+   "c": "deepseek/deepseek-v4-flash-20260731",
+   "name": "DeepSeek: DeepSeek V4 Flash 0731",
+   "in": 0.0456,
+   "out": 0.27
+  },
+  {
+   "id": "deepseek/deepseek-v4-flash-0731:batch",
+   "c": "deepseek/deepseek-v4-flash-20260731",
+   "name": "DeepSeek: DeepSeek V4 Flash 0731 (batch)",
+   "in": 0.048,
+   "out": 0.144
+  },
+  {
+   "id": "deepseek/deepseek-v4-flash-vision-exp",
+   "c": "deepseek/deepseek-v4-flash-vision-exp-20260821",
+   "name": "DeepSeek: DeepSeek V4 Flash Vision Exp",
+   "in": 0.2156,
+   "out": 0.6468
+  },
+  {
+   "id": "deepseek/deepseek-v4-pro",
+   "c": "deepseek/deepseek-v4-pro-20260423",
+   "name": "DeepSeek: DeepSeek V4 Pro 0423",
+   "in": 0.6964,
+   "out": 1.5287
+  },
+  {
+   "id": "deepseek/deepseek-v4-pro-0813",
+   "c": "deepseek/deepseek-v4-pro-20260813",
+   "name": "DeepSeek: DeepSeek V4 Pro 0813",
+   "in": 0.0999,
+   "out": 5
+  },
+  {
+   "id": "deepseek/deepseek-v4.1-flash",
+   "c": "deepseek/deepseek-v4.1-flash-20260910",
+   "name": "DeepSeek: DeepSeek V4.1 Flash",
+   "in": 0.051,
+   "out": 0.567
+  },
+  {
+   "id": "deepseek/deepseek-v4.1-flash-1017",
+   "c": "deepseek/deepseek-v4.1-flash-20261017",
+   "name": "DeepSeek: DeepSeek V4.1 Flash 1017",
+   "in": 0.15,
+   "out": 0.6
+  },
+  {
+   "id": "deepseek/deepseek-v4.1-flash-1017:batch",
+   "c": "deepseek/deepseek-v4.1-flash-20261017",
+   "name": "DeepSeek: DeepSeek V4.1 Flash 1017 (batch)",
+   "in": 0.035,
+   "out": 0.149
+  },
+  {
+   "id": "deepseek/deepseek-v4.1-flash:batch",
+   "c": "deepseek/deepseek-v4.1-flash-20260910",
+   "name": "DeepSeek: DeepSeek V4.1 Flash (batch)",
+   "in": 0.05,
+   "out": 0.15
+  },
+  {
+   "id": "elorian/glimpse",
+   "c": "elorian/glimpse-20261016",
+   "name": "Elorian: Glimpse",
+   "in": 0.6,
+   "out": 3
+  },
+  {
+   "id": "fireworks/ember-1",
+   "c": "fireworks/ember-1-20260923",
+   "name": "Fireworks: Ember-1",
+   "in": 3,
+   "out": 15
+  },
+  {
+   "id": "google/gemini-2.5-flash",
+   "name": "Google: Gemini 2.5 Flash",
+   "in": 0.3,
+   "out": 2.5,
+   "exp": "2026-12-01",
+   "shutdown": "2026-12-01",
+   "replacement": "gemini-3.5-flash-lite",
+   "replacement_id": "google/gemini-3.5-flash-lite",
+   "source_url": "https://aistudio.google.com/docs/deprecations"
+  },
+  {
+   "id": "google/gemini-2.5-flash-lite",
+   "name": "Google: Gemini 2.5 Flash Lite",
+   "in": 0.1,
+   "out": 0.4
+  },
+  {
+   "id": "google/gemini-2.5-pro",
+   "name": "Google: Gemini 2.5 Pro",
+   "in": 1.25,
+   "out": 10,
+   "exp": "2026-12-01",
+   "shutdown": "2026-12-01",
+   "replacement": "gemini-3.8-flash",
+   "replacement_id": "google/gemini-3.8-flash",
+   "source_url": "https://aistudio.google.com/docs/deprecations"
+  },
+  {
+   "id": "google/gemini-2.5-pro-preview",
+   "c": "google/gemini-2.5-pro-preview-06-05",
+   "name": "Google: Gemini 2.5 Pro Preview 06-05",
+   "in": 1.25,
+   "out": 10
+  },
+  {
+   "id": "google/gemini-3-flash-preview",
+   "c": "google/gemini-3-flash-preview-20251217",
+   "name": "Google: Gemini 3 Flash Preview",
+   "in": 0.5,
+   "out": 3
+  },
+  {
+   "id": "google/gemini-3-flash-preview:batch",
+   "c": "google/gemini-3-flash-preview-20251217",
+   "name": "Google: Gemini 3 Flash Preview (batch)",
+   "in": 0.25,
+   "out": 1.5
+  },
+  {
+   "id": "google/gemini-3.1-flash-lite",
+   "c": "google/gemini-3.1-flash-lite-20260507",
+   "name": "Google: Gemini 3.1 Flash Lite",
+   "in": 0.25,
+   "out": 1.5
+  },
+  {
+   "id": "google/gemini-3.1-flash-lite-preview",
+   "c": "google/gemini-3.1-flash-lite-preview-20260303",
+   "name": "Google: Gemini 3.1 Flash Lite Preview",
+   "in": 0.25,
+   "out": 1.5
+  },
+  {
+   "id": "google/gemini-3.1-flash-lite:batch",
+   "c": "google/gemini-3.1-flash-lite-20260507",
+   "name": "Google: Gemini 3.1 Flash Lite (batch)",
+   "in": 0.125,
+   "out": 0.75
+  },
+  {
+   "id": "google/gemini-3.1-pro-preview",
+   "c": "google/gemini-3.1-pro-preview-20260219",
+   "name": "Google: Gemini 3.1 Pro Preview",
+   "in": 2,
+   "out": 12
+  },
+  {
+   "id": "google/gemini-3.1-pro-preview-customtools",
+   "c": "google/gemini-3.1-pro-preview-customtools-20260219",
+   "name": "Google: Gemini 3.1 Pro Preview Custom Tools",
+   "in": 2,
+   "out": 12
+  },
+  {
+   "id": "google/gemini-3.1-pro-preview:batch",
+   "c": "google/gemini-3.1-pro-preview-20260219",
+   "name": "Google: Gemini 3.1 Pro Preview (batch)",
+   "in": 1,
+   "out": 6
+  },
+  {
+   "id": "google/gemini-3.5-flash",
+   "c": "google/gemini-3.5-flash-20260519",
+   "name": "Google: Gemini 3.5 Flash",
+   "in": 1.5,
+   "out": 9
+  },
+  {
+   "id": "google/gemini-3.5-flash-lite",
+   "c": "google/gemini-3.5-flash-lite-20260721",
+   "name": "Google: Gemini 3.5 Flash Lite",
+   "in": 0.3,
+   "out": 2.5
+  },
+  {
+   "id": "google/gemini-3.5-flash-lite:batch",
+   "c": "google/gemini-3.5-flash-lite-20260721",
+   "name": "Google: Gemini 3.5 Flash Lite (batch)",
+   "in": 0.15,
+   "out": 1.25
+  },
+  {
+   "id": "google/gemini-3.5-flash:batch",
+   "c": "google/gemini-3.5-flash-20260519",
+   "name": "Google: Gemini 3.5 Flash (batch)",
+   "in": 0.75,
+   "out": 4.5
+  },
+  {
+   "id": "google/gemini-3.6-flash",
+   "c": "google/gemini-3.6-flash-20260721",
+   "name": "Google: Gemini 3.6 Flash",
+   "in": 0.75,
+   "out": 3.75
+  },
+  {
+   "id": "google/gemini-3.6-flash:batch",
+   "c": "google/gemini-3.6-flash-20260721",
+   "name": "Google: Gemini 3.6 Flash (batch)",
+   "in": 0.375,
+   "out": 1.875
+  },
+  {
+   "id": "google/gemini-3.7-flash",
+   "c": "google/gemini-3.7-flash-20260813",
+   "name": "Google: Gemini 3.7 Flash",
+   "in": 0.75,
+   "out": 3.75
+  },
+  {
+   "id": "google/gemini-3.7-flash:batch",
+   "c": "google/gemini-3.7-flash-20260813",
+   "name": "Google: Gemini 3.7 Flash (batch)",
+   "in": 0.375,
+   "out": 1.875
+  },
+  {
+   "id": "google/gemini-3.8-flash",
+   "c": "google/gemini-3.8-flash-20260902",
+   "name": "Google: Gemini 3.8 Flash",
+   "in": 0.825,
+   "out": 4.125
+  },
+  {
+   "id": "google/gemini-3.8-flash:batch",
+   "c": "google/gemini-3.8-flash-20260902",
+   "name": "Google: Gemini 3.8 Flash (batch)",
+   "in": 0.375,
+   "out": 1.875
+  },
+  {
+   "id": "google/gemini-4-argon",
+   "c": "google/gemini-4-argon-20261013",
+   "name": "Google: Gemini 4 Argon",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "google/gemini-4-argon:batch",
+   "c": "google/gemini-4-argon-20261013",
+   "name": "Google: Gemini 4 Argon (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "google/gemini-4-carbon",
+   "c": "google/gemini-4-carbon-20261110",
+   "name": "Google: Gemini 4 Carbon",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "google/gemini-4-carbon:batch",
+   "c": "google/gemini-4-carbon-20261110",
+   "name": "Google: Gemini 4 Carbon (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "google/gemini-4-hydrogen",
+   "c": "google/gemini-4-hydrogen-20261112",
+   "name": "Google: Gemini 4 Hydrogen",
+   "in": 1.5,
+   "out": 7.5
+  },
+  {
+   "id": "google/gemini-4-hydrogen:batch",
+   "c": "google/gemini-4-hydrogen-20261112",
+   "name": "Google: Gemini 4 Hydrogen (batch)",
+   "in": 0.75,
+   "out": 3.75
+  },
+  {
+   "id": "google/gemini-4-neon",
+   "c": "google/gemini-4-neon-20261118",
+   "name": "Google: Gemini 4 Neon",
+   "in": 3,
+   "out": 15
+  },
+  {
+   "id": "google/gemini-4-neon:batch",
+   "c": "google/gemini-4-neon-20261118",
+   "name": "Google: Gemini 4 Neon (batch)",
+   "in": 1.5,
+   "out": 7.5
+  },
+  {
+   "id": "google/gemma-2-27b-it",
+   "name": "Google: Gemma 2 27B",
+   "in": 0.65,
+   "out": 0.65
+  },
+  {
+   "id": "google/gemma-3-12b-it",
+   "name": "Google: Gemma 3 12B",
+   "in": 0.05,
+   "out": 0.15
+  },
+  {
+   "id": "google/gemma-3-27b-it",
+   "name": "Google: Gemma 3 27B",
+   "in": 0.08,
+   "out": 0.16
+  },
+  {
+   "id": "google/gemma-3-4b-it",
+   "name": "Google: Gemma 3 4B",
+   "in": 0.04,
+   "out": 0.05
+  },
+  {
+   "id": "google/gemma-4-26b-a4b-it",
+   "c": "google/gemma-4-26b-a4b-it-20260403",
+   "name": "Google: Gemma 4 26B A4B ",
+   "in": 0.0765,
+   "out": 0.255
+  },
+  {
+   "id": "google/gemma-4-26b-a4b-it:free",
+   "c": "google/gemma-4-26b-a4b-it-20260403",
+   "name": "Google: Gemma 4 26B A4B  (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "google/gemma-4-31b-it",
+   "c": "google/gemma-4-31b-it-20260402",
+   "name": "Google: Gemma 4 31B",
+   "in": 0.2,
+   "out": 0.4
+  },
+  {
+   "id": "google/gemma-4-31b-it:free",
+   "c": "google/gemma-4-31b-it-20260402",
+   "name": "Google: Gemma 4 31B (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "gryphe/mythomax-l2-13b",
+   "name": "MythoMax 13B",
+   "in": 0.3,
+   "out": 0.5
+  },
+  {
+   "id": "ibm-granite/granite-4.2-8b",
+   "c": "ibm-granite/granite-4.2-8b-20260831",
+   "name": "IBM: Granite 4.2 8B",
+   "in": 0.06,
+   "out": 0.15
+  },
+  {
+   "id": "inclusionai/ling-3.0-flash",
+   "c": "inclusionai/ling-3.0-flash-20260723",
+   "name": "inclusionAI: Ling 3.0 Flash",
+   "in": 0.021,
+   "out": 0.063
+  },
+  {
+   "id": "inclusionai/ling-3.0-flash-vl",
+   "c": "inclusionai/ling-3.0-flash-vl-20260910",
+   "name": "inclusionAI: Ling 3.0 Flash VL",
+   "in": 0.06,
+   "out": 0.18
+  },
+  {
+   "id": "inclusionai/ling-3.1-flash",
+   "c": "inclusionai/ling-3.1-flash-20261002",
+   "name": "inclusionAI: Ling 3.1 Flash",
+   "in": 0.075,
+   "out": 0.225
+  },
+  {
+   "id": "inclusionai/ling-3.2-air",
+   "c": "inclusionai/ling-3.2-air-20261125",
+   "name": "inclusionAI: Ling 3.2 Air",
+   "in": 0.5,
+   "out": 1
+  },
+  {
+   "id": "inclusionai/ling-3.2-flash",
+   "c": "inclusionai/ling-3.2-flash-20261113",
+   "name": "inclusionAI: Ling 3.2 Flash",
+   "in": 0.3,
+   "out": 0.9
+  },
+  {
+   "id": "inclusionai/lingsante-3.1-air-vl",
+   "c": "inclusionai/lingsante-3.1-air-vl-20261126",
+   "name": "inclusionAI: LingSante 3.1 Air VL",
+   "in": 0.06,
+   "out": 0.18
+  },
+  {
+   "id": "inference-net/schematron-v2-small",
+   "c": "inference-net/schematron-v2-small-20260902",
+   "name": "Inference.net: Schematron V2 Small",
+   "in": 0.05,
+   "out": 0.23
+  },
+  {
+   "id": "inference-net/schematron-v2-turbo",
+   "c": "inference-net/schematron-v2-turbo-20260902",
+   "name": "Inference.net: Schematron V2 Turbo",
+   "in": 0.03,
+   "out": 0.15
+  },
+  {
+   "id": "kt/midm-k-3.0-pro",
+   "name": "KT: Mi:dm K 3.0 Pro",
+   "in": 0.2,
+   "out": 0.8
+  },
+  {
+   "id": "liquid/lfm-2.5-24b-a2b",
+   "c": "liquid/lfm-2.5-24b-a2b-20261012",
+   "name": "LiquidAI: LFM2.5-24B-A2B",
+   "in": 0.05,
+   "out": 0.7
+  },
+  {
+   "id": "liquid/lfm-3-1.7b",
+   "c": "liquid/lfm-3-1.7b-20261106",
+   "name": "LiquidAI: LFM3-1.7B",
+   "in": 0.08,
+   "out": 0.2
+  },
+  {
+   "id": "liquid/lfm-3-1.7b:free",
+   "c": "liquid/lfm-3-1.7b-20261106",
+   "name": "LiquidAI: LFM3-1.7B (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "mancer/weaver",
+   "name": "Mancer: Weaver (alpha)",
+   "in": 0.3,
+   "out": 0.5
+  },
+  {
+   "id": "meta-llama/llama-3.1-70b-instruct",
+   "name": "Meta: Llama 3.1 70B Instruct",
+   "in": 0.72,
+   "out": 0.72
+  },
+  {
+   "id": "meta-llama/llama-3.1-8b-instruct",
+   "name": "Meta: Llama 3.1 8B Instruct",
+   "in": 0.05,
+   "out": 0.08
+  },
+  {
+   "id": "meta-llama/llama-3.2-3b-instruct",
+   "name": "Meta: Llama 3.2 3B Instruct",
+   "in": 0.05,
+   "out": 0.33
+  },
+  {
+   "id": "meta-llama/llama-3.3-70b-instruct",
+   "name": "Meta: Llama 3.3 70B Instruct",
+   "in": 0.59,
+   "out": 0.79
+  },
+  {
+   "id": "meta-llama/llama-4-maverick",
+   "c": "meta-llama/llama-4-maverick-17b-128e-instruct",
+   "name": "Meta: Llama 4 Maverick",
+   "in": 0.35,
+   "out": 1
+  },
+  {
+   "id": "meta-llama/llama-4-scout",
+   "c": "meta-llama/llama-4-scout-17b-16e-instruct",
+   "name": "Meta: Llama 4 Scout",
+   "in": 0.1,
+   "out": 0.3
+  },
+  {
+   "id": "meta-llama/llama-guard-4-12b",
+   "name": "Meta: Llama Guard 4 12B",
+   "in": 0.18,
+   "out": 0.18
+  },
+  {
+   "id": "meta/muse-ember",
+   "c": "meta/muse-ember-20261109",
+   "name": "Meta: Muse Ember",
+   "in": 0.1,
+   "out": 0.5
+  },
+  {
+   "id": "meta/muse-glimmer-30b",
+   "c": "meta/muse-glimmer-30b-20260810",
+   "name": "Meta: Muse Glimmer 30B",
+   "in": 0.3,
+   "out": 1.2
+  },
+  {
+   "id": "meta/muse-glimmer-30b:batch",
+   "c": "meta/muse-glimmer-30b-20260810",
+   "name": "Meta: Muse Glimmer 30B (batch)",
+   "in": 0.24,
+   "out": 0.96
+  },
+  {
+   "id": "meta/muse-spark-1.1",
+   "c": "meta/muse-spark-1.1-20260709",
+   "name": "Meta: Muse Spark 1.1",
+   "in": 1.25,
+   "out": 4.25
+  },
+  {
+   "id": "meta/muse-spark-1.2",
+   "c": "meta/muse-spark-1.2-20260805",
+   "name": "Meta: Muse Spark 1.2",
+   "in": 1.25,
+   "out": 4.25
+  },
+  {
+   "id": "meta/muse-spark-1.2-contributor",
+   "c": "meta/muse-spark-1.2-contributor-20260805",
+   "name": "Meta: Muse Spark 1.2 Contributor",
+   "in": 0.1,
+   "out": 0.2
+  },
+  {
+   "id": "meta/muse-spark-1.3",
+   "c": "meta/muse-spark-1.3-20260902",
+   "name": "Meta: Muse Spark 1.3",
+   "in": 1.25,
+   "out": 4.25
+  },
+  {
+   "id": "meta/muse-spark-1.3-contributor",
+   "c": "meta/muse-spark-1.3-contributor-20260902",
+   "name": "Meta: Muse Spark 1.3 Contributor",
+   "in": 0.1,
+   "out": 0.2
+  },
+  {
+   "id": "meta/muse-spark-open",
+   "c": "meta/muse-spark-open-20261015",
+   "name": "Meta: Muse Spark Open",
+   "in": 1.25,
+   "out": 4.25
+  },
+  {
+   "id": "meta/muse-wonder",
+   "c": "meta/muse-wonder-20261012",
+   "name": "Meta: Muse Wonder",
+   "in": 4,
+   "out": 20
+  },
+  {
+   "id": "microsoft/phi-4",
+   "name": "Microsoft: Phi 4",
+   "in": 0.07,
+   "out": 0.14
+  },
+  {
+   "id": "minimax/minimax-m2.5",
+   "c": "minimax/minimax-m2.5-20260211",
+   "name": "MiniMax: MiniMax M2.5",
+   "in": 0.3,
+   "out": 1.2
+  },
+  {
+   "id": "minimax/minimax-m2.7",
+   "c": "minimax/minimax-m2.7-20260318",
+   "name": "MiniMax: MiniMax M2.7",
+   "in": 0.6,
+   "out": 1.8
+  },
+  {
+   "id": "minimax/minimax-m3",
+   "c": "minimax/minimax-m3-20260531",
+   "name": "MiniMax: MiniMax M3",
+   "in": 0.3,
+   "out": 1.2
+  },
+  {
+   "id": "minimax/minimax-m3:batch",
+   "c": "minimax/minimax-m3-20260531",
+   "name": "MiniMax: MiniMax M3 (batch)",
+   "in": 0.224,
+   "out": 0.88
+  },
+  {
+   "id": "minimax/minimax-m3.1-flash",
+   "c": "minimax/minimax-m3.1-flash-20261019",
+   "name": "MiniMax: MiniMax M3.1 Flash",
+   "in": 0.075,
+   "out": 0.3
+  },
+  {
+   "id": "mistralai/codestral-2508",
+   "name": "Mistral: Codestral 2508",
+   "in": 0.3,
+   "out": 0.9
+  },
+  {
+   "id": "mistralai/codestral-2508:batch",
+   "c": "mistralai/codestral-2508",
+   "name": "Mistral: Codestral 2508 (batch)",
+   "in": 0.15,
+   "out": 0.45
+  },
+  {
+   "id": "mistralai/devstral-2512",
+   "name": "Mistral: Devstral 2 2512",
+   "in": 0.4,
+   "out": 2
+  },
+  {
+   "id": "mistralai/ministral-14b-2512",
+   "name": "Mistral: Ministral 3 14B 2512",
+   "in": 0.2,
+   "out": 0.2
+  },
+  {
+   "id": "mistralai/ministral-3b-2512",
+   "name": "Mistral: Ministral 3 3B 2512",
+   "in": 0.1,
+   "out": 0.1
+  },
+  {
+   "id": "mistralai/ministral-8b-2512",
+   "name": "Mistral: Ministral 3 8B 2512",
+   "in": 0.15,
+   "out": 0.15
+  },
+  {
+   "id": "mistralai/ministral-8b-2512:batch",
+   "c": "mistralai/ministral-8b-2512",
+   "name": "Mistral: Ministral 3 8B 2512 (batch)",
+   "in": 0.075,
+   "out": 0.075
+  },
+  {
+   "id": "mistralai/mistral-large",
+   "name": "Mistral Large",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "mistralai/mistral-large-2407",
+   "name": "Mistral Large 2407",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "mistralai/mistral-large-2512",
+   "name": "Mistral: Mistral Large 3 2512",
+   "in": 0.5,
+   "out": 1.5
+  },
+  {
+   "id": "mistralai/mistral-large-2512:batch",
+   "c": "mistralai/mistral-large-2512",
+   "name": "Mistral: Mistral Large 3 2512 (batch)",
+   "in": 0.25,
+   "out": 0.75
+  },
+  {
+   "id": "mistralai/mistral-large-4-0",
+   "c": "mistralai/mistral-large-4-0-20261006",
+   "name": "Mistral: Mistral Large 4",
+   "in": 0.7,
+   "out": 2.1
+  },
+  {
+   "id": "mistralai/mistral-medium-3-5",
+   "c": "mistralai/mistral-medium-3.5-20260430",
+   "name": "Mistral: Mistral Medium 3.5",
+   "in": 1.5,
+   "out": 7.5,
+   "exp": "2027-04-30",
+   "shutdown": "2027-04-30",
+   "replacement": "Mistral Large 4",
+   "replacement_id": "mistralai/mistral-large-4-0",
+   "source_url": "https://docs.mistral.ai/getting-started/models/models_overview/"
+  },
+  {
+   "id": "mistralai/mistral-medium-3-5:batch",
+   "c": "mistralai/mistral-medium-3.5-20260430",
+   "name": "Mistral: Mistral Medium 3.5 (batch)",
+   "in": 0.75,
+   "out": 3.75,
+   "exp": "2027-04-30",
+   "shutdown": "2027-04-30",
+   "replacement": "Mistral Large 4",
+   "replacement_id": "mistralai/mistral-large-4-0",
+   "source_url": "https://docs.mistral.ai/getting-started/models/models_overview/"
+  },
+  {
+   "id": "mistralai/mistral-nemo",
+   "name": "Mistral: Mistral Nemo",
+   "in": 0.029,
+   "out": 0.03
+  },
+  {
+   "id": "mistralai/mistral-saba",
+   "c": "mistralai/mistral-saba-2502",
+   "name": "Mistral: Saba",
+   "in": 0.2,
+   "out": 0.6
+  },
+  {
+   "id": "mistralai/mistral-small-24b-instruct-2501",
+   "name": "Mistral: Mistral Small 3",
+   "in": 0.05,
+   "out": 0.08
+  },
+  {
+   "id": "mistralai/mistral-small-2603",
+   "name": "Mistral: Mistral Small 4",
+   "in": 0.15,
+   "out": 0.6
+  },
+  {
+   "id": "mistralai/mistral-small-2603:batch",
+   "c": "mistralai/mistral-small-2603",
+   "name": "Mistral: Mistral Small 4 (batch)",
+   "in": 0.075,
+   "out": 0.3
+  },
+  {
+   "id": "mistralai/mistral-small-3.1-24b-instruct",
+   "c": "mistralai/mistral-small-3.1-24b-instruct-2503",
+   "name": "Mistral: Mistral Small 3.1 24B",
+   "in": 0.351,
+   "out": 0.555
+  },
+  {
+   "id": "mistralai/mistral-small-3.2-24b-instruct",
+   "c": "mistralai/mistral-small-3.2-24b-instruct-2506",
+   "name": "Mistral: Mistral Small 3.2 24B",
+   "in": 0.075,
+   "out": 0.2
+  },
+  {
+   "id": "mistralai/mixtral-8x22b-instruct",
+   "name": "Mistral: Mixtral 8x22B Instruct",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "mistralai/pixtral-large-2502",
+   "name": "Mistral: Pixtral Large 2502",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "mistralai/voxtral-small-24b-2507",
+   "name": "Mistral: Voxtral Small 24B 2507",
+   "in": 0.1,
+   "out": 0.3
+  },
+  {
+   "id": "moonshotai/kimi-k2-0905",
+   "name": "MoonshotAI: Kimi K2 0905",
+   "in": 0.6,
+   "out": 2.5
+  },
+  {
+   "id": "moonshotai/kimi-k2.5",
+   "c": "moonshotai/kimi-k2.5-0127",
+   "name": "MoonshotAI: Kimi K2.5",
+   "in": 0.6,
+   "out": 3
+  },
+  {
+   "id": "moonshotai/kimi-k2.6",
+   "c": "moonshotai/kimi-k2.6-20260420",
+   "name": "MoonshotAI: Kimi K2.6",
+   "in": 0.65,
+   "out": 3.41
+  },
+  {
+   "id": "moonshotai/kimi-k2.7-code",
+   "c": "moonshotai/kimi-k2.7-code-20260612",
+   "name": "MoonshotAI: Kimi K2.7 Code",
+   "in": 0.63,
+   "out": 3.5
+  },
+  {
+   "id": "moonshotai/kimi-k3",
+   "c": "moonshotai/kimi-k3-20260715",
+   "name": "MoonshotAI: Kimi K3",
+   "in": 0.192,
+   "out": 16
+  },
+  {
+   "id": "moonshotai/kimi-k3:batch",
+   "c": "moonshotai/kimi-k3-20260715",
+   "name": "MoonshotAI: Kimi K3 (batch)",
+   "in": 2.28,
+   "out": 11.4
+  },
+  {
+   "id": "moonshotai/kimi-k3.1-pro",
+   "c": "moonshotai/kimi-k3.1-pro-20261023",
+   "name": "MoonshotAI: Kimi K3.1 Pro",
+   "in": 0.253,
+   "out": 8.8
+  },
+  {
+   "id": "moonshotai/kimi-k3.1-pro:batch",
+   "c": "moonshotai/kimi-k3.1-pro-20261023",
+   "name": "MoonshotAI: Kimi K3.1 Pro (batch)",
+   "in": 0.372,
+   "out": 5.583
+  },
+  {
+   "id": "morph/morph-v3-fast",
+   "name": "Morph: Morph V3 Fast",
+   "in": 0.8,
+   "out": 1.2
+  },
+  {
+   "id": "morph/morph-v3-fast:batch",
+   "c": "morph/morph-v3-fast",
+   "name": "Morph: Morph V3 Fast (batch)",
+   "in": 0.4,
+   "out": 0.6
+  },
+  {
+   "id": "morph/morph-v3-large",
+   "name": "Morph: Morph V3 Large",
+   "in": 0.9,
+   "out": 1.9
+  },
+  {
+   "id": "morph/morph-v3-large:batch",
+   "c": "morph/morph-v3-large",
+   "name": "Morph: Morph V3 Large (batch)",
+   "in": 0.45,
+   "out": 0.95
+  },
+  {
+   "id": "motif-technologies/motif-3",
+   "name": "Motif Technologies: Motif 3",
+   "in": 0.3,
+   "out": 1.2
+  },
+  {
+   "id": "nousresearch/hermes-4-405b",
+   "name": "Nous: Hermes 4 405B",
+   "in": 1,
+   "out": 3
+  },
+  {
+   "id": "nvidia/nemotron-3-nano-30b-a3b",
+   "name": "NVIDIA: Nemotron 3 Nano 30B A3B",
+   "in": 0.06,
+   "out": 0.24
+  },
+  {
+   "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+   "c": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning-20260428",
+   "name": "NVIDIA: Nemotron 3 Nano Omni (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "nvidia/nemotron-3-super-120b-a12b",
+   "c": "nvidia/nemotron-3-super-120b-a12b-20230311",
+   "name": "NVIDIA: Nemotron 3 Super",
+   "in": 0.075,
+   "out": 0.4
+  },
+  {
+   "id": "nvidia/nemotron-3-ultra-550b-a55b",
+   "c": "nvidia/nemotron-3-ultra-550b-a55b-20260604",
+   "name": "NVIDIA: Nemotron 3 Ultra",
+   "in": 0.5,
+   "out": 2.15
+  },
+  {
+   "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+   "c": "nvidia/nemotron-3-ultra-550b-a55b-20260604",
+   "name": "NVIDIA: Nemotron 3 Ultra (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "nvidia/nemotron-3.5-lightning",
+   "c": "nvidia/nemotron-3.5-lightning-20260807",
+   "name": "NVIDIA: Nemotron 3.5 Lightning",
+   "in": 0.07,
+   "out": 0.2
+  },
+  {
+   "id": "nvidia/nemotron-3.5-lightning:free",
+   "c": "nvidia/nemotron-3.5-lightning-20260807",
+   "name": "NVIDIA: Nemotron 3.5 Lightning (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "nvidia/nemotron-3.5-super-vl",
+   "c": "nvidia/nemotron-3.5-super-vl-20261015",
+   "name": "NVIDIA: Nemotron 3.5 Super VL",
+   "in": 0.15,
+   "out": 0.45
+  },
+  {
+   "id": "nvidia/nemotron-3.5-super-vl:free",
+   "c": "nvidia/nemotron-3.5-super-vl-20261015",
+   "name": "NVIDIA: Nemotron 3.5 Super VL (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "openai/gpt-3.5-turbo-0613",
+   "name": "OpenAI: GPT-3.5 Turbo (older v0613)",
+   "in": 1,
+   "out": 2
+  },
+  {
+   "id": "openai/gpt-3.5-turbo-16k",
+   "name": "OpenAI: GPT-3.5 Turbo 16k",
+   "in": 3,
+   "out": 4
+  },
+  {
+   "id": "openai/gpt-4",
+   "name": "OpenAI: GPT-4",
+   "in": 30,
+   "out": 60
+  },
+  {
+   "id": "openai/gpt-4-turbo:batch",
+   "c": "openai/gpt-4-turbo",
+   "name": "OpenAI: GPT-4 Turbo (batch)",
+   "in": 5,
+   "out": 15
+  },
+  {
+   "id": "openai/gpt-4.1",
+   "c": "openai/gpt-4.1-2025-04-14",
+   "name": "OpenAI: GPT-4.1",
+   "in": 2,
+   "out": 8,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4.1-mini",
+   "c": "openai/gpt-4.1-mini-2025-04-14",
+   "name": "OpenAI: GPT-4.1 Mini",
+   "in": 0.4,
+   "out": 1.6,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4.1-mini:batch",
+   "c": "openai/gpt-4.1-mini-2025-04-14",
+   "name": "OpenAI: GPT-4.1 Mini (batch)",
+   "in": 0.2,
+   "out": 0.8,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4.1-nano",
+   "c": "openai/gpt-4.1-nano-2025-04-14",
+   "name": "OpenAI: GPT-4.1 Nano",
+   "in": 0.1,
+   "out": 0.4
+  },
+  {
+   "id": "openai/gpt-4.1-nano:batch",
+   "c": "openai/gpt-4.1-nano-2025-04-14",
+   "name": "OpenAI: GPT-4.1 Nano (batch)",
+   "in": 0.05,
+   "out": 0.2
+  },
+  {
+   "id": "openai/gpt-4.1:batch",
+   "c": "openai/gpt-4.1-2025-04-14",
+   "name": "OpenAI: GPT-4.1 (batch)",
+   "in": 1,
+   "out": 4,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4o",
+   "name": "OpenAI: GPT-4o",
+   "in": 2.5,
+   "out": 10,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4o-2024-05-13",
+   "name": "OpenAI: GPT-4o (2024-05-13)",
+   "in": 5,
+   "out": 15
+  },
+  {
+   "id": "openai/gpt-4o-2024-08-06",
+   "name": "OpenAI: GPT-4o (2024-08-06)",
+   "in": 2.5,
+   "out": 10,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4o-2024-11-20",
+   "name": "OpenAI: GPT-4o (2024-11-20)",
+   "in": 2.5,
+   "out": 10,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4o-mini",
+   "name": "OpenAI: GPT-4o-mini",
+   "in": 0.15,
+   "out": 0.6,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4o-mini-2024-07-18",
+   "name": "OpenAI: GPT-4o-mini (2024-07-18)",
+   "in": 0.15,
+   "out": 0.6,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4o-mini:batch",
+   "c": "openai/gpt-4o-mini",
+   "name": "OpenAI: GPT-4o-mini (batch)",
+   "in": 0.075,
+   "out": 0.3,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-4o:batch",
+   "c": "openai/gpt-4o",
+   "name": "OpenAI: GPT-4o (batch)",
+   "in": 1.25,
+   "out": 5,
+   "exp": "2027-01-14",
+   "shutdown": "2027-01-14",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5",
+   "c": "openai/gpt-5-2025-08-07",
+   "name": "OpenAI: GPT-5",
+   "in": 1.25,
+   "out": 10,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-sol",
+   "replacement_id": "openai/gpt-6.1-sol",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5-mini",
+   "c": "openai/gpt-5-mini-2025-08-07",
+   "name": "OpenAI: GPT-5 Mini",
+   "in": 0.25,
+   "out": 2,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-terra",
+   "replacement_id": "openai/gpt-6.1-terra",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5-mini:batch",
+   "c": "openai/gpt-5-mini-2025-08-07",
+   "name": "OpenAI: GPT-5 Mini (batch)",
+   "in": 0.125,
+   "out": 1,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-terra",
+   "replacement_id": "openai/gpt-6.1-terra",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5-nano",
+   "c": "openai/gpt-5-nano-2025-08-07",
+   "name": "OpenAI: GPT-5 Nano",
+   "in": 0.05,
+   "out": 0.4,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5-nano:batch",
+   "c": "openai/gpt-5-nano-2025-08-07",
+   "name": "OpenAI: GPT-5 Nano (batch)",
+   "in": 0.025,
+   "out": 0.2,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6-luna",
+   "replacement_id": "openai/gpt-6-luna",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5-pro",
+   "c": "openai/gpt-5-pro-2025-10-06",
+   "name": "OpenAI: GPT-5 Pro",
+   "in": 15,
+   "out": 120,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-sol (reasoning.mode: pro, Responses API)",
+   "replacement_id": "openai/gpt-6.1-sol-pro",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5-pro:batch",
+   "c": "openai/gpt-5-pro-2025-10-06",
+   "name": "OpenAI: GPT-5 Pro (batch)",
+   "in": 7.5,
+   "out": 60,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-sol (reasoning.mode: pro, Responses API)",
+   "replacement_id": "openai/gpt-6.1-sol-pro",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5:batch",
+   "c": "openai/gpt-5-2025-08-07",
+   "name": "OpenAI: GPT-5 (batch)",
+   "in": 0.625,
+   "out": 5,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-sol",
+   "replacement_id": "openai/gpt-6.1-sol",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/gpt-5.1",
+   "c": "openai/gpt-5.1-20251113",
+   "name": "OpenAI: GPT-5.1",
+   "in": 1.25,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-5.1-codex",
+   "c": "openai/gpt-5.1-codex-20251113",
+   "name": "OpenAI: GPT-5.1-Codex",
+   "in": 1.25,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-5.1-codex-max",
+   "c": "openai/gpt-5.1-codex-max-20251204",
+   "name": "OpenAI: GPT-5.1-Codex-Max",
+   "in": 1.25,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-5.1-codex-mini",
+   "c": "openai/gpt-5.1-codex-mini-20251113",
+   "name": "OpenAI: GPT-5.1-Codex-Mini",
+   "in": 0.25,
+   "out": 2
+  },
+  {
+   "id": "openai/gpt-5.1:batch",
+   "c": "openai/gpt-5.1-20251113",
+   "name": "OpenAI: GPT-5.1 (batch)",
+   "in": 0.625,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-5.2",
+   "c": "openai/gpt-5.2-20251211",
+   "name": "OpenAI: GPT-5.2",
+   "in": 1.75,
+   "out": 14
+  },
+  {
+   "id": "openai/gpt-5.2-chat",
+   "c": "openai/gpt-5.2-chat-20251211",
+   "name": "OpenAI: GPT-5.2 Chat",
+   "in": 1.75,
+   "out": 14
+  },
+  {
+   "id": "openai/gpt-5.2-codex",
+   "c": "openai/gpt-5.2-codex-20260114",
+   "name": "OpenAI: GPT-5.2-Codex",
+   "in": 1.75,
+   "out": 14
+  },
+  {
+   "id": "openai/gpt-5.2-pro",
+   "c": "openai/gpt-5.2-pro-20251211",
+   "name": "OpenAI: GPT-5.2 Pro",
+   "in": 21,
+   "out": 168
+  },
+  {
+   "id": "openai/gpt-5.2-pro:batch",
+   "c": "openai/gpt-5.2-pro-20251211",
+   "name": "OpenAI: GPT-5.2 Pro (batch)",
+   "in": 10.5,
+   "out": 84
+  },
+  {
+   "id": "openai/gpt-5.2:batch",
+   "c": "openai/gpt-5.2-20251211",
+   "name": "OpenAI: GPT-5.2 (batch)",
+   "in": 0.875,
+   "out": 7
+  },
+  {
+   "id": "openai/gpt-5.3-codex",
+   "c": "openai/gpt-5.3-codex-20260224",
+   "name": "OpenAI: GPT-5.3-Codex",
+   "in": 1.75,
+   "out": 14
+  },
+  {
+   "id": "openai/gpt-5.4",
+   "c": "openai/gpt-5.4-20260305",
+   "name": "OpenAI: GPT-5.4",
+   "in": 2.5,
+   "out": 15
+  },
+  {
+   "id": "openai/gpt-5.4-mini",
+   "c": "openai/gpt-5.4-mini-20260317",
+   "name": "OpenAI: GPT-5.4 Mini",
+   "in": 0.75,
+   "out": 4.5
+  },
+  {
+   "id": "openai/gpt-5.4-mini:batch",
+   "c": "openai/gpt-5.4-mini-20260317",
+   "name": "OpenAI: GPT-5.4 Mini (batch)",
+   "in": 0.375,
+   "out": 2.25
+  },
+  {
+   "id": "openai/gpt-5.4-nano",
+   "c": "openai/gpt-5.4-nano-20260317",
+   "name": "OpenAI: GPT-5.4 Nano",
+   "in": 0.2,
+   "out": 1.25
+  },
+  {
+   "id": "openai/gpt-5.4-nano:batch",
+   "c": "openai/gpt-5.4-nano-20260317",
+   "name": "OpenAI: GPT-5.4 Nano (batch)",
+   "in": 0.1,
+   "out": 0.625
+  },
+  {
+   "id": "openai/gpt-5.4-pro",
+   "c": "openai/gpt-5.4-pro-20260305",
+   "name": "OpenAI: GPT-5.4 Pro",
+   "in": 30,
+   "out": 180
+  },
+  {
+   "id": "openai/gpt-5.4-pro:batch",
+   "c": "openai/gpt-5.4-pro-20260305",
+   "name": "OpenAI: GPT-5.4 Pro (batch)",
+   "in": 15,
+   "out": 90
+  },
+  {
+   "id": "openai/gpt-5.4:batch",
+   "c": "openai/gpt-5.4-20260305",
+   "name": "OpenAI: GPT-5.4 (batch)",
+   "in": 1.25,
+   "out": 7.5
+  },
+  {
+   "id": "openai/gpt-5.5",
+   "c": "openai/gpt-5.5-20260423",
+   "name": "OpenAI: GPT-5.5",
+   "in": 5,
+   "out": 30
+  },
+  {
+   "id": "openai/gpt-5.5-pro",
+   "c": "openai/gpt-5.5-pro-20260423",
+   "name": "OpenAI: GPT-5.5 Pro",
+   "in": 30,
+   "out": 180
+  },
+  {
+   "id": "openai/gpt-5.5-pro:batch",
+   "c": "openai/gpt-5.5-pro-20260423",
+   "name": "OpenAI: GPT-5.5 Pro (batch)",
+   "in": 15,
+   "out": 90
+  },
+  {
+   "id": "openai/gpt-5.5:batch",
+   "c": "openai/gpt-5.5-20260423",
+   "name": "OpenAI: GPT-5.5 (batch)",
+   "in": 2.5,
+   "out": 15
+  },
+  {
+   "id": "openai/gpt-5.6-luna",
+   "c": "openai/gpt-5.6-luna-20260709",
+   "name": "OpenAI: GPT-5.6 Luna",
+   "in": 0.2,
+   "out": 1.2
+  },
+  {
+   "id": "openai/gpt-5.6-luna-pro",
+   "c": "openai/gpt-5.6-luna-pro-20260709",
+   "name": "OpenAI: GPT-5.6 Luna Pro",
+   "in": 0.2,
+   "out": 1.2
+  },
+  {
+   "id": "openai/gpt-5.6-luna-pro:batch",
+   "c": "openai/gpt-5.6-luna-pro-20260709",
+   "name": "OpenAI: GPT-5.6 Luna Pro (batch)",
+   "in": 0.1,
+   "out": 0.6
+  },
+  {
+   "id": "openai/gpt-5.6-luna:batch",
+   "c": "openai/gpt-5.6-luna-20260709",
+   "name": "OpenAI: GPT-5.6 Luna (batch)",
+   "in": 0.1,
+   "out": 0.6
+  },
+  {
+   "id": "openai/gpt-5.6-sol",
+   "c": "openai/gpt-5.6-sol-20260709",
+   "name": "OpenAI: GPT-5.6 Sol",
+   "in": 4,
+   "out": 20
+  },
+  {
+   "id": "openai/gpt-5.6-sol-pro",
+   "c": "openai/gpt-5.6-sol-pro-20260709",
+   "name": "OpenAI: GPT-5.6 Sol Pro",
+   "in": 4,
+   "out": 20
+  },
+  {
+   "id": "openai/gpt-5.6-sol-pro:batch",
+   "c": "openai/gpt-5.6-sol-pro-20260709",
+   "name": "OpenAI: GPT-5.6 Sol Pro (batch)",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-5.6-sol:batch",
+   "c": "openai/gpt-5.6-sol-20260709",
+   "name": "OpenAI: GPT-5.6 Sol (batch)",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-5.6-terra",
+   "c": "openai/gpt-5.6-terra-20260709",
+   "name": "OpenAI: GPT-5.6 Terra",
+   "in": 2,
+   "out": 12
+  },
+  {
+   "id": "openai/gpt-5.6-terra-pro",
+   "c": "openai/gpt-5.6-terra-pro-20260709",
+   "name": "OpenAI: GPT-5.6 Terra Pro",
+   "in": 2,
+   "out": 12
+  },
+  {
+   "id": "openai/gpt-5.6-terra-pro:batch",
+   "c": "openai/gpt-5.6-terra-pro-20260709",
+   "name": "OpenAI: GPT-5.6 Terra Pro (batch)",
+   "in": 1,
+   "out": 6
+  },
+  {
+   "id": "openai/gpt-5.6-terra:batch",
+   "c": "openai/gpt-5.6-terra-20260709",
+   "name": "OpenAI: GPT-5.6 Terra (batch)",
+   "in": 1,
+   "out": 6
+  },
+  {
+   "id": "openai/gpt-6-astra",
+   "c": "openai/gpt-6-astra-20260903",
+   "name": "OpenAI: GPT-6 Astra",
+   "in": 10,
+   "out": 50
+  },
+  {
+   "id": "openai/gpt-6-astra-pro",
+   "c": "openai/gpt-6-astra-pro-20260903",
+   "name": "OpenAI: GPT-6 Astra Pro",
+   "in": 10,
+   "out": 50
+  },
+  {
+   "id": "openai/gpt-6-astra-pro:batch",
+   "c": "openai/gpt-6-astra-pro-20260903",
+   "name": "OpenAI: GPT-6 Astra Pro (batch)",
+   "in": 5,
+   "out": 25
+  },
+  {
+   "id": "openai/gpt-6-astra:batch",
+   "c": "openai/gpt-6-astra-20260903",
+   "name": "OpenAI: GPT-6 Astra (batch)",
+   "in": 5,
+   "out": 25
+  },
+  {
+   "id": "openai/gpt-6-luna",
+   "c": "openai/gpt-6-luna-20260922",
+   "name": "OpenAI: GPT-6 Luna",
+   "in": 0.1,
+   "out": 0.5
+  },
+  {
+   "id": "openai/gpt-6-luna-pro",
+   "c": "openai/gpt-6-luna-pro-20260922",
+   "name": "OpenAI: GPT-6 Luna Pro",
+   "in": 0.1,
+   "out": 0.5
+  },
+  {
+   "id": "openai/gpt-6-luna-pro:batch",
+   "c": "openai/gpt-6-luna-pro-20260922",
+   "name": "OpenAI: GPT-6 Luna Pro (batch)",
+   "in": 0.05,
+   "out": 0.25
+  },
+  {
+   "id": "openai/gpt-6-luna:batch",
+   "c": "openai/gpt-6-luna-20260922",
+   "name": "OpenAI: GPT-6 Luna (batch)",
+   "in": 0.05,
+   "out": 0.25
+  },
+  {
+   "id": "openai/gpt-6-sol",
+   "c": "openai/gpt-6-sol-20260922",
+   "name": "OpenAI: GPT-6 Sol",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-6-sol-pro",
+   "c": "openai/gpt-6-sol-pro-20260922",
+   "name": "OpenAI: GPT-6 Sol Pro",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-6-sol-pro:batch",
+   "c": "openai/gpt-6-sol-pro-20260922",
+   "name": "OpenAI: GPT-6 Sol Pro (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-6-sol:batch",
+   "c": "openai/gpt-6-sol-20260922",
+   "name": "OpenAI: GPT-6 Sol (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-6.1-sol",
+   "c": "openai/gpt-6.1-sol-20260929",
+   "name": "OpenAI: GPT-6.1 Sol",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-6.1-sol-pro",
+   "c": "openai/gpt-6.1-sol-pro-20260929",
+   "name": "OpenAI: GPT-6.1 Sol Pro",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-6.1-sol-pro:batch",
+   "c": "openai/gpt-6.1-sol-pro-20260929",
+   "name": "OpenAI: GPT-6.1 Sol Pro (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-6.1-sol:batch",
+   "c": "openai/gpt-6.1-sol-20260929",
+   "name": "OpenAI: GPT-6.1 Sol (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-6.1-terra",
+   "c": "openai/gpt-6.1-terra-20261026",
+   "name": "OpenAI: GPT-6.1 Terra",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-6.1-terra-pro",
+   "c": "openai/gpt-6.1-terra-pro-20261026",
+   "name": "OpenAI: GPT-6.1 Terra Pro",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-6.1-terra-pro:batch",
+   "c": "openai/gpt-6.1-terra-pro-20261026",
+   "name": "OpenAI: GPT-6.1 Terra Pro (batch)",
+   "in": 0.5,
+   "out": 2.5
+  },
+  {
+   "id": "openai/gpt-6.1-terra:batch",
+   "c": "openai/gpt-6.1-terra-20261026",
+   "name": "OpenAI: GPT-6.1 Terra (batch)",
+   "in": 0.5,
+   "out": 2.5
+  },
+  {
+   "id": "openai/gpt-6.2-astra",
+   "c": "openai/gpt-6.2-astra-20261117",
+   "name": "OpenAI: GPT-6.2 Astra",
+   "in": 8,
+   "out": 40
+  },
+  {
+   "id": "openai/gpt-6.2-astra-pro",
+   "c": "openai/gpt-6.2-astra-pro-20261117",
+   "name": "OpenAI: GPT-6.2 Astra Pro",
+   "in": 8,
+   "out": 40
+  },
+  {
+   "id": "openai/gpt-6.2-astra-pro:batch",
+   "c": "openai/gpt-6.2-astra-pro-20261117",
+   "name": "OpenAI: GPT-6.2 Astra Pro (batch)",
+   "in": 4,
+   "out": 20
+  },
+  {
+   "id": "openai/gpt-6.2-astra:batch",
+   "c": "openai/gpt-6.2-astra-20261117",
+   "name": "OpenAI: GPT-6.2 Astra (batch)",
+   "in": 4,
+   "out": 20
+  },
+  {
+   "id": "openai/gpt-6.2-sol",
+   "c": "openai/gpt-6.2-sol-20261117",
+   "name": "OpenAI: GPT-6.2 Sol",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-6.2-sol-pro",
+   "c": "openai/gpt-6.2-sol-pro-20261117",
+   "name": "OpenAI: GPT-6.2 Sol Pro",
+   "in": 2,
+   "out": 10
+  },
+  {
+   "id": "openai/gpt-6.2-sol-pro:batch",
+   "c": "openai/gpt-6.2-sol-pro-20261117",
+   "name": "OpenAI: GPT-6.2 Sol Pro (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-6.2-sol:batch",
+   "c": "openai/gpt-6.2-sol-20261117",
+   "name": "OpenAI: GPT-6.2 Sol (batch)",
+   "in": 1,
+   "out": 5
+  },
+  {
+   "id": "openai/gpt-chat-latest",
+   "c": "openai/gpt-chat-latest-20260505",
+   "name": "OpenAI: GPT Chat Latest",
+   "in": 5,
+   "out": 30
+  },
+  {
+   "id": "openai/gpt-oss-120b",
+   "name": "OpenAI: gpt-oss-120b",
+   "in": 0.05,
+   "out": 0.25
+  },
+  {
+   "id": "openai/gpt-oss-120b:batch",
+   "c": "openai/gpt-oss-120b",
+   "name": "OpenAI: gpt-oss-120b (batch)",
+   "in": 0.0296,
+   "out": 0.136
+  },
+  {
+   "id": "openai/gpt-oss-20b",
+   "name": "OpenAI: gpt-oss-20b",
+   "in": 0.075,
+   "out": 0.3
+  },
+  {
+   "id": "openai/gpt-oss-20b:batch",
+   "c": "openai/gpt-oss-20b",
+   "name": "OpenAI: gpt-oss-20b (batch)",
+   "in": 0.024,
+   "out": 0.112
+  },
+  {
+   "id": "openai/gpt-oss-safeguard-20b",
+   "name": "OpenAI: gpt-oss-safeguard-20b",
+   "in": 0.075,
+   "out": 0.3
+  },
+  {
+   "id": "openai/o3",
+   "c": "openai/o3-2025-04-16",
+   "name": "OpenAI: o3",
+   "in": 2,
+   "out": 8,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-sol",
+   "replacement_id": "openai/gpt-6.1-sol",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/o3-mini:batch",
+   "c": "openai/o3-mini-2025-01-31",
+   "name": "OpenAI: o3 Mini (batch)",
+   "in": 0.55,
+   "out": 2.2
+  },
+  {
+   "id": "openai/o3-pro",
+   "c": "openai/o3-pro-2025-06-10",
+   "name": "OpenAI: o3 Pro",
+   "in": 20,
+   "out": 80,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-sol (reasoning.mode: pro, Responses API)",
+   "replacement_id": "openai/gpt-6.1-sol-pro",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/o3:batch",
+   "c": "openai/o3-2025-04-16",
+   "name": "OpenAI: o3 (batch)",
+   "in": 1,
+   "out": 4,
+   "exp": "2026-12-11",
+   "shutdown": "2026-12-11",
+   "replacement": "gpt-6.1-sol",
+   "replacement_id": "openai/gpt-6.1-sol",
+   "source_url": "https://developers.openai.com/api/docs/deprecations"
+  },
+  {
+   "id": "openai/o4-mini:batch",
+   "c": "openai/o4-mini-2025-04-16",
+   "name": "OpenAI: o4 Mini (batch)",
+   "in": 0.55,
+   "out": 2.2
+  },
+  {
+   "id": "openrouter/free",
+   "name": "Free Models Router",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "particle-ai/particle-1",
+   "c": "particle-ai/particle-1-20261027",
+   "name": "Particle AI: Particle-1",
+   "in": 0.07,
+   "out": 0.5
+  },
+  {
+   "id": "particle-ai/particle-1:free",
+   "c": "particle-ai/particle-1-20261027",
+   "name": "Particle AI: Particle-1 (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "perceptron/perceptron-mk1",
+   "c": "perceptron/perceptron-mk1-20260512",
+   "name": "Perceptron: Perceptron Mk1",
+   "in": 0.15,
+   "out": 1.5
+  },
+  {
+   "id": "perceptron/perceptron-mk1.5",
+   "c": "perceptron/perceptron-mk1.5-20260925",
+   "name": "Perceptron: Perceptron Mk1.5",
+   "in": 0.15,
+   "out": 1.5
+  },
+  {
+   "id": "perplexity/sonar",
+   "name": "Perplexity: Sonar",
+   "in": 1,
+   "out": 1
+  },
+  {
+   "id": "perplexity/sonar-deep-research",
+   "name": "Perplexity: Sonar Deep Research",
+   "in": 2,
+   "out": 8
+  },
+  {
+   "id": "perplexity/sonar-pro",
+   "name": "Perplexity: Sonar Pro",
+   "in": 3,
+   "out": 15
+  },
+  {
+   "id": "perplexity/sonar-pro-search",
+   "name": "Perplexity: Sonar Pro Search",
+   "in": 3,
+   "out": 15
+  },
+  {
+   "id": "perplexity/sonar-reasoning-pro",
+   "name": "Perplexity: Sonar Reasoning Pro",
+   "in": 2,
+   "out": 8
+  },
+  {
+   "id": "prism-ml/ternary-bonsai-2-27b",
+   "c": "prism-ml/ternary-bonsai-2-27b-20260918",
+   "name": "PrismML: Ternary Bonsai 2 27B",
+   "in": 0.075,
+   "out": 0.5
+  },
+  {
+   "id": "prism-ml/ternary-bonsai-2-9b",
+   "c": "prism-ml/ternary-bonsai-2-9b-20261015",
+   "name": "PrismML: Ternary Bonsai 2 9B",
+   "in": 0.08,
+   "out": 0.13
+  },
+  {
+   "id": "qwen/qwen-2.5-72b-instruct",
+   "name": "Qwen2.5 72B Instruct",
+   "in": 0.36,
+   "out": 0.4
+  },
+  {
+   "id": "qwen/qwen-2.5-coder-32b-instruct",
+   "name": "Qwen2.5 Coder 32B Instruct",
+   "in": 0.66,
+   "out": 1
+  },
+  {
+   "id": "qwen/qwen-plus",
+   "c": "qwen/qwen-plus-2025-01-25",
+   "name": "Qwen: Qwen-Plus",
+   "in": 0.26,
+   "out": 0.78
+  },
+  {
+   "id": "qwen/qwen2.5-vl-72b-instruct",
+   "name": "Qwen: Qwen2.5 VL 72B Instruct",
+   "in": 0.8,
+   "out": 1
+  },
+  {
+   "id": "qwen/qwen3-14b",
+   "c": "qwen/qwen3-14b-04-28",
+   "name": "Qwen: Qwen3 14B",
+   "in": 0.12,
+   "out": 0.24
+  },
+  {
+   "id": "qwen/qwen3-235b-a22b-2507",
+   "c": "qwen/qwen3-235b-a22b-07-25",
+   "name": "Qwen: Qwen3 235B A22B Instruct 2507",
+   "in": 0.14,
+   "out": 0.8
+  },
+  {
+   "id": "qwen/qwen3-30b-a3b",
+   "c": "qwen/qwen3-30b-a3b-04-28",
+   "name": "Qwen: Qwen3 30B A3B",
+   "in": 0.12,
+   "out": 0.5
+  },
+  {
+   "id": "qwen/qwen3-30b-a3b-instruct-2507",
+   "name": "Qwen: Qwen3 30B A3B Instruct 2507",
+   "in": 0.1,
+   "out": 0.3
+  },
+  {
+   "id": "qwen/qwen3-32b",
+   "c": "qwen/qwen3-32b-04-28",
+   "name": "Qwen: Qwen3 32B",
+   "in": 0.08,
+   "out": 0.28
+  },
+  {
+   "id": "qwen/qwen3-coder",
+   "c": "qwen/qwen3-coder-480b-a35b-07-25",
+   "name": "Qwen: Qwen3 Coder 480B A35B",
+   "in": 0.3,
+   "out": 1
+  },
+  {
+   "id": "qwen/qwen3-coder-30b-a3b-instruct",
+   "name": "Qwen: Qwen3 Coder 30B A3B Instruct",
+   "in": 0.07,
+   "out": 0.28
+  },
+  {
+   "id": "qwen/qwen3-coder-flash",
+   "name": "Qwen: Qwen3 Coder Flash",
+   "in": 0.195,
+   "out": 0.975
+  },
+  {
+   "id": "qwen/qwen3-coder-next",
+   "c": "qwen/qwen3-coder-next-2025-02-03",
+   "name": "Qwen: Qwen3 Coder Next",
+   "in": 0.12,
+   "out": 0.8
+  },
+  {
+   "id": "qwen/qwen3-next-80b-a3b-instruct",
+   "c": "qwen/qwen3-next-80b-a3b-instruct-2509",
+   "name": "Qwen: Qwen3 Next 80B A3B Instruct",
+   "in": 0.1,
+   "out": 1.1
+  },
+  {
+   "id": "qwen/qwen3-vl-235b-a22b-instruct",
+   "name": "Qwen: Qwen3 VL 235B A22B Instruct",
+   "in": 0.21,
+   "out": 1.9
+  },
+  {
+   "id": "qwen/qwen3-vl-30b-a3b-instruct",
+   "name": "Qwen: Qwen3 VL 30B A3B Instruct",
+   "in": 0.15,
+   "out": 0.6
+  },
+  {
+   "id": "qwen/qwen3-vl-8b-instruct",
+   "name": "Qwen: Qwen3 VL 8B Instruct",
+   "in": 0.25,
+   "out": 0.75
+  },
+  {
+   "id": "qwen/qwen3.5-122b-a10b",
+   "c": "qwen/qwen3.5-122b-a10b-20260224",
+   "name": "Qwen: Qwen3.5-122B-A10B",
+   "in": 0.26,
+   "out": 2.08
+  },
+  {
+   "id": "qwen/qwen3.5-27b",
+   "c": "qwen/qwen3.5-27b-20260224",
+   "name": "Qwen: Qwen3.5-27B",
+   "in": 0.26,
+   "out": 2.6
+  },
+  {
+   "id": "qwen/qwen3.5-35b-a3b",
+   "c": "qwen/qwen3.5-35b-a3b-20260224",
+   "name": "Qwen: Qwen3.5-35B-A3B",
+   "in": 0.14,
+   "out": 1
+  },
+  {
+   "id": "qwen/qwen3.5-397b-a17b",
+   "c": "qwen/qwen3.5-397b-a17b-20260216",
+   "name": "Qwen: Qwen3.5 397B A17B",
+   "in": 0.5,
+   "out": 3.6
+  },
+  {
+   "id": "qwen/qwen3.5-9b",
+   "c": "qwen/qwen3.5-9b-20260310",
+   "name": "Qwen: Qwen3.5-9B",
+   "in": 0.085,
+   "out": 0.125
+  },
+  {
+   "id": "qwen/qwen3.5-flash-02-23",
+   "c": "qwen/qwen3.5-flash-20260224",
+   "name": "Qwen: Qwen3.5-Flash",
+   "in": 0.065,
+   "out": 0.26
+  },
+  {
+   "id": "qwen/qwen3.5-plus-02-15",
+   "c": "qwen/qwen3.5-plus-20260216",
+   "name": "Qwen: Qwen3.5 Plus 2026-02-15",
+   "in": 0.26,
+   "out": 1.56
+  },
+  {
+   "id": "qwen/qwen3.5-plus-20260420",
+   "name": "Qwen: Qwen3.5 Plus 2026-04-20",
+   "in": 0.3,
+   "out": 1.8
+  },
+  {
+   "id": "qwen/qwen3.6-27b",
+   "c": "qwen/qwen3.6-27b-20260422",
+   "name": "Qwen: Qwen3.6 27B",
+   "in": 0.32,
+   "out": 3.2
+  },
+  {
+   "id": "qwen/qwen3.6-35b-a3b",
+   "c": "qwen/qwen3.6-35b-a3b-20260415",
+   "name": "Qwen: Qwen3.6 35B A3B",
+   "in": 0.1,
+   "out": 0.89
+  },
+  {
+   "id": "qwen/qwen3.6-flash",
+   "name": "Qwen: Qwen3.6 Flash",
+   "in": 0.1875,
+   "out": 1.125
+  },
+  {
+   "id": "qwen/qwen3.6-plus",
+   "c": "qwen/qwen3.6-plus-04-02",
+   "name": "Qwen: Qwen3.6 Plus",
+   "in": 0.325,
+   "out": 1.95
+  },
+  {
+   "id": "qwen/qwen3.7-flash",
+   "c": "qwen/qwen3.7-flash-20260727",
+   "name": "Qwen: Qwen3.7 Flash",
+   "in": 0.03,
+   "out": 0.13
+  },
+  {
+   "id": "qwen/qwen3.7-max",
+   "c": "qwen/qwen3.7-max-20260520",
+   "name": "Qwen: Qwen3.7 Max",
+   "in": 1.475,
+   "out": 4.425
+  },
+  {
+   "id": "qwen/qwen3.7-plus",
+   "c": "qwen/qwen3.7-plus-20260602",
+   "name": "Qwen: Qwen3.7 Plus",
+   "in": 0.32,
+   "out": 1.28
+  },
+  {
+   "id": "qwen/qwen3.7-plus:batch",
+   "c": "qwen/qwen3.7-plus-20260602",
+   "name": "Qwen: Qwen3.7 Plus (batch)",
+   "in": 0.23,
+   "out": 0.92
+  },
+  {
+   "id": "qwen/qwen3.8-2.4t-a95b",
+   "c": "qwen/qwen3.8-2.4t-a95b-20260812",
+   "name": "Qwen: Qwen3.8 2.4T A95B",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "qwen/qwen3.8-27b",
+   "c": "qwen/qwen3.8-27b-20260814",
+   "name": "Qwen: Qwen3.8 27B",
+   "in": 0.06,
+   "out": 1.96
+  },
+  {
+   "id": "qwen/qwen3.8-27b:batch",
+   "c": "qwen/qwen3.8-27b-20260814",
+   "name": "Qwen: Qwen3.8 27B (batch)",
+   "in": 0.16,
+   "out": 2
+  },
+  {
+   "id": "qwen/qwen3.8-flash",
+   "c": "qwen/qwen3.8-flash-20260826",
+   "name": "Qwen: Qwen3.8 Flash",
+   "in": 0.15,
+   "out": 0.47
+  },
+  {
+   "id": "qwen/qwen3.8-max-0902",
+   "c": "qwen/qwen3.8-max-20260902",
+   "name": "Qwen: Qwen3.8 Max (0902)",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "qwen/qwen3.8-max-0902:batch",
+   "c": "qwen/qwen3.8-max-20260902",
+   "name": "Qwen: Qwen3.8 Max (0902) (batch)",
+   "in": 1.15,
+   "out": 3.45
+  },
+  {
+   "id": "qwen/qwen3.8-max-prime",
+   "c": "qwen/qwen3.8-max-prime-20260923",
+   "name": "Qwen: Qwen3.8 Max Prime",
+   "in": 4,
+   "out": 12
+  },
+  {
+   "id": "qwen/qwen3.8-omni-flash",
+   "c": "qwen/qwen3.8-omni-flash-20260918",
+   "name": "Qwen: Qwen3.8 Omni Flash",
+   "in": 0.15,
+   "out": 0.47
+  },
+  {
+   "id": "qwen/qwen4-max",
+   "c": "qwen/qwen4-max-20261115",
+   "name": "Qwen: Qwen4 Max",
+   "in": 1.425,
+   "out": 4.275
+  },
+  {
+   "id": "radixark/daisyrose-27b",
+   "c": "radixark/daisyrose-27b-20261120",
+   "name": "RadixArk: DaisyRose 27B",
+   "in": 0.15,
+   "out": 1.875
+  },
+  {
+   "id": "recursive/flint-v1.0:free",
+   "c": "recursive/flint-v1.0-20261021",
+   "name": "Recursive: Flint (free)",
+   "in": 0,
+   "out": 0
+  },
+  {
+   "id": "reflection/beam-1.0-501b-a23b",
+   "c": "reflection/beam-1.0-501b-a23b-20261016",
+   "name": "Reflection: Beam 1.0 501B A23B",
+   "in": 0.3,
+   "out": 1
+  },
+  {
+   "id": "rekaai/reka-edge",
+   "c": "rekaai/reka-edge-2603",
+   "name": "Reka Edge",
+   "in": 0.1,
+   "out": 0.1
+  },
+  {
+   "id": "rekaai/reka-flash-3",
+   "name": "Reka Flash 3",
+   "in": 0.1,
+   "out": 0.2
+  },
+  {
+   "id": "relace/relace-apply-3",
+   "name": "Relace: Relace Apply 3",
+   "in": 0.85,
+   "out": 1.25
+  },
+  {
+   "id": "relace/relace-search",
+   "c": "relace/relace-search-20251208",
+   "name": "Relace: Relace Search",
+   "in": 1,
+   "out": 3
+  },
+  {
+   "id": "ricursiveai/ripple-65b-preview",
+   "c": "ricursiveai/ripple-65b-preview-20261104",
+   "name": "Ricursive: Ripple 65B Preview",
+   "in": 0.1,
+   "out": 0.3
+  },
+  {
+   "id": "sakana/fugu-max",
+   "c": "sakana/fugu-max-20260911",
+   "name": "Sakana: Fugu Max",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "sakana/fugu-ultra",
+   "c": "sakana/fugu-ultra-20260615",
+   "name": "Sakana: Fugu Ultra",
+   "in": 5,
+   "out": 30
+  },
+  {
+   "id": "sakana/fugu-ultra-v2",
+   "c": "sakana/fugu-ultra-v2-20260911",
+   "name": "Sakana: Fugu Ultra v2",
+   "in": 5,
+   "out": 30
+  },
+  {
+   "id": "sakana/sakana-namazu",
+   "c": "sakana/namazu-20260811",
+   "name": "Sakana: Sakana Namazu",
+   "in": 0.95,
+   "out": 4
+  },
+  {
+   "id": "sao10k/l3-lunaris-8b",
+   "name": "Sao10K: Llama 3 8B Lunaris",
+   "in": 0.04,
+   "out": 0.05
+  },
+  {
+   "id": "sao10k/l3.1-euryale-70b",
+   "name": "Sao10K: Llama 3.1 Euryale 70B v2.2",
+   "in": 0.85,
+   "out": 0.85
+  },
+  {
+   "id": "scaledown/extract",
+   "c": "scaledown/extract-20260928",
+   "name": "ScaleDown: Extract",
+   "in": 0.04,
+   "out": 0
+  },
+  {
+   "id": "scaledown/summarize",
+   "c": "scaledown/summarize-20260928",
+   "name": "ScaleDown: Summarize",
+   "in": 0.04,
+   "out": 0
+  },
+  {
+   "id": "stepfun/step-3.7-flash",
+   "c": "stepfun/step-3.7-flash-20260528",
+   "name": "StepFun: Step 3.7 Flash",
+   "in": 0.2,
+   "out": 1.15
+  },
+  {
+   "id": "stepfun/step-5",
+   "c": "stepfun/step-5-20261130",
+   "name": "StepFun: Step 5",
+   "in": 1,
+   "out": 2.7
+  },
+  {
+   "id": "stepfun/step-5-preview",
+   "c": "stepfun/step-5-preview-20261008",
+   "name": "StepFun: Step 5 Preview",
+   "in": 1,
+   "out": 2.7
+  },
+  {
+   "id": "tencent/hy-mt2-1.8b",
+   "c": "tencent/hy-mt2-1.8b-20260521",
+   "name": "Tencent: Hy-MT2-1.8B",
+   "in": 0.044,
+   "out": 0.177
+  },
+  {
+   "id": "tencent/hy-mt2-30b-a3b",
+   "c": "tencent/hy-mt2-30b-a3b-20260521",
+   "name": "Tencent: Hy-MT2-30B-A3B",
+   "in": 0.074,
+   "out": 0.295
+  },
+  {
+   "id": "tencent/hy-mt2-7b",
+   "c": "tencent/hy-mt2-7b-20260521",
+   "name": "Tencent: Hy-MT2-7B",
+   "in": 0.074,
+   "out": 0.295
+  },
+  {
+   "id": "tencent/hy3",
+   "c": "tencent/hy3-20260706",
+   "name": "Tencent: Hy3",
+   "in": 0.0825,
+   "out": 0.33
+  },
+  {
+   "id": "tencent/hy4",
+   "c": "tencent/hy4-20261104",
+   "name": "Tencent: Hy4",
+   "in": 0.417,
+   "out": 1.2505
+  },
+  {
+   "id": "tencent/hy4-flash",
+   "c": "tencent/hy4-flash-20261116",
+   "name": "Tencent: Hy4 flash",
+   "in": 0.07,
+   "out": 0.281
+  },
+  {
+   "id": "tencent/hy4-preview",
+   "c": "tencent/hy4-preview-20260827",
+   "name": "Tencent: Hy4 preview",
+   "in": 0.7506,
+   "out": 2.2509
+  },
+  {
+   "id": "thedrummer/cydonia-24b-v4.1",
+   "name": "TheDrummer: Cydonia 24B V4.1",
+   "in": 0.3,
+   "out": 0.5
+  },
+  {
+   "id": "thedrummer/skyfall-36b-v2",
+   "name": "TheDrummer: Skyfall 36B V2",
+   "in": 0.55,
+   "out": 0.8
+  },
+  {
+   "id": "thedrummer/unslopnemo-12b",
+   "name": "TheDrummer: UnslopNemo 12B",
+   "in": 0.4,
+   "out": 0.4
+  },
+  {
+   "id": "thinkingmachines/inkling",
+   "c": "thinkingmachines/inkling-20260715",
+   "name": "Thinking Machines: Inkling",
+   "in": 1,
+   "out": 4.05
+  },
+  {
+   "id": "thinkingmachines/inkling-2-mini",
+   "c": "thinkingmachines/inkling-2-mini-20261120",
+   "name": "Thinking Machines: Inkling 2 Mini",
+   "in": 0.06,
+   "out": 0.24
+  },
+  {
+   "id": "thinkingmachines/inkling-2-small",
+   "c": "thinkingmachines/inkling-2-small-20261107",
+   "name": "Thinking Machines: Inkling 2 Small",
+   "in": 0.15,
+   "out": 0.5
+  },
+  {
+   "id": "thinkingmachines/inkling-small",
+   "c": "thinkingmachines/inkling-small-20260730",
+   "name": "Thinking Machines: Inkling Small",
+   "in": 0.45,
+   "out": 1.2
+  },
+  {
+   "id": "thinkingmachines/inkling-small:batch",
+   "c": "thinkingmachines/inkling-small-20260730",
+   "name": "Thinking Machines: Inkling Small (batch)",
+   "in": 0.36,
+   "out": 0.96
+  },
+  {
+   "id": "tngtech/deepseek-r1t2-chimera",
+   "name": "TNG: DeepSeek R1T2 Chimera",
+   "in": 1,
+   "out": 2.625
+  },
+  {
+   "id": "undi95/remm-slerp-l2-13b",
+   "name": "ReMM SLERP 13B",
+   "in": 0.3,
+   "out": 0.5
+  },
+  {
+   "id": "upstage/solar-mini-4-5",
+   "c": "upstage/solar-mini-4-5-20261125",
+   "name": "Upstage: Solar Mini 4.5 (Preview)",
+   "in": 0.01,
+   "out": 0.04
+  },
+  {
+   "id": "upstage/solar-mini4",
+   "c": "upstage/solar-mini4-20260922",
+   "name": "Upstage: Solar Mini 4",
+   "in": 0.05,
+   "out": 0.2,
+   "exp": "2026-12-03"
+  },
+  {
+   "id": "upstage/solar-pro-4-contributor",
+   "c": "upstage/solar-pro-4-contributor-20261125",
+   "name": "Upstage: Solar Pro 4 Contributor",
+   "in": 0.09,
+   "out": 0.36
+  },
+  {
+   "id": "upstage/solar-pro4",
+   "c": "upstage/solar-pro4-20260810",
+   "name": "Upstage: Solar Pro 4",
+   "in": 0.15,
+   "out": 0.6
+  },
+  {
+   "id": "writer/palmyra-x5",
+   "c": "writer/palmyra-x5-20250428",
+   "name": "Writer: Palmyra X5",
+   "in": 0.6,
+   "out": 6
+  },
+  {
+   "id": "x-ai/grok-4.20",
+   "c": "x-ai/grok-4.20-20260309",
+   "name": "SpaceXSI: Grok 4.20",
+   "in": 1.25,
+   "out": 2.5
+  },
+  {
+   "id": "x-ai/grok-4.20-multi-agent",
+   "c": "x-ai/grok-4.20-multi-agent-20260309",
+   "name": "SpaceXSI: Grok 4.20 Multi-Agent",
+   "in": 1.25,
+   "out": 2.5
+  },
+  {
+   "id": "x-ai/grok-4.3",
+   "c": "x-ai/grok-4.3-20260430",
+   "name": "SpaceXSI: Grok 4.3",
+   "in": 1.25,
+   "out": 2.5
+  },
+  {
+   "id": "x-ai/grok-4.3:batch",
+   "c": "x-ai/grok-4.3-20260430",
+   "name": "SpaceXSI: Grok 4.3 (batch)",
+   "in": 1,
+   "out": 2
+  },
+  {
+   "id": "x-ai/grok-4.5",
+   "c": "x-ai/grok-4.5-20260708",
+   "name": "SpaceXSI: Grok 4.5",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "x-ai/grok-4.6",
+   "c": "x-ai/grok-4.6-20260810",
+   "name": "SpaceXSI: Grok 4.6",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "x-ai/grok-4.6:batch",
+   "c": "x-ai/grok-4.6-20260810",
+   "name": "SpaceXSI: Grok 4.6 (batch)",
+   "in": 1.6,
+   "out": 4.8
+  },
+  {
+   "id": "x-ai/grok-4.7",
+   "c": "x-ai/grok-4.7-20260916",
+   "name": "SpaceXSI: Grok 4.7",
+   "in": 2,
+   "out": 6
+  },
+  {
+   "id": "x-ai/grok-4.7:batch",
+   "c": "x-ai/grok-4.7-20260916",
+   "name": "SpaceXSI: Grok 4.7 (batch)",
+   "in": 1.6,
+   "out": 4.8
+  },
+  {
+   "id": "xiaomi/mimo-v2.6-flash",
+   "c": "xiaomi/mimo-v2.6-flash-20260921",
+   "name": "Xiaomi: MiMo-V2.6-Flash",
+   "in": 0.14,
+   "out": 0.28
+  },
+  {
+   "id": "xiaomi/mimo-v2.6-flash-mopd",
+   "c": "xiaomi/mimo-v2.6-flash-mopd-20260927",
+   "name": "Xiaomi: MiMo-V2.6-Flash-MOPD",
+   "in": 0.5,
+   "out": 1
+  },
+  {
+   "id": "xiaomi/mimo-v2.6-pro",
+   "c": "xiaomi/mimo-v2.6-pro-20260921",
+   "name": "Xiaomi: MiMo-V2.6-Pro",
+   "in": 0.435,
+   "out": 0.87
+  },
+  {
+   "id": "xiaomi/mimo-v2.6-pro-ultraspeed",
+   "c": "xiaomi/mimo-v2.6-pro-ultraspeed-20260921",
+   "name": "Xiaomi: MiMo-V2.6-Pro-UltraSpeed",
+   "in": 4.35,
+   "out": 8.7
+  },
+  {
+   "id": "z-ai/glm-4.5",
+   "name": "Z.ai: GLM 4.5",
+   "in": 0.6,
+   "out": 2.2,
+   "exp": "2026-12-31"
+  },
+  {
+   "id": "z-ai/glm-4.5-air",
+   "name": "Z.ai: GLM 4.5 Air",
+   "in": 0.2,
+   "out": 1.1
+  },
+  {
+   "id": "z-ai/glm-4.5v",
+   "name": "Z.ai: GLM 4.5V",
+   "in": 0.6,
+   "out": 1.8,
+   "exp": "2026-12-31"
+  },
+  {
+   "id": "z-ai/glm-4.6",
+   "name": "Z.ai: GLM 4.6",
+   "in": 0.5,
+   "out": 2
+  },
+  {
+   "id": "z-ai/glm-4.6v",
+   "c": "z-ai/glm-4.6-20251208",
+   "name": "Z.ai: GLM 4.6V",
+   "in": 0.3,
+   "out": 0.9
+  },
+  {
+   "id": "z-ai/glm-4.7",
+   "c": "z-ai/glm-4.7-20251222",
+   "name": "Z.ai: GLM 4.7",
+   "in": 0.4,
+   "out": 1.75
+  },
+  {
+   "id": "z-ai/glm-4.7-flash",
+   "c": "z-ai/glm-4.7-flash-20260119",
+   "name": "Z.ai: GLM 4.7 Flash",
+   "in": 0.0605,
+   "out": 0.4
+  },
+  {
+   "id": "z-ai/glm-5",
+   "c": "z-ai/glm-5-20260211",
+   "name": "Z.ai: GLM 5",
+   "in": 1,
+   "out": 3.2
+  },
+  {
+   "id": "z-ai/glm-5-turbo",
+   "c": "z-ai/glm-5-turbo-20260315",
+   "name": "Z.ai: GLM 5 Turbo",
+   "in": 1.2,
+   "out": 4
+  },
+  {
+   "id": "z-ai/glm-5.1",
+   "c": "z-ai/glm-5.1-20260406",
+   "name": "Z.ai: GLM 5.1",
+   "in": 1.4,
+   "out": 4.4
+  },
+  {
+   "id": "z-ai/glm-5.2",
+   "c": "z-ai/glm-5.2-20260616",
+   "name": "Z.ai: GLM 5.2",
+   "in": 0.007,
+   "out": 6.3
+  },
+  {
+   "id": "z-ai/glm-5.3",
+   "c": "z-ai/glm-5.3-20260816",
+   "name": "Z.ai: GLM 5.3",
+   "in": 0.0699,
+   "out": 1.4
+  },
+  {
+   "id": "z-ai/glm-5.3-flash",
+   "c": "z-ai/glm-5.3-flash-20260826",
+   "name": "Z.ai: GLM 5.3 Flash",
+   "in": 0.0356,
+   "out": 0.0815
+  },
+  {
+   "id": "z-ai/glm-5.3-flash:batch",
+   "c": "z-ai/glm-5.3-flash-20260826",
+   "name": "Z.ai: GLM 5.3 Flash (batch)",
+   "in": 0.023,
+   "out": 0.068
+  },
+  {
+   "id": "z-ai/glm-5.3-flashx",
+   "c": "z-ai/glm-5.3-flashx-20260918",
+   "name": "Z.ai: GLM 5.3 FlashX",
+   "in": 0.37,
+   "out": 1.25
+  },
+  {
+   "id": "z-ai/glm-5.3-flashx-legal",
+   "c": "z-ai/glm-5.3-flashx-legal-20261102",
+   "name": "Z.ai: GLM 5.3 FlashX Legal",
+   "in": 0.37,
+   "out": 1.25
+  },
+  {
+   "id": "z-ai/glm-5.3-prime",
+   "c": "z-ai/glm-5.3-prime-20260921",
+   "name": "Z.ai: GLM 5.3 Prime",
+   "in": 1.68,
+   "out": 5.28
+  },
+  {
+   "id": "z-ai/glm-5.3:batch",
+   "c": "z-ai/glm-5.3-20260816",
+   "name": "Z.ai: GLM 5.3 (batch)",
+   "in": 0.28,
+   "out": 1.249
+  },
+  {
+   "id": "z-ai/glm-5v-turbo",
+   "c": "z-ai/glm-5v-turbo-20260401",
+   "name": "Z.ai: GLM 5V Turbo",
+   "in": 1.2,
+   "out": 4
+  }
+ ]
+}

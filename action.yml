@@ -1,0 +1,59 @@
+name: clearbar scan
+description: Names the LLM model ids pinned in your repo that are retired or expiring, the vendor's replacement, and the ready command that tests cheaper models against it on your own rows. Reads public JSON only; no key, no model call.
+author: Clearbar
+branding:
+  icon: dollar-sign
+  color: blue
+
+inputs:
+  paths:
+    description: Space-separated files or folders to scan, relative to the repository root.
+    required: false
+    default: "."
+  task:
+    description: Optional task family to compare against (classification, extraction or tool-call). Empty shows every published verdict.
+    required: false
+    default: ""
+  fail-on-retired:
+    description: Set to "true" to fail the job when a pinned model is retired or has an announced expiry date.
+    required: false
+    default: "false"
+  fail-on-unlisted:
+    description: Set to "true" to fail the job when a pinned id is not on the price list (renamed, misspelt, or a private or brand-new model).
+    required: false
+    default: "false"
+  data-url:
+    description: The public JSON to read. Change it only to test against a saved copy (a file path works).
+    required: false
+    default: "https://clearbar.grain64.com/guard/v1.json"
+
+outputs:
+  pinned:
+    description: Number of distinct model ids found.
+    value: ${{ steps.scan.outputs.pinned }}
+  retired:
+    description: Number of pinned ids that are retired or have an announced expiry date.
+    value: ${{ steps.scan.outputs.retired }}
+  unlisted:
+    description: Number of pinned ids that are not on the price list.
+    value: ${{ steps.scan.outputs.unlisted }}
+  beaten:
+    description: Number of pinned ids a model that passed a public verdict beats on cost per successful task.
+    value: ${{ steps.scan.outputs.beaten }}
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        SCAN_PATHS: ${{ inputs.paths }}
+        SCAN_TASK: ${{ inputs.task }}
+        SCAN_FAIL_RETIRED: ${{ inputs.fail-on-retired }}
+        SCAN_FAIL_UNLISTED: ${{ inputs.fail-on-unlisted }}
+        SCAN_DATA_URL: ${{ inputs.data-url }}
+      run: |
+        # The same scanner as `npx github:grain64-labs/clearbar scan`, run from this action's own checkout (Node 20+ is on GitHub's runners).
+        cd "${GITHUB_WORKSPACE:-.}"
+        read -r -a targets <<< "${SCAN_PATHS:-.}"
+        node "$GITHUB_ACTION_PATH/bin/clearbar.mjs" scan "${targets[@]}" --format github --guard "$SCAN_DATA_URL" --task "${SCAN_TASK:-}" --fail-on-retired "${SCAN_FAIL_RETIRED:-false}" --fail-on-unlisted "${SCAN_FAIL_UNLISTED:-false}"
