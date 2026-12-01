@@ -1,5 +1,5 @@
 // `clearbar run`: rows + prompt + baseline -> a paired switch verdict, on the buyer's machine with their key.
-import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { resolve, basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runResumable } from "../lib/resume.mjs";
@@ -29,13 +29,39 @@ export function openRouterBase(override) {
 // --example: the bundled rows (200 product reviews, sentiment) and their prompt, so a first run needs no file of your own.
 export const EXAMPLE = { data: new URL("../examples/pairs.csv", import.meta.url), prompt: new URL("../examples/prompt.txt", import.meta.url) };
 
+export const EXAMPLE_COMMAND = "npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline openai/gpt-6.1-sol --candidates auto --bill 500/mo";
+const WHAT = {
+  data: "your rows: a .csv or .jsonl with input and expected columns (or a promptfoo tests file)",
+  prompt: "your system prompt: a file such as prompt.txt, or the text itself in quotes",
+  baseline: "the OpenRouter model id you use today, e.g. openai/gpt-6.1-sol",
+};
+export const missingLine = (k) => `--${k} is missing: ${WHAT[k]}.\n  Example: ${EXAMPLE_COMMAND}\n  No rows yet? Try it on the bundled ones: npx github:grain64-labs/clearbar run --example --baseline openai/gpt-6.1-sol --fake`;
+
+/** --prompt is a file path, or the prompt text itself when no such file exists. A path-looking word that is not there is refused (a typo, not a prompt). */
+export function readPrompt(value, cwd, err = () => {}) {
+  const file = resolve(cwd, value);
+  let st = null;
+  try { st = statSync(file); } catch { st = null; }
+  if (st && st.isFile()) return readFileSync(file, "utf8");
+  if (st) throw new UsageError(`--prompt ${value}: that is a folder; give a file such as prompt.txt, or the prompt text in quotes`);
+  if (!/\s/.test(value.trim()) && (/[\\/]/.test(value) || /\.[A-Za-z0-9]{1,8}$/.test(value))) throw new UsageError(`--prompt ${value}: no such file in this folder. Give a file such as prompt.txt, or the prompt text itself in quotes: --prompt "Classify the ticket as billing, bug or other. Answer with the label only."`);
+  if (!value.trim()) throw new UsageError(missingLine("prompt"));
+  err(`--prompt: no file named that here, so the text itself is the system prompt (${value.trim().length} characters).`);
+  return value;
+}
+
 export async function run(args, { env, out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd(), now } = {}) {
   if (args.example) {
     if ((args.data && args.data !== true) || (args.prompt && args.prompt !== true)) throw new UsageError("--example brings its own rows and prompt: drop --data and --prompt, or drop --example");
     args = { ...args, data: fileURLToPath(EXAMPLE.data), prompt: fileURLToPath(EXAMPLE.prompt), title: args.title || "Example rows: product-review sentiment" };
     err("--example: 200 bundled product reviews (positive or negative) and their prompt. Your own rows: --data pairs.csv --prompt prompt.txt");
   }
-  for (const k of ["data", "prompt", "baseline"]) if (!args[k] || args[k] === true) throw new UsageError(`--${k} is required`);
+  // R CHE-510 item 1: the first improvised command works or says the one line to type. `clearbar run t.csv` takes the
+  // path as --data (a second bare word as --prompt); a missing flag names itself and prints the example command.
+  const bare = (args._ || []).slice(1);
+  if ((!args.data || args.data === true) && bare.length) args = { ...args, data: bare.shift() };
+  if ((!args.prompt || args.prompt === true) && bare.length) args = { ...args, prompt: bare.shift() };
+  for (const k of ["data", "prompt", "baseline"]) if (!args[k] || args[k] === true) throw new UsageError(missingLine(k));
   const simulated = !!args.fake;
   const bar = num(args.bar ?? 0.9, "bar", 0, 1);
   const margin = num(args.margin ?? 0.05, "margin", 0.001, 0.5);
@@ -46,7 +72,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   try { volume = parseVolume(args.volume); } catch (e) { throw new UsageError(e.message); }
   let bill;
   try { bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new UsageError(e.message); }
-  const promptText = readFileSync(resolve(cwd, String(args.prompt)), "utf8");
+  const promptText = readPrompt(String(args.prompt), cwd, err);
   const data = loadData(resolve(cwd, String(args.data)), promptText);
   if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Add rows (${minRowsToMatch(margin)} or more; 100 is a good start) to get a switch verdict.`);
 

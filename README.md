@@ -94,6 +94,8 @@ npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt \
   --baseline openai/gpt-6.1-sol --candidates auto --bar 0.9 --bill 500/mo
 ```
 
+No prompt file yet? `--prompt` also takes the text itself in quotes (`--prompt "Classify the ticket as billing, bug or other. Answer with the label only."`), and `clearbar run pairs.csv prompt.txt --baseline …` works without the flag names.
+
 You get the verdict in the terminal, `clearbar-report.html` (one self-contained file that lists the rows each model gets wrong) and `clearbar-result.json`. Finished calls are kept in `./.clearbar/`, so a re-run, or a run you stopped halfway, never pays twice for the same call. `--max-spend` (default $2) stops the run before it spends more.
 
 To try it with no key and no spend, add `--fake`: a simulated model answers, and every output says SIMULATED. The rows in `examples/` work as they are:

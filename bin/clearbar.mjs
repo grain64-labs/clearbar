@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // clearbar: find the cheapest model that is safe to switch to, on your own rows, with your own OpenRouter key.
 import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { run, UsageError } from "../src/run.mjs";
+import { resolve, basename } from "node:path";
+import { run, UsageError, EXAMPLE_COMMAND } from "../src/run.mjs";
 import { InputError } from "../src/importers.mjs";
 import { DEMOS } from "../src/fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "../src/verdict.mjs";
@@ -30,11 +30,13 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --report    also writes clearbar-demo-report.html.
 
   clearbar run --data pairs.csv --prompt prompt.txt --baseline <model id> [options]
+      (clearbar run pairs.csv prompt.txt --baseline <id> works too)
       --data        .csv or .jsonl with input and expected columns (other columns can fill
                     {{placeholders}} in the prompt), or a promptfoo tests file (.yaml/.json)
                     with vars and equals / contains / icontains / is-json asserts
-      --prompt      a text file: the system prompt (the row's input is the user message), or a
-                    template with {{input}} / {{any column}} that becomes the user message
+      --prompt      a text file, or the prompt text itself in quotes: the system prompt (the
+                    row's input is the user message), or a template with {{input}} /
+                    {{any column}} that becomes the user message
       --baseline    the OpenRouter model id you use today, e.g. openai/gpt-6.1-sol
       --candidates  auto (default: up to 6 cheaper current text models from the live list,
                     each printed with its reason) or id,id,...
@@ -96,12 +98,18 @@ async function main() {
   if (cmd === "demo") return demo(args);
   if (cmd === "run") { await run(args, { env: process.env }); return; }
   if (cmd === "scan") { process.exitCode = await scan(args, { env: process.env }); return; }
+  if (/\.(csv|jsonl|ya?ml|json)$/i.test(cmd)) throw new UsageError(`"${cmd}" looks like your rows: put "run" first.\n  Example: ${EXAMPLE_COMMAND.replace("pairs.csv", cmd)}`);
   throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, or clearbar run --help`);
 }
 
 main().catch((e) => {
   if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError) {
     console.error("clearbar: " + e.message);
+    process.exit(2);
+  }
+  // A file the run could not open is the buyer's to fix, said in their words; never a raw stack path.
+  if (e && (e.code === "ENOENT" || e.code === "EACCES" || e.code === "EISDIR")) {
+    console.error(`clearbar: cannot open ${e.path ? basename(e.path) : "a file"} (${e.code === "ENOENT" ? "no such file" : e.code === "EISDIR" ? "a folder" : "permission denied"}).\n  Example: ${EXAMPLE_COMMAND}`);
     process.exit(2);
   }
   console.error("clearbar: unexpected error: " + (e && e.message ? e.message : e));
