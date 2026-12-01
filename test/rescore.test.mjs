@@ -71,7 +71,10 @@ test("labelledResult: flips move the paired result as expected; undecided requir
   assert.equal(partial.result, undefined, "no verdict while a required row is undecided");
 
   assert.throws(() => labelledResult(ag, { decisions: { 1: { reference_right: "no" } } }), /reference_right/);
-  assert.throws(() => labelledResult(ag, { decisions: { 1: { reference_right: false, right: ["ghost"] } } }), /not a model of this run/);
+  // A model the run did not try is skipped and named (CHE-538), not a hard stop; the row's decision still counts.
+  const ghost = labelledResult(ag, { decisions: { 1: { reference_right: false, right: ["ghost", "cand"] } } });
+  assert.deepEqual(ghost.otherModels, ["ghost"]);
+  assert.deepEqual(ghost.missing, ["2", "3", "4"]);
   assert.throws(() => labelledResult({ mode: "labelled" }, { decisions: {} }), /not from a log run/);
 });
 

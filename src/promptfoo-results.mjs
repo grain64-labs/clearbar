@@ -6,7 +6,7 @@
 //   where results.results is EvaluateResult[]; a .jsonl output (one EvaluateResult per line) and a bare list read too.
 //   Per EvaluateResult: provider { id, label }, promptIdx, testIdx, success, failureReason (0 none, 1 an assert failed,
 //   2 an error), latencyMs, cost, vars, testCase, response.output, repeatIndex.
-//   TODO (not verified in the source read): the inner shape of response (ProviderResponse); only response.output is
+//   Not verified in the source read: the inner shape of response (ProviderResponse); only response.output is
 //   read, for display. Cost comes from the result's own `cost`; a provider with no cost on any row is refused, not
 //   guessed.
 // Rows pair by (promptIdx, testIdx). Only tests every compared provider ran enter the verdict; the rest are counted.

@@ -158,6 +158,8 @@ npx github:grain64-labs/clearbar run --logs --example --fake
 npx github:grain64-labs/clearbar rescore --example
 ```
 
+Run the second line in the same folder, after the first: it scores the run the first one wrote. The example always runs the same six candidates at their stored prices, so the bundled decisions match them. On your own log, `--candidates auto` picks from today's list.
+
 ## Already ran an eval in promptfoo?
 
 ```bash

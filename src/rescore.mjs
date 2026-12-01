@@ -55,15 +55,16 @@ export function readLabels(labels, result) {
   const modelIds = new Set(result.models.map((m) => m.model));
   const decisions = new Map();
   const unknown = [];
+  const otherModels = new Set(); // named in right[] but not run here (a decisions file from another run): skipped, named once
   for (const [id, d] of Object.entries(labels.decisions)) {
     if (!rowIds.has(id)) { unknown.push(id); continue; }
     if (!d || typeof d.reference_right !== "boolean") throw new RescoreError(`row ${id}: "reference_right" must be true or false`);
     const right = d.right == null ? [] : d.right;
     if (!Array.isArray(right)) throw new RescoreError(`row ${id}: "right" must be a list of model ids`);
-    for (const m of right) if (!modelIds.has(m)) throw new RescoreError(`row ${id}: "${m}" is not a model of this run`);
-    decisions.set(id, { reference_right: d.reference_right, right: right.filter((m) => m !== result.baseline) });
+    for (const m of right) if (!modelIds.has(m)) otherModels.add(String(m));
+    decisions.set(id, { reference_right: d.reference_right, right: right.filter((m) => m !== result.baseline && modelIds.has(m)) });
   }
-  return { decisions, unknown };
+  return { decisions, unknown, otherModels: [...otherModels] };
 }
 
 /** The cells with success re-read from the decisions (see the header). Pure. */
@@ -85,9 +86,9 @@ export function labelledResult(result, labels) {
   if (!result || result.mode !== "agreement" || !result.rescore) {
     throw new RescoreError("that result file is not from a log run (clearbar run --logs ...): rescore needs the clearbar-result.json such a run writes");
   }
-  const { decisions, unknown } = readLabels(labels, result);
+  const { decisions, unknown, otherModels } = readLabels(labels, result);
   const missing = result.disagreements.filter((d) => d.required && !decisions.has(d.row)).map((d) => d.row);
-  if (missing.length) return { missing, unknown };
+  if (missing.length) return { missing, unknown, otherModels };
   const { config, prices, rows, cells } = result.rescore;
   const models = [config.baseline, ...config.candidates];
   const relabelled = relabel(cells, decisions, config.baseline);
@@ -106,7 +107,7 @@ export function labelledResult(result, labels) {
       + ` On rows where every model gave your current model's answer, all are taken as right; the paired test counts only rows where one is right and the other wrong, so that does not move it.`,
     labels: { decided: decisions.size, flipped: flips, optional_undecided: optionalUndecided, unknown_rows: unknown.length },
   };
-  return { result: labelled, unknown, flips };
+  return { result: labelled, unknown, otherModels, flips };
 }
 
 export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd() } = {}) {
@@ -118,7 +119,10 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   if (!args.labels || args.labels === true) throw new RescoreError("--labels is missing: the decisions file the report's \"Save decisions\" button downloads.\n  Example: clearbar rescore --labels clearbar-labels.json");
   const read = (flag, file) => {
     let text;
-    try { text = readFileSync(resolve(cwd, file), "utf8"); } catch { throw new RescoreError(`${flag} ${file}: no such file here`); }
+    try { text = readFileSync(resolve(cwd, file), "utf8"); } catch {
+      const first = args.example && flag === "--result" ? ". rescore --example scores the run of the bundled log: run first  clearbar run --logs --example --fake" : flag === "--result" ? ": run  clearbar run --logs export.jsonl  here first (or point --result at its clearbar-result.json)" : "";
+      throw new RescoreError(`${flag} ${file}: no such file here${first}`);
+    }
     try { return JSON.parse(text); } catch { throw new RescoreError(`${flag} ${file}: not valid JSON`); }
   };
   const resultFile = args.result && args.result !== true ? String(args.result) : "clearbar-result.json";
@@ -127,6 +131,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   let volume, bill;
   try { volume = parseVolume(args.volume); bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new RescoreError(e.message); }
   const r = labelledResult(result, labels);
+  if (r.otherModels.length) err(`note: the decisions name ${r.otherModels.length === 1 ? "a model" : "models"} this run did not try, skipped: ${r.otherModels.join(", ")}`);
   if (r.unknown.length) err(`note: ${r.unknown.length} decision${r.unknown.length === 1 ? " is" : "s are"} for rows not in this run, ignored (${r.unknown.slice(0, 5).join(", ")}${r.unknown.length > 5 ? ", …" : ""})`);
   if (r.missing) {
     throw new RescoreError(`${r.missing.length} row${r.missing.length === 1 ? "" : "s"} where a candidate in the running differs ${r.missing.length === 1 ? "has" : "have"} no decision yet (${r.missing.slice(0, 8).join(", ")}${r.missing.length > 8 ? ", …" : ""}). No verdict until every one is decided: open the report, decide them, save, and run this again.`);

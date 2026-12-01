@@ -34,6 +34,8 @@ export function openRouterBase(override) {
 
 // --example: the bundled rows (200 product reviews, sentiment) and their prompt, so a first run needs no file of your own.
 export const EXAMPLE = { data: new URL("../examples/pairs.csv", import.meta.url), prompt: new URL("../examples/prompt.txt", import.meta.url), logs: new URL("../examples/logs-200.jsonl", import.meta.url) };
+/** The candidates `run --logs --example` runs when none are named: the models examples/logs-200.labels.json decides on. */
+export const EXAMPLE_LOGS_CANDIDATES = ["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5.5", "openai/gpt-6-luna", "mistralai/mistral-small-2603", "meta-llama/llama-4-maverick", "mistralai/mistral-large-4-0"];
 
 export const EXAMPLE_COMMAND = "npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline openai/gpt-6.1-sol --candidates auto --bill 500/mo";
 const WHAT = {
@@ -59,8 +61,12 @@ export function readPrompt(value, cwd, err = () => {}) {
 
 export async function run(args, { env, out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd(), now } = {}) {
   // M10 part 7: `run --logs --example` is the bundled 200-call chat log, so the proof works from npx in an empty folder.
+  // With no --candidates it runs the fixed EXAMPLE_LOGS_CANDIDATES (not today's auto pick), so `rescore --example`'s
+  // bundled decisions name the same models whatever the live list says (CHE-538 item 1).
+  let exampleLogs = false;
   if (args.example && args.logs === true) {
     if ((args.data && args.data !== true) || (args.prompt && args.prompt !== true)) throw new UsageError("--logs brings its own conversations and prompts: drop --data and --prompt");
+    exampleLogs = args.candidates == null || args.candidates === true;
     args = { ...args, example: false, logs: fileURLToPath(EXAMPLE.logs), title: args.title || "Example log: 200 bank customer messages" };
     err("--logs --example: 200 bundled chat-log calls (bank customer messages, the logged model's real replies). Your own: --logs export.jsonl");
   }
@@ -103,7 +109,11 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   let models, offline = false, listedAt = null;
   if (simulated) {
     if (env.CLEARBAR_FAKE_OFFLINE === "1") offline = true;
-    else {
+    else if (exampleLogs) {
+      // The simulated example is a fixed demo: stored list and prices, so its numbers and rescore --example never drift.
+      models = fakeModels(); listedAt = fakePriceDate();
+      err(`--logs --example --fake: the example's fixed ${EXAMPLE_LOGS_CANDIDATES.length} candidates at their stored prices of ${fakePriceDate().slice(0, 10)}, so rescore --example's bundled decisions match them. On your own log, --candidates auto picks from today's list.`);
+    } else {
       try { models = withDemoRates(await fetchModels(base)); listedAt = new Date().toISOString(); } catch { offline = true; }
     }
     if (offline) { models = fakeModels(); err(`--fake: the OpenRouter list could not be read; simulating the demo's ${models.length} models at their stored prices of ${fakePriceDate().slice(0, 10)}`); }
@@ -129,7 +139,15 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     if (!ids.has(baseline)) throw notListed("--baseline", baseline);
   }
   let candidates;
-  const cand = args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
+  let exampleSet = null;
+  if (exampleLogs) {
+    exampleSet = EXAMPLE_LOGS_CANDIDATES.filter((c) => ids.has(c));
+    const gone = EXAMPLE_LOGS_CANDIDATES.filter((c) => !ids.has(c));
+    if (gone.length) err(`note: ${gone.join(", ")} ${gone.length === 1 ? "is" : "are"} no longer on the OpenRouter list, so the example runs without ${gone.length === 1 ? "it" : "them"}; rescore --example skips decisions for ${gone.length === 1 ? "it" : "them"}.`);
+    if (!exampleSet.length) exampleSet = null;
+    else err(`candidates: the example's fixed set (${exampleSet.join(", ")})`);
+  }
+  const cand = exampleSet ? exampleSet.join(",") : args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
   // "auto" alone, a list of ids, or both: "openai/gpt-6.1-sol,auto" (scan's logs line: the replacement plus cheaper ones).
   const named = cand.split(",").map((s) => s.trim()).filter(Boolean);
   const withAuto = named.includes("auto");

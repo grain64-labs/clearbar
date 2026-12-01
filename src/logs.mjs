@@ -11,14 +11,14 @@
 //      input, output, provided_model_name, usage_details{input,output}, level, tool_calls) or GET /api/public/v2/observations
 //      (camelCase: traceId, model, usageDetails, ...). Field names from langfuse.com/docs export-to-blob-storage and the
 //      public openapi.yml (2026-12-01). Only GENERATION observations are model calls; others are skipped and counted.
-//      TODO (not in the docs): the exact input/output of an OpenAI chat generation. Read only when it is unambiguous: input
+//      Not in the docs: the exact input/output of an OpenAI chat generation. Read only when it is unambiguous: input
 //      an array of {role, content} or { messages: [...] }; output a string, {role, content} or { choices: [...] }. A plain
 //      string input is refused (it may be a completion prompt, not a conversation), not guessed.
 //   E. Helicone requests (M10 part 5): `npx @helicone/export --format jsonl|json --include-body` (fields request_id, model,
 //      request_model, response_model, response_status, prompt_tokens, completion_tokens, delay_ms, request_body,
 //      response_body; from the export CLI's README and source, 2026-12-01). Without --include-body there is no reply
 //      to compare, so those rows are skipped with the line to re-export. Its CSV carries no reply and is refused.
-//      TODO (not in the docs): the bodies' inner shape; read only as the raw OpenAI request {messages} and response
+//      Not in the docs: the bodies' inner shape; read only as the raw OpenAI request {messages} and response
 //      {choices}, else skipped as a line of no known shape.
 // Rows v1 cannot replay are skipped and counted, never dropped silently: a reply that is a tool call, a conversation
 // with tool turns in it, image or audio content, an error response, an empty reply, and lines of no known shape.
