@@ -105,7 +105,7 @@ export function labelledResult(result, labels) {
   const labelled = {
     ...built,
     run_cost_usd: result.run_cost_usd,
-    ...(result.baseline_price_source ? { baseline_price_source: result.baseline_price_source, baseline_price_date: result.baseline_price_date, cost_note: result.cost_note } : {}),
+    ...(result.baseline_price_source ? { baseline_price_source: result.baseline_price_source, baseline_price_date: result.baseline_price_date, baseline_price_note: result.baseline_price_note } : {}),
     ...(result.judge ? { judge: result.judge } : {}),
     mode: "labelled",
     mode_note: `Scored from your decisions on ${decisions.size} row${decisions.size === 1 ? "" : "s"} where answers differed (your current model was wrong on ${flips}).`

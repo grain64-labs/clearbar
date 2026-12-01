@@ -31,7 +31,8 @@ test("rescore of an off-list baseline run names the last-listed date (terminal, 
   assert.equal(r.status, 0, r.stderr);
   const res = labelsFor(dir);
   assert.equal(res.baseline_price_date, "2026-11-22");
-  assert.match(res.cost_note, /last listed price/);
+  assert.match(res.baseline_price_note, /last listed price/);
+  assert.match(res.cost_note, /retries included/);
   const s = run(dir, ["rescore", "--labels", "labels.json"]);
   assert.equal(s.status, 0, s.stderr);
   assert.match(s.stdout + s.stderr, /prices of [\d-]+ \(your current model x\/gone-model: last listed 2026-11-22/);

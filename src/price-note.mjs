@@ -1,13 +1,13 @@
 // CHE-552: a logged baseline that left the OpenRouter list is priced at its last listed price, not today's.
 // Every place that shows the price date says so (terminal, report header + method, result JSON, rescore).
 
-/** result fields for an off-list baseline: { baseline_price_date, cost_note } */
+/** result fields for an off-list baseline: { baseline_price_source, baseline_price_date, baseline_price_note }; cost_note stays the candidates' cost definition (CHE-555) */
 export function offListPriceFields(m, guard) {
   const date = m.last_listed || (guard && guard.price_list && guard.price_list.date) || null;
   return {
     baseline_price_source: "last_listed",
     baseline_price_date: date,
-    cost_note: `${m.id} is no longer on the OpenRouter list: its logged usage is priced at its last listed price ($${m.in} in / $${m.out} out per million tokens${date ? `, last listed ${date}` : ""}), not today's.`,
+    baseline_price_note: `${m.id} is no longer on the OpenRouter list: its logged usage is priced at its last listed price ($${m.in} in / $${m.out} out per million tokens${date ? `, last listed ${date}` : ""}), not today's.`,
   };
 }
 
