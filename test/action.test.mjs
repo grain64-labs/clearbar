@@ -68,6 +68,6 @@ test("the Action: paths narrow the scan and keep repo-relative locations; fail f
 test("the Action: unreadable data is a warning and exit 0, never a broken build", () => {
   const r = run({ SCAN_DATA_URL: join(tmpdir(), "missing-guard.json"), SCAN_FAIL_RETIRED: "true" });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /^::warning::model-price-guard could not read/m);
+  assert.match(r.stdout, /^::warning::clearbar scan could not read/m);
   assert.equal(r.outputs.pinned, "0");
 });

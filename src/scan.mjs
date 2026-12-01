@@ -86,6 +86,16 @@ export function makeResolver(guard) {
   };
 }
 
+// A vendor-less id (o3, gpt-5, claude-3-5-haiku) is a pin only in model context: inside a quoted string, or in a config
+// file (.env, yaml, toml, json) after `=` or `:` or as a yaml list item. `const o3 = 1` is a code identifier, not a pin.
+// A vendor slug (openai/o3) counts wherever it stands.
+const CONFIG = /(?:\.ya?ml|\.toml|\.json)$|(?:^|[\\/])\.env[^\\/]*$/i;
+export function modelContext(line, index, config) {
+  const before = line.slice(0, index);
+  if (/["'`]$/.test(before)) return true;
+  return config && (/[=:]\s*$/.test(before) || /^\s*-\s+$/.test(before));
+}
+
 /** Every id found, with where: Map key -> { kind, id, where: ["file:line", ...] }. */
 export function findIds(root, files, resolveTok) {
   const found = new Map();
@@ -93,6 +103,7 @@ export function findIds(root, files, resolveTok) {
     let text;
     try { if (statSync(fp).size > MAX_BYTES) continue; text = readFileSync(fp, "utf8"); } catch { continue; }
     const rel = relative(root, fp) || fp;
+    const config = CONFIG.test(fp);
     const lines = text.split(/\r?\n/);
     lines.forEach((line, i) => {
       if (line.length > 2000) return;
@@ -100,6 +111,7 @@ export function findIds(root, files, resolveTok) {
         if (m.index > 0 && /[\w./@:-]/.test(line[m.index - 1])) continue;
         const r = resolveTok(m[0]);
         if (!r) continue;
+        if (!m[0].includes("/") && !modelContext(line, m.index, config)) continue;
         const key = r.kind === "known" ? r.id : "?" + r.id;
         if (!found.has(key)) found.set(key, { kind: r.kind, id: r.id, where: [] });
         const loc = `${rel.split("\\").join("/")}:${i + 1}`;
@@ -249,7 +261,7 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
   const UTM = "?utm_source=action";
   const link = (v) => v.url + UTM;
   const listDate = guard.price_list.date;
-  const L = ["## model-price-guard"];
+  const L = ["## clearbar scan"];
   if (!j.rows.length) L.push(`No pinned model ids found in ${files} scanned files. Price list of ${listDate}.`);
   else {
     const c = j.counts;
@@ -272,7 +284,15 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
       } else if (r.verdict) {
         const { v, r: vr } = r.verdict;
         ev = `on ${v.title}: ${vr.status}, ${usd(vr.cost_per_success)} per success; cheapest passing is ${v.cheapest ? v.cheapest.model : "the baseline"} · [verdict](${link(v)})`;
-      } else ev = `no published verdict covers it. Is a cheaper model good enough for *your* task? [\`${runLine(r.id)}\`](${REPO}?utm_source=action&utm_campaign=guard)`;
+      } else {
+        // One command per id: an id moving to a replacement points at that replacement's line below; a retiring id with
+        // no replacement on file never becomes a baseline (it will stop answering).
+        const g = j.groups.find((x) => x.ids.includes(r.id) && x.baseline !== r.id);
+        const base = r.status === "expiring" ? null : r.id;
+        ev = g ? `no published verdict covers it. Test \`${g.baseline}\` against cheaper models on your own rows: the command under *Before you move* below`
+          : base ? `no published verdict covers it. Is a cheaper model good enough for *your* task? [\`${runLine(base)}\`](${REPO}?utm_source=action&utm_campaign=guard)`
+          : `no published verdict covers it. Put the model you will move to after \`--baseline\` in \`${runLine("<model>")}\``;
+      }
       L.push(`| \`${r.id}\` | ${where} | ${status} | ${priceTxt(r.price)} | ${ev} |`);
     }
   }
@@ -342,7 +362,7 @@ export async function scan(args, { out = (s) => process.stdout.write(s + "\n"), 
   try { guard = await loadGuard(/^https?:\/\/|^file:/.test(src) ? src : resolve(cwd, src), { fetchImpl }); }
   catch (e) {
     const msg = `could not read the guard data at ${src}: ${e.message}. Nothing was checked.`;
-    if (format === "github") { out(`::warning::model-price-guard ${msg}`); writeOutputs(env, { pinned: 0, retired: 0, unlisted: 0, beaten: 0 }); return 0; }
+    if (format === "github") { out(`::warning::clearbar scan ${msg}`); writeOutputs(env, { pinned: 0, retired: 0, unlisted: 0, beaten: 0 }); return 0; }
     throw new ScanError(msg + " Check your connection, or pass --guard <saved copy of " + GUARD_URL + ">.");
   }
   const found = findIds(root, files, makeResolver(guard));

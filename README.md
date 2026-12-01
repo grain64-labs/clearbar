@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v10
+      - uses: grain64-labs/clearbar@v11
         with:
           fail-on-retired: true # optional: fail the job while a pinned id is past its shutdown date
 ```

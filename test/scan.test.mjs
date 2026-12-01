@@ -92,7 +92,7 @@ test("scan: no guard data is a clear error in the terminal and a warning (exit 0
   const lines = [];
   const code = await scan({ _: ["scan"], format: "github", guard: join(tmpdir(), "no-such-guard.json") }, { out: (s) => lines.push(s), env: { GITHUB_WORKSPACE: REPO } });
   assert.equal(code, 0);
-  assert.match(lines[0], /^::warning::model-price-guard could not read/);
+  assert.match(lines[0], /^::warning::clearbar scan could not read/);
 });
 
 test("scan: the github format writes the job summary with the same ready line (utm_source=action), the outputs and the fail flags", async () => {
@@ -102,7 +102,7 @@ test("scan: the github format writes the job summary with the same ready line (u
   const code = await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01" }, { out: (s) => lines.push(s), env });
   assert.equal(code, 0);
   const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
-  assert.match(summary, /^## model-price-guard$/m);
+  assert.match(summary, /^## clearbar scan$/m);
   assert.match(summary, /`openai\/gpt-5-pro` \| `src\/agent\.py:2` \| \*\*expires 2026-12-11 \(10 days\)\*\* · vendor replacement: `gpt-6\.1-sol \(reasoning\.mode: pro, Responses API\)` \(\$2 \/ \$10 per Mtok in\/out\) · \[vendor page\]/);
   for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(summary.split("\n").includes(runLine(b)), b);
   assert.match(summary, /utm_source=action/);
@@ -136,4 +136,36 @@ test("scan: a bare two-character id like \"o3\" is found (the deadline page's gr
   const found = findIds(dir, listFiles(dir), makeResolver(guard));
   const keys = [...(found.keys ? found.keys() : Object.keys(found))];
   assert.ok(keys.some((k) => /(^|\/)o3$/.test(k)), "o3 found: " + keys.join(","));
+});
+
+test("scan: a bare vendor-less id counts only in model context, never as a code identifier (QA CHE-520)", async () => {
+  const { listFiles, findIds, makeResolver } = await import("../src/scan.mjs");
+  const guard = JSON.parse(readFileSync(GUARD, "utf8"));
+  const ids = (files) => {
+    const dir = mkdtempSync(join(tmpdir(), "scan-ctx-"));
+    for (const [n, t] of Object.entries(files)) writeFileSync(join(dir, n), t);
+    return Object.fromEntries([...findIds(dir, listFiles(dir), makeResolver(guard)).values()].map((e) => [e.id, e.where]));
+  };
+  // Code identifiers and paths: not pins.
+  assert.deepEqual(ids({ "a.js": 'const o3 = 1;\nconst p = [o3, 2];\nimport x from "./o3.js";\nlet gpt5 = o3 + 1;\n' }), {});
+  assert.equal(await scan({ _: ["scan", "."], guard: GUARD, today: "2026-12-01", "fail-on-retired": true }, { out: () => {}, cwd: mkdtempSync(join(tmpdir(), "scan-ctx-")) }), 0);
+  // Quoted strings, and env / yaml / toml after = or :, are pins.
+  assert.deepEqual(ids({ "a.js": 'const m = "o3";\nconst n = `gpt-5`;\n' }), { "openai/o3": ["a.js:1"], "openai/gpt-5": ["a.js:2"] });
+  assert.deepEqual(ids({ ".env.example": "MODEL=o3\n" }), { "openai/o3": [".env.example:1"] });
+  assert.deepEqual(ids({ "c.yaml": "model: o3\nlist:\n  - gpt-5\n" }), { "openai/o3": ["c.yaml:1"], "openai/gpt-5": ["c.yaml:3"] });
+  assert.deepEqual(ids({ "c.toml": "model = o3\n" }), { "openai/o3": ["c.toml:1"] });
+  // A vendor slug counts wherever it stands.
+  assert.deepEqual(ids({ "a.py": "# moved off openai/o3 last week\n" }), { "openai/o3": ["a.py:1"] });
+});
+
+test("scan --format github: an id with a vendor replacement shows only the replacement's command (QA CHE-520)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "scan-gh5-"));
+  writeFileSync(join(dir, "app.py"), 'MODEL = "openai/gpt-5"\n');
+  const env = { GITHUB_WORKSPACE: dir, GITHUB_STEP_SUMMARY: join(dir, "summary.md") };
+  await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01" }, { out: () => {}, env });
+  const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
+  assert.match(summary, /^## clearbar scan$/m);
+  assert.ok(!summary.includes("--baseline openai/gpt-5 "), "the retiring id is never a baseline");
+  assert.ok(summary.split("\n").includes(runLine("openai/gpt-6.1-sol")));
+  assert.match(summary.split("\n").find((l) => l.startsWith("| `openai/gpt-5`")), /Test `openai\/gpt-6\.1-sol` against cheaper models on your own rows: the command under \*Before you move\* below/);
 });
