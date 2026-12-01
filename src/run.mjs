@@ -142,7 +142,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
       const m = offListModel(want, guard, resolveModel);
       if (m) {
         models.push(m); ids.add(m.id);
-        err(`note: ${m.id} is no longer on the OpenRouter list${m.shutdown ? ` (shutdown ${m.shutdown})` : ""}. It is not called; its logged usage is priced at its last listed price ($${m.in} in / $${m.out} out per million tokens, shutdown data of ${(guard.price_list && guard.price_list.date) || "unknown date"}).`);
+        err(`note: ${m.id} is no longer on the OpenRouter list${m.shutdown ? ` (shutdown ${m.shutdown})` : ""}. It is not called; its logged usage is priced at its last listed price ($${m.in} in / $${m.out} out per million tokens, ${m.last_listed ? `last listed ${m.last_listed}` : `guard data of ${(guard.price_list && guard.price_list.date) || "unknown date"}`}).`);
       }
     }
     const picked = pickBaseline(data, ids, args.baseline);
@@ -234,7 +234,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   const called = logMode ? candidates.length : 1 + candidates.length;
   const calls = data.rows.length * called;
   const cachedCells = data.rows.length * (1 + candidates.length);
-  err(`${data.rows.length} rows x ${called} ${logMode ? "candidate " : ""}models = ${calls} calls${simulated ? " (simulated)" : ""}, spend cap ${cap}`);
+  err(`${data.rows.length} rows x ${called} ${logMode ? "candidate " : ""}models = ${calls} calls${simulated ? " (simulated)" : ""}, spend cap $${cap}`);
 
   // progress: one line per tenth of the run, not one per 25 calls
   let shown = -1;
@@ -265,7 +265,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
     writeFileSync(resolve(cwd, files.html), agreementHtml(agreed, { simulated, skipped: data.skipped }));
     out(agreementTerminal(agreed, { simulated, files }));
-    if (r.status === "capped") err(`stopped at --max-spend ${cap}: run the same command with a higher --max-spend to finish; finished calls are reused.`);
+    if (r.status === "capped") err(`stopped at --max-spend $${cap}: run the same command with a higher --max-spend to finish; finished calls are reused.`);
     return { result: json, status: r.status };
   }
   const sum = summarize(result, { volume, bill });

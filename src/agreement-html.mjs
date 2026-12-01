@@ -28,7 +28,8 @@ footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:v
 .bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 0;margin-top:16px}
 html.has-bar,html.has-bar body{height:100%}html.has-bar body{display:flex;flex-direction:column}.scroll{flex:1;overflow:auto;min-height:0}
 html.has-bar .bar{position:static;flex:none;margin:0;padding:10px max(20px,calc((100% - 940px)/2))}button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid var(--info);background:var(--info);color:#fff;cursor:pointer}
-@media (max-width:640px){table{font-size:12px}th,td{padding:5px}}`;
+.barhelp-page{display:none}
+@media (max-width:640px){table{font-size:12px}th,td{padding:5px}.bar .barhelp{display:none}.barhelp-page{display:block}html.has-bar .bar{padding:6px 12px}.bar button{padding:4px 10px}#count{display:block;font-size:12px;margin-top:2px}}`;
 
 // The decisions script: no network, no storage; it only builds the labels file the rescore reads.
 const SCRIPT = `(function(){
@@ -38,6 +39,7 @@ rows.forEach(function(r){r.querySelector(".decide").hidden=false;});
 var bar=document.getElementById("bar");bar.hidden=false;
 // M10 pass 1 item 4: the bar sits below a scrolling page, never over a row's controls.
 var sc=document.createElement("div");sc.className="scroll";var m=document.querySelector("main");m.parentNode.insertBefore(sc,m);sc.appendChild(m);document.body.appendChild(bar);document.documentElement.classList.add("has-bar");
+var hp=document.createElement("p");hp.className="meta barhelp-page";hp.innerHTML=bar.querySelector(".barhelp .meta").innerHTML;if(rows[0])rows[0].parentNode.insertBefore(hp,rows[0]);
 function pick(r){var x=r.querySelector("input[type=radio]:checked");return x?x.value:null;}
 function count(){var done=0,flips=0;rows.forEach(function(r){var p=pick(r);if(p&&r.dataset.required==="1")done++;if(p==="flip")flips++;r.querySelector(".st").textContent=p?(p==="keep"?" · kept":" · flipped"):"";});
 document.getElementById("count").textContent=done+" of "+need+" needed decisions made"+(flips?", "+flips+" flipped":"")+(done<need?" (the rescore needs all of them)":"");}
@@ -95,7 +97,7 @@ ${skipped.length ? `<p class="meta">Skipped from the log, not replayed: ${skippe
 <h2>Rows where a candidate differs (${result.disagreements.length}: ${result.decisions_needed} need a decision)</h2>
 <p class="meta">One entry per row, all candidates side by side. For each, the question is whether your current model's logged answer is right.</p>
 ${rows || `<p>Every candidate gave the same answer as your current model on every row.</p>`}
-${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Open all needed rows</button> <button type="button" id="save">Save decisions</button> <span id="count"></span><br><span class="meta">Saves clearbar-labels.json to your downloads; then run <code>clearbar rescore --labels clearbar-labels.json</code> in this folder. Nothing leaves your machine.</span></div>
+${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Open all needed rows</button> <button type="button" id="save">Save decisions</button> <span id="count"></span><span class="barhelp"><br><span class="meta">Saves clearbar-labels.json to your downloads; then run <code>clearbar rescore --labels clearbar-labels.json</code> in this folder. Nothing leaves your machine.</span></span></div>
 <noscript><p class="meta">Scripts are off, so the choices do not show. Write clearbar-labels.json by hand: { "schema": "clearbar.labels.v1", "decisions": { "&lt;row id&gt;": { "reference_right": false, "right": ["&lt;model id&gt;"] } } }</p></noscript>
 <script>${SCRIPT}</script>` : ""}
 <h2>How this was measured</h2>

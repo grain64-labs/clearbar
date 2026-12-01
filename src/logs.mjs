@@ -22,6 +22,7 @@
 //      {choices}, else skipped as a line of no known shape.
 // Rows v1 cannot replay are skipped and counted, never dropped silently: a reply that is a tool call, a conversation
 // with tool turns in it, image or audio content, an error response, an empty reply, and lines of no known shape.
+import { suggest } from "./candidates.mjs";
 import { readFileSync } from "node:fs";
 import { extname, basename } from "node:path";
 import { InputError } from "./importers.mjs";
@@ -259,7 +260,13 @@ export function pickBaseline(data, ids, flag) {
     const total = named.reduce((t, [, n]) => t + n, 0);
     if (named.length > 1 && named[0][1] * 2 <= total) throw new InputError(`--logs: the log has replies from ${named.length} models (${named.map(([m, n]) => `${m}: ${n}`).join(", ")}). Add --baseline <OpenRouter id> to pick the one you want to replace; rows from the others are skipped.`);
     baseline = resolveModel(named[0][0], ids);
-    if (!baseline) throw new InputError(`--logs: the logged model "${named[0][0]}" is not on the OpenRouter list under that name; add --baseline <its OpenRouter id>, e.g. --baseline openai/${named[0][0]}`);
+    if (!baseline) {
+      // CHE-547 finding 2: never "openai/openai/..."; the vendor prefix is a guess only for a bare id, else the nearest listed ids.
+      const got = named[0][0];
+      const near = suggest([...ids].map((id) => ({ id })), got);
+      const hint = near.length ? `; nearest listed: ${near.join(", ")}` : got.includes("/") ? "" : `, e.g. --baseline openai/${got}`;
+      throw new InputError(`--logs: the logged model "${got}" is not on the OpenRouter list under that name, and the guard data has no last price for it; add --baseline <its OpenRouter id>${hint}`);
+    }
     if (named.length > 1) note = `baseline ${baseline} (${named[0][1]} of ${total} calls; --baseline to choose another)`;
   }
   const skipped = { ...data.skipped };

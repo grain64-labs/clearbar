@@ -49,11 +49,12 @@ export function defaultJudge(baseline, guard, ids) {
  */
 export function offListModel(name, guard, resolve) {
   if (!guard || !name) return null;
-  const all = [...(Array.isArray(guard.models) ? guard.models : []), ...(Array.isArray(guard.retired) ? guard.retired : [])];
+  // CHE-547: retired_models (build-guard) holds the last listed row of each model gone from the list; `retired` is ids only.
+  const all = [...(Array.isArray(guard.models) ? guard.models : []), ...(Array.isArray(guard.retired_models) ? guard.retired_models : []), ...(Array.isArray(guard.retired) ? guard.retired.filter((x) => x && typeof x === "object") : [])];
   const m = all.find((x) => x && (x.id === name || x.c === name)) || all.find((x) => x && x.id && resolve(name, new Set([x.id])) === x.id);
   if (!m || !Number.isFinite(Number(m.in)) || !Number.isFinite(Number(m.out)) || m.in == null || m.out == null) return null;
   return {
-    id: m.id, name: m.name || m.id, off_list: true, shutdown: m.shutdown || m.exp || null, in: Number(m.in), out: Number(m.out),
+    id: m.id, name: m.name || m.id, off_list: true, shutdown: m.shutdown || m.exp || null, last_listed: m.last_listed || null, in: Number(m.in), out: Number(m.out),
     pricing: { prompt: String(Number(m.in) / 1e6), completion: String(Number(m.out) / 1e6) },
   };
 }
