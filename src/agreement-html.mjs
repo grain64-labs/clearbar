@@ -3,6 +3,7 @@
 // for `clearbar rescore`). With no script the page still reads in full; the choices simply do not show.
 // It says how often each candidate gives the same answer as the logged model and lists the rows where any differs.
 // It never claims a candidate is as good or names a switch: that needs decisions on those rows (mode "labelled").
+import { pricesOf, baselinePriceWords } from "./price-note.mjs";
 import { decisionsLine } from "./agreement.mjs";
 import { pc, usd, DOCS_URL } from "./verdict.mjs";
 
@@ -85,7 +86,7 @@ ${d.answers.filter((a) => !a.agrees && (a.outcome === "wrong" || !a.outcome)).ma
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clearbar agreement report: ${esc(result.title)}</title><style>${CSS}</style></head><body><main>
 <h1>Clearbar agreement report: ${esc(result.title)}</h1>
-<p class="meta">${result.dataset.rows} logged rows · your current model <code>${esc(result.baseline)}</code> (not called again: its answers come from the log) · bar ${pc(result.threshold)} · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · prices of ${esc(String(result.price_snapshot_at).slice(0, 10))} · run cost ${usd(result.run_cost_usd)}</p>
+<p class="meta">${result.dataset.rows} logged rows · your current model <code>${esc(result.baseline)}</code> (not called again: its answers come from the log) · bar ${pc(result.threshold)} · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · ${pricesOf(result, esc)} · run cost ${usd(result.run_cost_usd)}</p>
 ${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was called and nothing was spent. The numbers show the method, not a real model.</div>` : ""}
 ${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}
 <div class="mode"><b>Mode: agreement.</b> ${esc(result.mode_note)}${result.judge ? ` Free-text replies were graded by <code>${esc(result.judge.model)}</code> ("same answer as the logged reply?"), after it passed a check: ${result.judge.calibration.agree} of ${result.judge.calibration.n} right on replies set against themselves (must be "same") and against other rows' replies (must be "differs"). The check shows it tells same from different; it does not prove it catches every small difference.` : ""}</div>
@@ -101,7 +102,7 @@ ${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Op
 <noscript><p class="meta">Scripts are off, so the choices do not show. Write clearbar-labels.json by hand: { "schema": "clearbar.labels.v1", "decisions": { "&lt;row id&gt;": { "reference_right": false, "right": ["&lt;model id&gt;"] } } }</p></noscript>
 <script>${SCRIPT}</script>` : ""}
 <h2>How this was measured</h2>
-<p>Each logged conversation was sent as-is, up to the logged reply, to every candidate at temperature ${result.temperature}. The logged reply is the reference: a short label is compared after normalising case and punctuation, JSON field by field. An empty reply, or a reply that is not JSON when the reference is JSON, is retried up to ${result.retries} times and every try is paid for and counted. Agreement intervals are Wilson 95% intervals. Cost per 1,000 tasks is the total cost of all tries over the rows run; your current model's cost is its logged token usage at today's price.</p>
+<p>Each logged conversation was sent as-is, up to the logged reply, to every candidate at temperature ${result.temperature}. The logged reply is the reference: a short label is compared after normalising case and punctuation, JSON field by field. An empty reply, or a reply that is not JSON when the reference is JSON, is retried up to ${result.retries} times and every try is paid for and counted. Agreement intervals are Wilson 95% intervals. Cost per 1,000 tasks is the total cost of all tries over the rows run; your current model's cost is its logged token usage ${baselinePriceWords(result)}.</p>
 <p>Agreement is not correctness. Once every row above has a decision, the rescore compares each candidate with your current model on the rows where one was right and the other wrong (a one-sided paired test), and only then says whether a switch holds.</p>
 <footer>report by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
 </main></body></html>

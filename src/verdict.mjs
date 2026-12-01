@@ -1,6 +1,7 @@
 // What a verdict means for the buyer: the pick, the paired line, the interval, the monthly saving at their
 // volume and how many more rows would settle an open call. Read from the engine's result; no new maths
 // beyond multiplying the engine's cost per success by the volume.
+import { pricesOf } from "./price-note.mjs";
 import { settleNote } from "../lib/stats.mjs";
 
 export const DOCS_URL = "https://clearbar.grain64.com/docs";
@@ -76,7 +77,7 @@ export function terminal(result, sum, { simulated = false, files = null, header 
   if (header) L.push(header, "");
   if (simulated) L.push("SIMULATED RUN (--fake): no model was called and nothing was spent. The numbers show the method, not a real model.", "");
   L.push(`${result.title}: ${n} rows, bar ${pc(result.threshold)}, tolerance ${pts(sum.margin)} points, retries ${result.retries}`);
-  L.push(`${result.price_snapshot_at ? `prices of ${String(result.price_snapshot_at).slice(0, 10)}` : "costs as your file wrote them"}, run ${String(result.ran_at).slice(0, 10)}, run cost ${usd(result.run_cost_usd)}${result.capped ? "  (STOPPED AT THE SPEND CAP: not every row ran)" : ""}`);
+  L.push(`${result.price_snapshot_at ? pricesOf(result) : "costs as your file wrote them"}, run ${String(result.ran_at).slice(0, 10)}, run cost ${usd(result.run_cost_usd)}${result.capped ? "  (STOPPED AT THE SPEND CAP: not every row ran)" : ""}`);
   L.push("");
   const w = Math.max(24, ...result.models.map((m) => m.model.length));
   L.push(["model".padEnd(w), "passed".padStart(9), "pass rate (95% interval)".padEnd(26), "$/success".padStart(10), "tries".padStart(5), "  same as baseline?"].join("  "));

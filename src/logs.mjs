@@ -264,7 +264,7 @@ export function pickBaseline(data, ids, flag) {
       // CHE-547 finding 2: never "openai/openai/..."; the vendor prefix is a guess only for a bare id, else the nearest listed ids.
       const got = named[0][0];
       const near = suggest([...ids].map((id) => ({ id })), got);
-      const hint = near.length ? `; nearest listed: ${near.join(", ")}` : got.includes("/") ? "" : `, e.g. --baseline openai/${got}`;
+      const hint = near.length ? `; nearest listed (check it is the same model): ${near.join(", ")}` : got.includes("/") ? "" : `, e.g. --baseline openai/${got}`;
       throw new InputError(`--logs: the logged model "${got}" is not on the OpenRouter list under that name, and the guard data has no last price for it; add --baseline <its OpenRouter id>${hint}`);
     }
     if (named.length > 1) note = `baseline ${baseline} (${named[0][1]} of ${total} calls; --baseline to choose another)`;

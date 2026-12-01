@@ -15,6 +15,7 @@ import { html } from "./html.mjs";
 import { agreementResult, agreementTerminal } from "./agreement.mjs";
 import { agreementHtml } from "./agreement-html.mjs";
 import { prepareTextRows, defaultJudge, offListModel } from "./logs-judge.mjs";
+import { offListPriceFields, baselinePriceWords } from "./price-note.mjs";
 import { loadGuard, GUARD_URL } from "./scan.mjs";
 import { rescoreBlock } from "./rescore.mjs";
 
@@ -134,6 +135,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   };
   const callable = new Set(ids);
   let baseline;
+  let offList = null;
   if (logMode) {
     // A logged model that has left the list is never called here; its last listed price from the guard data prices it.
     const named = Object.entries(data.models).sort((a, b) => b[1] - a[1]);
@@ -141,18 +143,19 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     if (want && !resolveModel(want, ids) && (await getGuard())) {
       const m = offListModel(want, guard, resolveModel);
       if (m) {
-        models.push(m); ids.add(m.id);
+        models.push(m); ids.add(m.id); offList = m;
         err(`note: ${m.id} is no longer on the OpenRouter list${m.shutdown ? ` (shutdown ${m.shutdown})` : ""}. It is not called; its logged usage is priced at its last listed price ($${m.in} in / $${m.out} out per million tokens, ${m.last_listed ? `last listed ${m.last_listed}` : `guard data of ${(guard.price_list && guard.price_list.date) || "unknown date"}`}).`);
       }
     }
     const picked = pickBaseline(data, ids, args.baseline);
     if (picked.error) throw notListed("--baseline", picked.baseline);
     baseline = picked.baseline;
+    if (!offList || offList.id !== baseline) offList = null;
     if (picked.note) err(picked.note);
     data = { ...data, rows: picked.rows, skipped: picked.skipped };
     const sk = skippedLine(picked.skipped);
     if (sk) err(sk);
-    err(`${data.rows.length} logged conversations; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage at today's price${data.rows.some((r) => !r.ref_usage) ? ", estimated from text length where the log has no usage" : ""}).`);
+    err(`${data.rows.length} logged conversations; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage ${baselinePriceWords(offList ? offListPriceFields(offList, guard) : null)}${data.rows.some((r) => !r.ref_usage) ? ", estimated from text length where the log has no usage" : ""}).`);
     if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Export more logged calls (${minRowsToMatch(margin)} or more; 100 is a good start).`);
   } else {
     baseline = String(args.baseline);
@@ -259,6 +262,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     const cache = loadCheckpoint(checkpoint);
     const cell = (m, row) => cache.get(cellKey(config, m, row));
     const agreed = agreementResult(result, { rows: data.rows, cell });
+    if (offList) Object.assign(agreed, offListPriceFields(offList, guard));
     // M10 part 4: what `clearbar rescore --labels` needs, so it runs with no cache, no key and no call.
     agreed.rescore = rescoreBlock({ config, rows: data.rows, models: [baseline, ...candidates], prices, cell });
     const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, logs: { rows: data.rows.length, skipped: data.skipped } } };
