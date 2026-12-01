@@ -40,7 +40,7 @@ test("log mode, no decisions: terminal, report and JSON say agreement and never 
   // the line, in all three outputs
   const line = agreementLine(json.models.find((m) => m.model === json.verdict.model).agreement);
   assert.equal(json.verdict.line, line);
-  assert.match(line, /^Agrees with your current model on \d+ of 200 rows \(paired, 95% lower bound \d+\.\d%\); here are the \d+ rows? where they differ\.$/);
+  assert.match(line, /^Agrees with your current model on \d+ of 200 rows \(paired, 95% lower bound \d+\.\d%\); (here are the \d+ rows where they differ|here is the 1 row where they differ|they differ on none)\.$/);
   assert.ok(r.stdout.includes(line));
   assert.ok(report.includes(line));
   assert.match(r.stdout, /This is not a switch verdict yet\. \d+ rows? where a candidate in the running differs needs? your decision/);

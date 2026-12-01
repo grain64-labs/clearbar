@@ -11,6 +11,9 @@
 // discordant counts: the "taken as right" assumption there does not move the non-inferiority result.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+/** The decisions for the bundled log (`run --logs --example`), from BANKING77's own labels. */
+export const EXAMPLE_LABELS = fileURLToPath(new URL("../examples/logs-200.labels.json", import.meta.url));
 import { buildResult } from "../lib/report.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
 import { html } from "./html.mjs";
@@ -107,6 +110,11 @@ export function labelledResult(result, labels) {
 }
 
 export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd() } = {}) {
+  if (args.example) {
+    if (args.labels && args.labels !== true) throw new RescoreError("--example brings its own decisions: drop --labels, or drop --example");
+    args = { ...args, labels: EXAMPLE_LABELS };
+    err("--example: the bundled decisions for the bundled log (run --logs --example), taken from the dataset's own labels. Yours: the report's Save decisions button writes clearbar-labels.json");
+  }
   if (!args.labels || args.labels === true) throw new RescoreError("--labels is missing: the decisions file the report's \"Save decisions\" button downloads.\n  Example: clearbar rescore --labels clearbar-labels.json");
   const read = (flag, file) => {
     let text;
@@ -127,7 +135,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   const sum = summarize(labelled, { volume, bill });
   const simulated = !!(result.clearbar && result.clearbar.simulated);
   const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-labelled-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-labelled.json") };
-  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: String(args.labels), volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled } };
+  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.json" : String(args.labels), volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled } };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
   writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, modeNote: labelled.mode_note }));
   out(`MODE: labelled. ${labelled.mode_note}\n`);

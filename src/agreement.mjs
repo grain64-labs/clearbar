@@ -86,7 +86,7 @@ export function agreementResult(result, { rows, cell }) {
 }
 
 export const agreementLine = (a) =>
-  `Agrees with your current model on ${a.agree} of ${a.rows} rows (paired, 95% lower bound ${pc(a.lower_bound)}); here are the ${a.differ} row${a.differ === 1 ? "" : "s"} where they differ.`;
+  `Agrees with your current model on ${a.agree} of ${a.rows} rows (paired, 95% lower bound ${pc(a.lower_bound)}); ${a.differ === 0 ? "they differ on none." : a.differ === 1 ? "here is the 1 row where they differ." : `here are the ${a.differ} rows where they differ.`}`;
 
 export function agreementTerminal(result, { simulated = false, files = null } = {}) {
   const L = [];

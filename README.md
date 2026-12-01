@@ -63,9 +63,10 @@ VERDICT: switch to openai/gpt-6.1-terra.
 npx github:grain64-labs/clearbar scan
 ```
 
-Run it in your repository root. It lists every pinned model id with an announced shutdown: where it is pinned (file and line), the date and the days left, the vendor's replacement and the vendor's page. Then, for each replacement, it prints the command that tests it against cheaper models on your own rows:
+Run it in your repository root. It lists every pinned model id with an announced shutdown: where it is pinned (file and line), the date and the days left, the vendor's replacement and the vendor's page. Then, for each replacement, it prints two commands that test it against cheaper models on your own task. The first needs no labels, only your production logs; the second takes rows you wrote:
 
 ```bash
+npx github:grain64-labs/clearbar run --logs export.jsonl --candidates <replacement id>,auto
 npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline <replacement id> --candidates auto
 ```
 
@@ -85,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v13
+      - uses: grain64-labs/clearbar@v14
         with:
           fail-within: 30 # fail the job while a pinned id shuts down within 30 days (or already has)
 ```
@@ -134,6 +135,37 @@ A row passes when the answer equals `expected` (ignoring case, extra spaces, sur
 | `--max-spend 2` | dollars; the run stops before it spends more |
 | `--fake` | simulated run, no key, no model call, no spend |
 
+`--candidates id,auto` runs the model you name first, then the automatic picks (no model twice).
+
+## No labels? Start from your production logs
+
+Writing 100 expected answers is the slow part. If you log your model calls, the log already holds the rows: the conversation that went in and the answer your current model gave.
+
+```bash
+npx github:grain64-labs/clearbar run --logs export.jsonl --candidates auto
+```
+
+- **What it reads.** OpenAI chat logs, one call per line (the `messages` sent and the assistant reply, as one object or as a request and response pair); a Langfuse observations export (JSONL or JSON; generation observations only); a Helicone export made with `npx @helicone/export --format jsonl --include-body`. CSV, Parquet and gzipped exports are refused with the line that re-exports them as JSONL. Rows it cannot use are skipped and counted: tool calls, tool turns, non-text content, empty replies, logged errors, calls to another model.
+- **Your current model is the baseline and is not called again.** Its logged replies are the reference; its cost is the logged token usage at today's OpenRouter price. Only the candidates are called.
+- **Agreement first.** A one-line reply of 60 characters or less is compared as a label, a JSON reply as JSON, and longer replies go to a judge asked "same answer?", checked first without labels (a reply against itself must pass, against another row's different reply must fail). The result reads "Agrees with your current model on N of M rows (paired, 95% lower bound X%); here are the K rows where they differ." That is not a switch verdict, and every output says so.
+- **Then your decisions.** The report lists the rows where a candidate differs. You decide those where a candidate still in the running differs; the others are optional. Save decisions downloads `clearbar-labels.json`, and `npx github:grain64-labs/clearbar rescore --labels clearbar-labels.json` turns agreement into the usual verdict (paired test, cost per successful task, saving on your bill) with no model call. It refuses while a required row has no decision.
+- **The limit.** A mistake every model makes, your current model included, never shows as a difference, so you are never asked about it. Agreement measures sameness, not accuracy. On the bundled example log (200 BANKING77 bank messages with a real GPT-6.1 Terra reply each), the logged model is wrong on 16 of the 200 rows against the dataset's own labels. If your current model is often wrong, start from labelled rows (`--data`).
+
+Try it with no key; every output says SIMULATED:
+
+```bash
+npx github:grain64-labs/clearbar run --logs --example --fake
+npx github:grain64-labs/clearbar rescore --example
+```
+
+## Already ran an eval in promptfoo?
+
+```bash
+npx github:grain64-labs/clearbar verdict --promptfoo results.json --baseline <provider id>
+```
+
+It reads the file `promptfoo eval -o results.json` writes and gives the same paired verdict, with no key and no model call. Pass and fail are your own promptfoo asserts; results are paired by test; cost is the cost promptfoo wrote per result. A provider with no cost in the file is left out and named. promptfoo's retries are not in the file, so tries per task show as 1. `verdict --promptfoo --example` uses a bundled file in promptfoo's format, built from a simulated run, not written by promptfoo.
+
 ## How to read the verdict
 
 - **Paired test.** Both models answer the same rows. Clearbar counts the rows the candidate lost that the baseline won, and the other way, and runs a one-sided paired score test (Tango's test for paired proportions) that the candidate is not worse by more than your margin. The p is computed in every case, including when the two models never disagree, so a handful of identical rows is not a match: 20 such rows give p = 0.15; 52 are needed (p = 0.049). "Not shown" means your rows cannot rule that out yet, not that the model is worse.
@@ -148,8 +180,8 @@ Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization 
 ## How the code is laid out
 
 - `lib/` is the verdict engine: the same files, byte for byte, that compute the verdicts in the public library. `engine.mjs` runs the calls and retries, `score.mjs` checks answers, `stats.mjs` has the Wilson interval and the paired test, `report.mjs` builds the result, `resume.mjs` keeps the cache, `openrouter.mjs` talks to OpenRouter, and `cli.mjs` is the engine's own runner, which `resume.mjs` calls. `judge.mjs` scores free-text summaries with a judge model; `engine.mjs` imports it, but `clearbar run` checks answers against `expected` or asserts and never calls a judge.
-- `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output.
-- `bin/clearbar.mjs` is the command. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try.
+- `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output. `logs.mjs` reads OpenAI, Langfuse and Helicone logs, `agreement.mjs` and `agreement-html.mjs` build the agreement result and report, `rescore.mjs` turns saved decisions into a verdict, `promptfoo-results.mjs` reads a promptfoo results file, and `scan.mjs` is `clearbar scan`.
+- `bin/clearbar.mjs` is the command. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try, the 200-call example log with its decisions, and the promptfoo results file.
 
 ## Tests
 
@@ -157,13 +189,13 @@ Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization 
 npm test
 ```
 
-No key and no network. It covers the Wilson interval and the paired test against hand-worked figures, the cache (a re-run makes no new call), a 100-row simulated run with cost checked to the micro-dollar against the fixture, re-run reuse from the cache, the canary key, and the CSV, JSONL and promptfoo importers.
+No key and no network. It covers the Wilson interval and the paired test against hand-worked figures, the cache (a re-run makes no new call), a 100-row simulated run with cost checked to the micro-dollar against the fixture, re-run reuse from the cache, the canary key, the CSV, JSONL and promptfoo importers, the log importers, agreement and rescore, the promptfoo results reader, and the scan.
 
 ## What is free and what is hosted
 
-- **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, and the CSV, JSONL and promptfoo importers. Model calls go from your machine to OpenRouter with your key.
+- **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, the CSV, JSONL and promptfoo importers, the OpenAI, Langfuse and Helicone log importers, and the promptfoo results reader. Model calls go from your machine to OpenRouter with your key.
 - **Hosted, no account needed to read:** the public verdict library at https://clearbar.grain64.com/verdicts/ and the method at https://clearbar.grain64.com/docs.
-- **Not here yet:** a verdict from production logs, a GitHub Action that opens the switch pull request, shareable report links.
+- **Not here yet:** a GitHub Action that opens the switch pull request, shareable report links.
 
 ## License
 

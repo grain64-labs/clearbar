@@ -54,7 +54,7 @@ ${sum.monthly ? `<p>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a mon
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clearbar verdict: ${esc(result.title)}</title><style>${CSS}</style></head><body><main>
 <h1>Clearbar verdict: ${esc(result.title)}</h1>
-<p class="meta">${result.dataset.rows} rows · bar ${pc(result.threshold)} · tolerance ${Math.round((result.margin ?? 0.05) * 1000) / 10} points · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · prices of ${esc(String(result.price_snapshot_at).slice(0, 10))} · run cost ${usd(result.run_cost_usd)}</p>
+<p class="meta">${result.dataset.rows} rows · bar ${pc(result.threshold)} · tolerance ${Math.round((result.margin ?? 0.05) * 1000) / 10} points · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · ${result.price_snapshot_at ? `prices of ${esc(String(result.price_snapshot_at).slice(0, 10))}` : "costs as your file wrote them"} · run cost ${usd(result.run_cost_usd)}</p>
 ${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was called and nothing was spent. The numbers show the method, not a real model.</div>` : ""}
 ${modeNote ? `<div class="sim"><b>Mode: labelled.</b> ${esc(modeNote)}</div>` : ""}
 ${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}

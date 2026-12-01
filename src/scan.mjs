@@ -12,6 +12,12 @@ const REPO = "https://github.com/grain64-labs/clearbar";
 
 /** The ready command: the one line scan prints, the Action prints and every deadline page shows. */
 export const runLine = (baseline) => `${NPX} run --data pairs.csv --prompt prompt.txt --baseline ${baseline} --candidates auto`;
+/** M10 (ROADMAP M10 ACCEPT, CHE-532 item 1): the line printed first. Your production log is the rows: the model you log
+ *  today stays the baseline (its replies are the reference, it is not called again) and the replacement plus cheaper
+ *  models are the candidates. No labelling to start. With no replacement (a current id), the candidates are auto. */
+export const logsLine = (replacement) => `${NPX} run --logs export.jsonl --candidates ${replacement ? replacement + ",auto" : "auto"}`;
+/** A group's logs line: the logged model must still answer on OpenRouter, so an id past its date gets none. */
+export const groupLogsLine = (g) => g.live === false ? null : logsLine(g.why === "replacement" ? g.baseline : null);
 /** The same run, simulated on the bundled example rows: no key, no file of your own, no spend. */
 export const exampleLine = (baseline) => `${NPX} run --example --baseline ${baseline} --fake`;
 export const scanLine = () => `${NPX} scan`;
@@ -181,9 +187,10 @@ export function judge(guard, found, { today, task = "" }) {
   // The baseline to test against: the vendor's replacement for an expiring id; otherwise the id itself while it is listed.
   const groups = new Map();
   const add = (baseline, row, why) => {
-    if (!groups.has(baseline)) groups.set(baseline, { baseline, ids: [], why, exp: row.exp });
+    if (!groups.has(baseline)) groups.set(baseline, { baseline, ids: [], why, exp: row.exp, live: false });
     const g = groups.get(baseline);
     g.ids.push(row.id);
+    if (!(row.days < 0)) g.live = true;
     if (row.exp && (!g.exp || row.exp < g.exp)) g.exp = row.exp;
   };
   for (const r of rows) if (r.status === "expiring" && r.replacementId && models.has(r.replacementId)) add(r.replacementId, r, "replacement");
@@ -211,7 +218,7 @@ export function textReport(j, { guard, files, today }) {
   const listDate = guard.price_list.date;
   if (!j.rows.length) {
     L.push(`No pinned model ids found in ${files} scanned file${files === 1 ? "" : "s"}. Guard data of ${listDate}.`);
-    L.push("", `Is a cheaper model good enough for your task? Run it on your own rows:`, `  ${runLine("<the model you use>")}`);
+    L.push("", `Is a cheaper model good enough for your task? From your production logs (no labels needed):`, `  ${logsLine(null)}`, `or on rows you wrote (input,expected):`, `  ${runLine("<the model you use>")}`);
     L.push("", `Shutdown dates and how the scan works: https://clearbar.grain64.com/guard/?utm_source=scan`);
     return L.join("\n");
   }
@@ -245,10 +252,15 @@ export function textReport(j, { guard, files, today }) {
       ? `Before you move: is a cheaper model good enough for your task? Test the replacement against cheaper models on your own rows (key from OPENROUTER_API_KEY, a few cents to a dollar):`
       : `Is a cheaper model good enough for your task? Test against cheaper models on your own rows (key from OPENROUTER_API_KEY, a few cents to a dollar):`);
     const shownGroups = moving ? j.groups : j.groups.slice(0, 3);
-    for (const g of shownGroups) L.push("", moving ? `  ${g.ids.join(", ")} -> ${g.baseline}` : `  ${g.baseline}`, `  ${runLine(g.baseline)}`);
+    for (const g of shownGroups) {
+      L.push("", moving ? `  ${g.ids.join(", ")} -> ${g.baseline}` : `  ${g.baseline}`);
+      const ll = groupLogsLine(g);
+      if (ll) L.push(`  from your production logs (no labels needed; your logged model stays the baseline):`, `  ${ll}`, `  or from rows you wrote (input,expected):`);
+      L.push(`  ${runLine(g.baseline)}`);
+    }
     if (shownGroups.length < j.groups.length) L.push("", `  The same line for the other ${j.groups.length - shownGroups.length}: ${j.groups.slice(3).map((g) => g.baseline).join(", ")}`);
     if (j.orphans.length) L.push("", `  ${j.orphans.join(", ")}: no vendor replacement on the price list; put the model you will move to after --baseline.`);
-    L.push("", `pairs.csv: input,expected columns, 50 to 300 of your real rows. prompt.txt: your system prompt.`);
+    L.push("", `export.jsonl: your logged calls (OpenAI chat logs, a Langfuse or Helicone export). pairs.csv: input,expected columns, 50 to 300 of your real rows. prompt.txt: your system prompt.`);
     L.push(`No rows yet? Try it simulated on bundled example rows (no key, no spend):`, `  ${exampleLine(j.groups[0].baseline)}`);
   } else if (j.orphans.length || ret.length) {
     L.push("", `Pick the model you will move to and test cheaper ones on your own rows:`, `  ${runLine("<the model you will move to>")}`);
@@ -300,7 +312,12 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
   if (j.groups.length) {
     L.push("", j.groups[0].why === "replacement" ? "### Before you move: is a cheaper model good enough for your task?" : "### Is a cheaper model good enough for your task?", "");
     L.push(`Run it on your own rows with your own key (\`OPENROUTER_API_KEY\`), on your machine. [How](${REPO}?utm_source=action&utm_campaign=guard)`, "");
-    for (const g of j.groups) L.push(`${g.ids.map((i) => "`" + i + "`").join(", ")} → \`${g.baseline}\``, "", "```", runLine(g.baseline), "```", "");
+    for (const g of j.groups) {
+      L.push(`${g.ids.map((i) => "`" + i + "`").join(", ")} → \`${g.baseline}\``, "");
+      const ll = groupLogsLine(g);
+      if (ll) L.push("From your production logs (OpenAI chat logs, a Langfuse or Helicone export; no labels needed, your logged model stays the baseline):", "", "```", ll, "```", "", "Or from rows you wrote (input,expected):", "");
+      L.push("```", runLine(g.baseline), "```", "");
+    }
     L.push(`No rows yet? \`${exampleLine(j.groups[0].baseline)}\` runs it simulated on bundled example rows (no key, no spend).`);
   }
   L.push("", "### Cheapest model that passed, per public verdict", "", "| Task | Verdict | Cheapest passing | Cost per successful task | vs baseline |", "|---|---|---|---|---|");
@@ -321,7 +338,7 @@ export function jsonReport(j, { guard, files, today }) {
   return JSON.stringify({
     schema: "clearbar.scan.v1", today, guard_data: guard.price_list.date, files, counts: j.counts,
     ids: j.rows.map((r) => ({ id: r.id, status: r.status, shutdown: r.exp, days_left: r.days, replacement: r.replacement, replacement_id: r.replacementId, source_url: r.sourceUrl, where: r.where })),
-    commands: j.groups.map((g) => ({ ids: g.ids, baseline: g.baseline, run: runLine(g.baseline), try: exampleLine(g.baseline) })),
+    commands: j.groups.map((g) => ({ ids: g.ids, baseline: g.baseline, logs: groupLogsLine(g), run: runLine(g.baseline), try: exampleLine(g.baseline) })),
   }, null, 2);
 }
 

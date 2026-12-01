@@ -33,7 +33,7 @@ export function openRouterBase(override) {
 }
 
 // --example: the bundled rows (200 product reviews, sentiment) and their prompt, so a first run needs no file of your own.
-export const EXAMPLE = { data: new URL("../examples/pairs.csv", import.meta.url), prompt: new URL("../examples/prompt.txt", import.meta.url) };
+export const EXAMPLE = { data: new URL("../examples/pairs.csv", import.meta.url), prompt: new URL("../examples/prompt.txt", import.meta.url), logs: new URL("../examples/logs-200.jsonl", import.meta.url) };
 
 export const EXAMPLE_COMMAND = "npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline openai/gpt-6.1-sol --candidates auto --bill 500/mo";
 const WHAT = {
@@ -52,11 +52,18 @@ export function readPrompt(value, cwd, err = () => {}) {
   if (st) throw new UsageError(`--prompt ${value}: that is a folder; give a file such as prompt.txt, or the prompt text in quotes`);
   if (!/\s/.test(value.trim()) && (/[\\/]/.test(value) || /\.[A-Za-z0-9]{1,8}$/.test(value))) throw new UsageError(`--prompt ${value}: no such file in this folder. Give a file such as prompt.txt, or the prompt text itself in quotes: --prompt "Classify the ticket as billing, bug or other. Answer with the label only."`);
   if (!value.trim()) throw new UsageError(missingLine("prompt"));
+  if (value.trim().length < 20 && !/\s/.test(value.trim())) err(`--prompt ${value}: that is only ${value.trim().length} characters and not a file here, so it is probably a mistyped file name. If you meant a file, check the name (ls) and run again with --prompt prompt.txt; otherwise give the prompt text in quotes.`);
   err(`--prompt: no file named that here, so the text itself is the system prompt (${value.trim().length} characters).`);
   return value;
 }
 
 export async function run(args, { env, out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd(), now } = {}) {
+  // M10 part 7: `run --logs --example` is the bundled 200-call chat log, so the proof works from npx in an empty folder.
+  if (args.example && args.logs === true) {
+    if ((args.data && args.data !== true) || (args.prompt && args.prompt !== true)) throw new UsageError("--logs brings its own conversations and prompts: drop --data and --prompt");
+    args = { ...args, example: false, logs: fileURLToPath(EXAMPLE.logs), title: args.title || "Example log: 200 bank customer messages" };
+    err("--logs --example: 200 bundled chat-log calls (bank customer messages, the logged model's real replies). Your own: --logs export.jsonl");
+  }
   if (args.example) {
     if ((args.data && args.data !== true) || (args.prompt && args.prompt !== true)) throw new UsageError("--example brings its own rows and prompt: drop --data and --prompt, or drop --example");
     args = { ...args, data: fileURLToPath(EXAMPLE.data), prompt: fileURLToPath(EXAMPLE.prompt), title: args.title || "Example rows: product-review sentiment" };
@@ -65,7 +72,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   // R CHE-510 item 1: the first improvised command works or says the one line to type. `clearbar run t.csv` takes the
   // path as --data (a second bare word as --prompt); a missing flag names itself and prints the example command.
   // M10: --logs export.jsonl replaces --data, --prompt and (when the log names it) --baseline.
-  if (args.logs === true) throw new UsageError("--logs needs your export file: clearbar run --logs export.jsonl --candidates auto");
+  if (args.logs === true) throw new UsageError("--logs needs your export file: clearbar run --logs export.jsonl --candidates auto\n  No export yet? Try the bundled one: clearbar run --logs --example --fake");
   const logMode = !!args.logs;
   if (logMode && ((args.data && args.data !== true) || (args.prompt && args.prompt !== true) || args.example)) throw new UsageError("--logs brings its own conversations and prompts: drop --data, --prompt and --example");
   const bare = logMode ? [] : (args._ || []).slice(1);
@@ -123,17 +130,22 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   }
   let candidates;
   const cand = args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
-  if (cand === "auto") {
-    const picked = pickCandidates(models, baseline);
-    candidates = picked.map((c) => c.id);
-    if (!candidates.length) throw new UsageError(`no current text model on the list is cheaper than ${baseline}; name candidates with --candidates a,b,c`);
-    err(`auto candidates (published verdict picks, then the cheapest current text model per price tier below the baseline, up to 6):`);
-    for (const c of picked) err(`  ${c.id}  (${c.reason})`);
-  } else {
-    candidates = cand.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => c !== baseline);
-    for (const c of candidates) if (!ids.has(c)) throw notListed("--candidates:", c);
-    if (!candidates.length) throw new UsageError("--candidates: name at least one model other than the baseline");
+  // "auto" alone, a list of ids, or both: "openai/gpt-6.1-sol,auto" (scan's logs line: the replacement plus cheaper ones).
+  const named = cand.split(",").map((s) => s.trim()).filter(Boolean);
+  const withAuto = named.includes("auto");
+  candidates = named.filter((c) => c !== "auto" && c !== baseline);
+  for (const c of candidates) if (!ids.has(c)) throw notListed("--candidates:", c);
+  if (withAuto) {
+    const picked = pickCandidates(models, baseline).filter((c) => !candidates.includes(c.id));
+    if (!picked.length && !candidates.length) throw new UsageError(`no current text model on the list is cheaper than ${baseline}; name candidates with --candidates a,b,c`);
+    if (candidates.length) err(`candidates you named: ${candidates.join(", ")}`);
+    if (picked.length) {
+      err(`auto candidates (published verdict picks, then the cheapest current text model per price tier below the baseline, up to 6):`);
+      for (const c of picked) err(`  ${c.id}  (${c.reason})`);
+    }
+    candidates = [...candidates, ...picked.map((c) => c.id)];
   }
+  if (!candidates.length) throw new UsageError("--candidates: name at least one model other than the baseline");
   const prices = Object.fromEntries(models.filter((m) => m.pricing).map((m) => [m.id, { prompt: Number(m.pricing.prompt), completion: Number(m.pricing.completion) }]));
 
   const config = {

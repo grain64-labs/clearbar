@@ -35,6 +35,7 @@ function pick(r){var x=r.querySelector("input[type=radio]:checked");return x?x.v
 function count(){var done=0,flips=0;rows.forEach(function(r){var p=pick(r);if(p&&r.dataset.required==="1")done++;if(p==="flip")flips++;r.querySelector(".st").textContent=p?(p==="keep"?" · kept":" · flipped"):"";});
 document.getElementById("count").textContent=done+" of "+need+" needed decisions made"+(flips?", "+flips+" flipped":"")+(done<need?" (the rescore needs all of them)":"");}
 document.addEventListener("change",count);count();
+document.getElementById("openall").addEventListener("click",function(){rows.forEach(function(r){if(r.dataset.required==="1")r.open=true;});});
 document.getElementById("save").addEventListener("click",function(){var d={};rows.forEach(function(r){var p=pick(r);if(!p)return;
 d[r.dataset.row]={reference_right:p==="keep",right:[].slice.call(r.querySelectorAll("input[type=checkbox]:checked")).map(function(c){return c.dataset.model;})};});
 var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:"clearbar.labels.v1",decisions:d},null,1)],{type:"application/json"}));
@@ -87,7 +88,7 @@ ${skipped.length ? `<p class="meta">Skipped from the log, not replayed: ${skippe
 <h2>Rows where a candidate differs (${result.disagreements.length}: ${result.decisions_needed} need a decision)</h2>
 <p class="meta">One entry per row, all candidates side by side. For each, the question is whether your current model's logged answer is right.</p>
 ${rows || `<p>Every candidate gave the same answer as your current model on every row.</p>`}
-${rows ? `<div class="bar" id="bar" hidden><button type="button" id="save">Save decisions</button> <span id="count"></span><br><span class="meta">Saves clearbar-labels.json to your downloads; then run <code>clearbar rescore --labels clearbar-labels.json</code> in this folder. Nothing leaves your machine.</span></div>
+${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Open all needed rows</button> <button type="button" id="save">Save decisions</button> <span id="count"></span><br><span class="meta">Saves clearbar-labels.json to your downloads; then run <code>clearbar rescore --labels clearbar-labels.json</code> in this folder. Nothing leaves your machine.</span></div>
 <noscript><p class="meta">Scripts are off, so the choices do not show. Write clearbar-labels.json by hand: { "schema": "clearbar.labels.v1", "decisions": { "&lt;row id&gt;": { "reference_right": false, "right": ["&lt;model id&gt;"] } } }</p></noscript>
 <script>${SCRIPT}</script>` : ""}
 <h2>How this was measured</h2>

@@ -10,6 +10,7 @@ import { html } from "../src/html.mjs";
 import { FatalRunError } from "../lib/engine.mjs";
 import { scan, ScanError } from "../src/scan.mjs";
 import { rescore, RescoreError } from "../src/rescore.mjs";
+import { verdictCommand, PromptfooError } from "../src/promptfoo-results.mjs";
 
 import { VERSION } from "../src/version.mjs";
 
@@ -41,7 +42,7 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
                     {{any column}} that becomes the user message
       --baseline    the OpenRouter model id you use today, e.g. openai/gpt-6.1-sol
       --candidates  auto (default: up to 6 cheaper current text models from the live list,
-                    each printed with its reason) or id,id,...
+                    each printed with its reason), id,id,... or both (openai/gpt-6.1-sol,auto)
       --bar         pass rate a model must reach, 0-1 (default 0.9)
       --margin      how much worse than the baseline still counts as the same, 0-0.5 (default 0.05)
       --bill        what this task costs you a month today, e.g. 500/mo, for the saving on it
@@ -51,19 +52,30 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
                     --data and --prompt
 
   clearbar run --logs export.jsonl [--candidates auto] [options]
-      No labels needed: your production chat logs (OpenAI format, one call per line) are the
-      rows. Your logged model is the baseline and is not called again; its replies are the
-      reference. The result says how often each candidate gives the same answer, and lists the
-      rows where one differs for you to decide.
+      No labels needed: your production chat logs are the rows. Reads OpenAI chat logs (one
+      call per line), a Langfuse observations export (JSONL or JSON) and a Helicone export
+      (npx @helicone/export --format jsonl --include-body). Your logged model is the baseline
+      and is not called again; its replies are the reference. The result says how often each
+      candidate gives the same answer, and lists the rows where one differs for you to decide.
       --baseline    which logged model to replace, when the log has several
       --judge       the model that grades free-text replies ("same answer?"); default your
                     logged model. It must pass a check first, or those rows are not judged.
+      --example     instead of a file: 200 bundled chat-log calls (add --fake: no key)
+      Limit: a mistake every model makes, your current one included, never shows as a
+      difference, so agreement can read higher than accuracy.
 
   clearbar rescore --labels clearbar-labels.json [--result clearbar-result.json] [--bill 500/mo]
+  clearbar rescore --example    (the bundled decisions for run --logs --example)
       After a --logs run: your decisions (saved from the report) on the rows where answers
       differed turn agreement into a verdict. "Not worse" only once every row where a
       candidate in the running differs has a decision. No key, no model call. Writes
       clearbar-labelled-report.html and clearbar-labelled.json.
+
+  clearbar verdict --promptfoo results.json --baseline <provider id> [--candidates a,b]
+  clearbar verdict --promptfoo --example    (a bundled results file from a simulated run)
+      Already run an eval in promptfoo? Reads its "promptfoo eval -o results.json" file and
+      gives the same paired verdict: pass and fail are your own promptfoo asserts, cost is the
+      cost promptfoo wrote. No key, no model call.
 
   The key is read from OPENROUTER_API_KEY only, sent only to OpenRouter, and written nowhere.
   Finished calls are kept in ./.clearbar/ so a re-run never pays twice.
@@ -93,7 +105,8 @@ export const FLAGS = {
   scan: ["format", "guard", "today", "task", "fail-on-retired", "fail-on-unlisted", "fail-within"],
   demo: ["dataset", "bill", "volume", "report"],
   run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "json", "report"],
-  rescore: ["labels", "result", "bill", "volume", "json", "report"],
+  rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
+  verdict: ["promptfoo", "example", "baseline", "candidates", "bar", "margin", "bill", "volume", "title", "json", "report"],
 };
 const ALIASES = { scan: { json: "--format json", github: "--format github", text: "--format text", "fail-on": "--fail-within 30", dir: "a path after scan: clearbar scan ./src" }, run: { "dry-run": "--fake", key: "OPENROUTER_API_KEY in the environment", model: "--baseline", models: "--candidates" } };
 function distance(a, b) {
@@ -148,13 +161,14 @@ async function main() {
   if (cmd === "demo") return demo(args);
   if (cmd === "run") { await run(args, { env: process.env }); return; }
   if (cmd === "rescore") { rescore(args); return; }
+  if (cmd === "verdict") { verdictCommand(args); return; }
   if (cmd === "scan") { process.exitCode = await scan(args, { env: process.env }); return; }
   if (/\.(csv|jsonl|ya?ml|json)$/i.test(cmd)) throw new UsageError(`"${cmd}" looks like your rows: put "run" first.\n  Example: ${EXAMPLE_COMMAND.replace("pairs.csv", cmd)}`);
-  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, or clearbar --help`);
+  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, clearbar verdict, or clearbar --help`);
 }
 
 main().catch((e) => {
-  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError) {
+  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError || e instanceof PromptfooError) {
     console.error("clearbar: " + e.message);
     process.exit(2);
   }

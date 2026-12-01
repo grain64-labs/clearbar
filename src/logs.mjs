@@ -7,6 +7,19 @@
 //   B. request/response:   { request: { model, messages }, response: { model, choices: [{ message }], usage } }
 //                          (response.body is read too, for wrappers that nest the HTTP body)
 //   C. merged:             { model, messages: [...up to the last user turn], choices: [{ message }], usage }
+//   D. Langfuse observations (M10 part 5): the blob-storage export `observations_v2` (snake_case: type, trace_id,
+//      input, output, provided_model_name, usage_details{input,output}, level, tool_calls) or GET /api/public/v2/observations
+//      (camelCase: traceId, model, usageDetails, ...). Field names from langfuse.com/docs export-to-blob-storage and the
+//      public openapi.yml (2026-12-01). Only GENERATION observations are model calls; others are skipped and counted.
+//      TODO (not in the docs): the exact input/output of an OpenAI chat generation. Read only when it is unambiguous: input
+//      an array of {role, content} or { messages: [...] }; output a string, {role, content} or { choices: [...] }. A plain
+//      string input is refused (it may be a completion prompt, not a conversation), not guessed.
+//   E. Helicone requests (M10 part 5): `npx @helicone/export --format jsonl|json --include-body` (fields request_id, model,
+//      request_model, response_model, response_status, prompt_tokens, completion_tokens, delay_ms, request_body,
+//      response_body; from the export CLI's README and source, 2026-12-01). Without --include-body there is no reply
+//      to compare, so those rows are skipped with the line to re-export. Its CSV carries no reply and is refused.
+//      TODO (not in the docs): the bodies' inner shape; read only as the raw OpenAI request {messages} and response
+//      {choices}, else skipped as a line of no known shape.
 // Rows v1 cannot replay are skipped and counted, never dropped silently: a reply that is a tool call, a conversation
 // with tool turns in it, image or audio content, an error response, an empty reply, and lines of no known shape.
 import { readFileSync } from "node:fs";
@@ -22,7 +35,59 @@ export const SKIP_REASONS = {
   error: "an error response",
   shape: "a line of no known shape",
   other_model: "written by another model than the baseline",
+  not_generation: "Langfuse observations that are not model calls (spans, events, tools)",
+  string_input: "Langfuse generations whose input is a plain string, not a conversation",
+  no_body: "Helicone rows exported without bodies (re-export with npx @helicone/export --include-body)",
 };
+
+const parseMaybe = (v) => {
+  if (typeof v !== "string") return v;
+  const t = v.trim();
+  if (!/^[[{"]/.test(t)) return v;
+  try { return JSON.parse(t); } catch { return v; }
+};
+const isLangfuse = (o) => typeof o.type === "string" && /^[A-Z_]+$/.test(o.type) && (typeof o.trace_id === "string" || typeof o.traceId === "string");
+const isHelicone = (o) => o.request_id != null && ("request_body" in o || "response_status" in o || "signed_body_url" in o);
+
+/** A Langfuse observation as shape B, or { skip }. */
+export function fromLangfuse(o) {
+  if (o.type !== "GENERATION") return { skip: "not_generation" };
+  if (o.level === "ERROR") return { skip: "error" };
+  const calls = parseMaybe(o.tool_calls ?? o.toolCalls);
+  if (Array.isArray(calls) && calls.length) return { skip: "tool_call" };
+  const input = parseMaybe(o.input);
+  const output = parseMaybe(o.output);
+  const messages = Array.isArray(input) ? input : input && typeof input === "object" && Array.isArray(input.messages) ? input.messages : null;
+  if (!messages) return { skip: typeof input === "string" ? "string_input" : "shape" };
+  let message;
+  if (typeof output === "string") message = { role: "assistant", content: output };
+  else if (output && typeof output === "object" && Array.isArray(output.choices)) message = output.choices[0] && output.choices[0].message;
+  else if (output && typeof output === "object" && "content" in output) message = output;
+  else if (output == null || output === "") return { skip: "no_reply" };
+  else return { skip: "shape" };
+  const u = parseMaybe(o.usage_details ?? o.usageDetails);
+  const usage = u && typeof u === "object" && Number.isFinite(Number(u.input)) ? { prompt_tokens: Number(u.input), completion_tokens: Number(u.output) || 0 } : undefined;
+  const model = o.provided_model_name || o.providedModelName || o.model || undefined;
+  // latency is left out: the docs give it in seconds for newer projects and milliseconds for older ones.
+  return { rec: { id: o.id, request: { model, messages }, response: { model, choices: [{ message }], usage } } };
+}
+
+/** A Helicone exported request as shape B, or { skip }. */
+export function fromHelicone(o) {
+  const st = Number(o.response_status);
+  if (o.response_status != null && Number.isFinite(st) && st !== 200) return { skip: "error" };
+  const req = parseMaybe(o.request_body);
+  const res = parseMaybe(o.response_body);
+  const noBody = (v) => v == null || v === "" || (typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0);
+  if (noBody(req) || noBody(res)) return { skip: "no_body" };
+  if (!req || typeof req !== "object" || !Array.isArray(req.messages)) return { skip: "shape" };
+  if (!res || typeof res !== "object" || (!Array.isArray(res.choices) && !res.error)) return { skip: "shape" };
+  const usage = Number.isFinite(Number(o.prompt_tokens)) && o.prompt_tokens != null
+    ? { prompt_tokens: Number(o.prompt_tokens), completion_tokens: Number(o.completion_tokens) || 0 }
+    : res.usage;
+  const model = o.response_model || res.model || o.model || o.request_model || req.model || undefined;
+  return { rec: { id: o.request_id, request: { model, messages: req.messages }, response: { ...res, model, usage }, latency_ms: o.delay_ms } };
+}
 
 const TEXT_PART = new Set(["text", "input_text", "output_text"]);
 
@@ -47,6 +112,12 @@ const hasToolCalls = (m) => !!m && ((Array.isArray(m.tool_calls) && m.tool_calls
 /** One log record -> { reply, messages, model, usage, ms, id } or { skip: reason }. */
 export function readRecord(o) {
   if (!o || typeof o !== "object" || Array.isArray(o)) return { skip: "shape" };
+  if (isLangfuse(o) || isHelicone(o)) {
+    const source = isLangfuse(o) ? "langfuse" : "helicone";
+    const m = source === "langfuse" ? fromLangfuse(o) : fromHelicone(o);
+    if (m.skip) return { skip: m.skip, source };
+    return { ...readRecord(m.rec), source };
+  }
   let msgs, reply, model = o.model, usage = o.usage;
   const resp = o.response && typeof o.response === "object" ? (o.response.body && typeof o.response.body === "object" ? o.response.body : o.response) : null;
   if (o.response && typeof o.response.status_code === "number" && o.response.status_code !== 200) return { skip: "error" };
@@ -112,6 +183,8 @@ export function loadLogs(file) {
   try { text = readFileSync(file, "utf8"); } catch { throw new InputError(`--logs: cannot read ${file}`); }
   let recs;
   const ext = extname(file).toLowerCase();
+  if (ext === ".gz") throw new InputError(`--logs ${basename(file)}: unzip it first (gunzip ${basename(file)}), then pass the .jsonl or .json file`);
+  if (ext === ".csv" || ext === ".parquet") throw new InputError(`--logs ${basename(file)}: export as JSONL or JSON, not ${ext.slice(1).toUpperCase()}. A Helicone CSV has no reply column (use npx @helicone/export --format jsonl --include-body); a Langfuse blob export can be set to JSONL.`);
   if (ext === ".json") {
     let doc;
     try { doc = JSON.parse(text); } catch (e) { throw new InputError(`--logs ${basename(file)}: not valid JSON (${e.message})`); }
@@ -127,8 +200,11 @@ export function loadLogs(file) {
   const skipped = {};
   const rows = [];
   const ids = new Set();
+  const sources = {};
   recs.forEach((o, i) => {
     const r = readRecord(o);
+    const src = r.source || "openai";
+    sources[src] = (sources[src] || 0) + 1;
     if (r.skip) { skipped[r.skip] = (skipped[r.skip] || 0) + 1; return; }
     let id = String(r.id ?? "log" + (i + 1));
     if (ids.has(id)) id = id + "#" + (i + 1);
@@ -150,11 +226,13 @@ export function loadLogs(file) {
   });
   if (!rows.length) {
     const why = Object.entries(skipped).map(([k, n]) => `${n} ${SKIP_REASONS[k]}`).join(", ");
-    throw new InputError(`--logs ${basename(file)}: no conversation clearbar can replay${why ? " (" + why + ")" : ""}. It reads OpenAI chat logs: one JSON object per line with "messages" ending in the assistant reply, or { request: { messages }, response: { choices } }.`);
+    throw new InputError(`--logs ${basename(file)}: no conversation clearbar can replay${why ? " (" + why + ")" : ""}. It reads OpenAI chat logs (one JSON object per line with "messages" ending in the assistant reply, or { request: { messages }, response: { choices } }), a Langfuse observations export (JSONL or JSON) and a Helicone export made with npx @helicone/export --include-body.`);
   }
   const models = {};
   for (const r of rows) if (r.ref_model) models[r.ref_model] = (models[r.ref_model] || 0) + 1;
-  return { format: "openai-chat-log", rows, skipped, models };
+  const top = Object.entries(sources).sort((a, b) => b[1] - a[1])[0][0];
+  const format = { openai: "openai-chat-log", langfuse: "langfuse-observations", helicone: "helicone-requests" }[top];
+  return { format, rows, skipped, models };
 }
 
 /** The printed line for skipped rows; "" when none were skipped. */
