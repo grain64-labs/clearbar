@@ -9,8 +9,9 @@ import { summarize, terminal, parseVolume, parseBill } from "../src/verdict.mjs"
 import { html } from "../src/html.mjs";
 import { FatalRunError } from "../lib/engine.mjs";
 import { scan, ScanError } from "../src/scan.mjs";
+import { rescore, RescoreError } from "../src/rescore.mjs";
 
-const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+import { VERSION } from "../src/version.mjs";
 
 const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your own data?
 
@@ -21,6 +22,7 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --format    text (default), json, or github (the GitHub Action's job summary)
       --guard     a saved copy of the guard data (a file), instead of the public URL
       --today     count days left from this date (YYYY-MM-DD; default today, UTC)
+      --fail-within  exit 1 when any found id shuts down within this many days (e.g. 30), for CI
 
   clearbar demo [--dataset banking77|sentiment] [--bill 500/mo] [--report]
       Prints a stored real verdict. No key, no model call.
@@ -48,6 +50,21 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --example     use the bundled example rows and prompt (200 product reviews) instead of
                     --data and --prompt
 
+  clearbar run --logs export.jsonl [--candidates auto] [options]
+      No labels needed: your production chat logs (OpenAI format, one call per line) are the
+      rows. Your logged model is the baseline and is not called again; its replies are the
+      reference. The result says how often each candidate gives the same answer, and lists the
+      rows where one differs for you to decide.
+      --baseline    which logged model to replace, when the log has several
+      --judge       the model that grades free-text replies ("same answer?"); default your
+                    logged model. It must pass a check first, or those rows are not judged.
+
+  clearbar rescore --labels clearbar-labels.json [--result clearbar-result.json] [--bill 500/mo]
+      After a --logs run: your decisions (saved from the report) on the rows where answers
+      differed turn agreement into a verdict. "Not worse" only once every row where a
+      candidate in the running differs has a decision. No key, no model call. Writes
+      clearbar-labelled-report.html and clearbar-labelled.json.
+
   The key is read from OPENROUTER_API_KEY only, sent only to OpenRouter, and written nowhere.
   Finished calls are kept in ./.clearbar/ so a re-run never pays twice.
   Writes clearbar-report.html and clearbar-result.json in the current folder.
@@ -67,6 +84,37 @@ export function parseArgs(argv) {
     } else args._.push(a);
   }
   return args;
+}
+
+// R CHE-515 item 3: a flag a command does not know is an error (exit 2) with the nearest known flag, never ignored:
+// a CI script built on "scan --json" must not parse the text report quietly.
+const COMMON = ["help", "version"];
+export const FLAGS = {
+  scan: ["format", "guard", "today", "task", "fail-on-retired", "fail-on-unlisted", "fail-within"],
+  demo: ["dataset", "bill", "volume", "report"],
+  run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "json", "report"],
+  rescore: ["labels", "result", "bill", "volume", "json", "report"],
+};
+const ALIASES = { scan: { json: "--format json", github: "--format github", text: "--format text", "fail-on": "--fail-within 30", dir: "a path after scan: clearbar scan ./src" }, run: { "dry-run": "--fake", key: "OPENROUTER_API_KEY in the environment", model: "--baseline", models: "--candidates" } };
+function distance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+export function unknownFlag(cmd, args) {
+  const known = FLAGS[cmd];
+  if (!known) return null;
+  for (const k of Object.keys(args)) {
+    if (k === "_" || known.includes(k) || COMMON.includes(k)) continue;
+    let hint = (ALIASES[cmd] || {})[k];
+    if (!hint) {
+      const best = known.map((f) => [f, distance(k, f)]).sort((x, y) => x[1] - y[1])[0];
+      if (best && (best[1] <= 2 || best[0].startsWith(k) || k.startsWith(best[0]))) hint = "--" + best[0];
+    }
+    return `unknown flag --${k}${hint ? `; did you mean ${hint}?` : ""} (clearbar ${cmd} takes ${known.map((f) => "--" + f).join(", ")})`;
+  }
+  return null;
 }
 
 function demo(args) {
@@ -95,15 +143,18 @@ async function main() {
   const cmd = args._[0];
   if (args.version) { console.log(VERSION); return; }
   if (!cmd || cmd === "help" || args.help) { console.log(HELP); return; }
+  const bad = unknownFlag(cmd, args);
+  if (bad) throw new UsageError(bad);
   if (cmd === "demo") return demo(args);
   if (cmd === "run") { await run(args, { env: process.env }); return; }
+  if (cmd === "rescore") { rescore(args); return; }
   if (cmd === "scan") { process.exitCode = await scan(args, { env: process.env }); return; }
   if (/\.(csv|jsonl|ya?ml|json)$/i.test(cmd)) throw new UsageError(`"${cmd}" looks like your rows: put "run" first.\n  Example: ${EXAMPLE_COMMAND.replace("pairs.csv", cmd)}`);
-  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, or clearbar run --help`);
+  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, or clearbar --help`);
 }
 
 main().catch((e) => {
-  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError) {
+  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError) {
     console.error("clearbar: " + e.message);
     process.exit(2);
   }

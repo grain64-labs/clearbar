@@ -39,7 +39,7 @@ function run(inputs = {}) {
 
 test("action.yml: a composite action with model-price-guard's inputs and outputs, and no key", () => {
   assert.match(yml, /using: composite/);
-  for (const k of ["paths:", "task:", "fail-on-retired:", "fail-on-unlisted:", "data-url:", "pinned:", "retired:", "unlisted:", "beaten:"]) assert.ok(yml.includes("  " + k), k);
+  for (const k of ["paths:", "task:", "fail-on-retired:", "fail-on-unlisted:", "fail-within:", "data-url:", "pinned:", "retired:", "unlisted:", "beaten:"]) assert.ok(yml.includes("  " + k), k);
   assert.ok(!/OPENROUTER_API_KEY|api[_-]?key|secrets\.|Authorization/i.test(yml), "the action never takes a key");
   assert.match(yml, /bin\/clearbar\.mjs" scan/);
 });
@@ -62,6 +62,11 @@ test("the Action: paths narrow the scan and keep repo-relative locations; fail f
   assert.equal(r.outputs.pinned, "3");
   assert.equal(run({ SCAN_FAIL_RETIRED: "true" }).status, 1);
   assert.equal(run({ SCAN_FAIL_UNLISTED: "true" }).status, 1);
+  // CHE-532: fail-within (empty = off); the fixture's gpt-5 shuts down 2026-12-11, so a 9999-day window always holds it.
+  const fw = run({ SCAN_FAIL_WITHIN: "9999" });
+  assert.equal(fw.status, 1);
+  assert.match(fw.stdout, /::error::clearbar scan --fail-within 9999: /);
+  assert.equal(run({ SCAN_FAIL_WITHIN: "" }).status, 0);
   assert.equal(run({ SCAN_PATHS: "config", SCAN_FAIL_UNLISTED: "false", SCAN_FAIL_RETIRED: "false" }).status, 0);
 });
 

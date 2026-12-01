@@ -1,6 +1,6 @@
 {
   "name": "clearbar",
-  "version": "0.1.0",
+  "version": "13.0.0",
   "description": "Find the cheapest LLM that is safe to switch to, on your own data, with your own OpenRouter key: a paired test, cost per successful task with retries, and a self-contained report.",
   "type": "module",
   "bin": { "clearbar": "bin/clearbar.mjs" },

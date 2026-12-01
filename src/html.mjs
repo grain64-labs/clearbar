@@ -20,7 +20,7 @@ details{border:1px solid var(--line);border-radius:6px;margin:8px 0;padding:8px 
 footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}a{color:#1d4ed8}
 @media (max-width:640px){table{font-size:12px}th,td{padding:5px}}`;
 
-export function html(result, sum, { simulated = false } = {}) {
+export function html(result, sum, { simulated = false, modeNote = null } = {}) {
   const b = sum.base, p = sum.pick;
   const sorted = [...result.models].sort((a, c) => (c.is_baseline - a.is_baseline) || ((a.cost_per_success ?? 1e9) - (c.cost_per_success ?? 1e9)));
   const rows = sorted.map((m) => `<tr><td><code>${esc(m.model)}</code>${m.is_baseline ? " (baseline)" : ""}</td>
@@ -56,6 +56,7 @@ ${sum.monthly ? `<p>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a mon
 <h1>Clearbar verdict: ${esc(result.title)}</h1>
 <p class="meta">${result.dataset.rows} rows · bar ${pc(result.threshold)} · tolerance ${Math.round((result.margin ?? 0.05) * 1000) / 10} points · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · prices of ${esc(String(result.price_snapshot_at).slice(0, 10))} · run cost ${usd(result.run_cost_usd)}</p>
 ${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was called and nothing was spent. The numbers show the method, not a real model.</div>` : ""}
+${modeNote ? `<div class="sim"><b>Mode: labelled.</b> ${esc(modeNote)}</div>` : ""}
 ${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}
 ${verdict}
 <h2>Every model on the same rows</h2>

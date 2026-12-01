@@ -22,6 +22,10 @@ inputs:
     description: Set to "true" to fail the job when a pinned id is not on the price list (renamed, misspelt, or a private or brand-new model).
     required: false
     default: "false"
+  fail-within:
+    description: A number of days, e.g. "30". Fails the job while any pinned model shuts down within that many days (or already has). Empty is off.
+    required: false
+    default: ""
   data-url:
     description: The public JSON to read. Change it only to test against a saved copy (a file path works).
     required: false
@@ -51,9 +55,10 @@ runs:
         SCAN_TASK: ${{ inputs.task }}
         SCAN_FAIL_RETIRED: ${{ inputs.fail-on-retired }}
         SCAN_FAIL_UNLISTED: ${{ inputs.fail-on-unlisted }}
+        SCAN_FAIL_WITHIN: ${{ inputs.fail-within }}
         SCAN_DATA_URL: ${{ inputs.data-url }}
       run: |
         # The same scanner as `npx github:grain64-labs/clearbar scan`, run from this action's own checkout (Node 20+ is on GitHub's runners).
         cd "${GITHUB_WORKSPACE:-.}"
         read -r -a targets <<< "${SCAN_PATHS:-.}"
-        node "$GITHUB_ACTION_PATH/bin/clearbar.mjs" scan "${targets[@]}" --format github --guard "$SCAN_DATA_URL" --task "${SCAN_TASK:-}" --fail-on-retired "${SCAN_FAIL_RETIRED:-false}" --fail-on-unlisted "${SCAN_FAIL_UNLISTED:-false}"
+        node "$GITHUB_ACTION_PATH/bin/clearbar.mjs" scan "${targets[@]}" --format github --guard "$SCAN_DATA_URL" --task "${SCAN_TASK:-}" --fail-on-retired "${SCAN_FAIL_RETIRED:-false}" --fail-on-unlisted "${SCAN_FAIL_UNLISTED:-false}" --fail-within "${SCAN_FAIL_WITHIN:-}"

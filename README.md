@@ -69,21 +69,25 @@ Run it in your repository root. It lists every pinned model id with an announced
 npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline <replacement id> --candidates auto
 ```
 
-No key, no model call: it reads one public file, https://clearbar.grain64.com/guard/v1.json, and nothing from your repository leaves your machine. `--format json` for scripts. No rows yet? `npx github:grain64-labs/clearbar run --example --baseline <replacement id> --fake` shows the report on the bundled example rows, simulated, at no cost.
+No key, no model call: it reads one public file, https://clearbar.grain64.com/guard/v1.json, and nothing from your repository leaves your machine. `--format json` for scripts; `--fail-within 30` exits 1 while any pinned id shuts down within 30 days, so a weekly job warns you before the date. No rows yet? `npx github:grain64-labs/clearbar run --example --baseline <replacement id> --fake` shows the report on the bundled example rows, simulated, at no cost.
 
-The same scan runs in CI on every pull request, with the result in the job summary:
+The same scan runs in CI on every pull request and once a week, with the result in the job summary. `fail-within: 30` fails the job a month before a pinned model shuts down:
 
 ```yaml
 # .github/workflows/clearbar-scan.yml
-on: [pull_request, workflow_dispatch]
+on:
+  pull_request:
+  schedule:
+    - cron: "0 7 * * 1" # Mondays 07:00 UTC
+  workflow_dispatch:
 jobs:
   guard:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v11
+      - uses: grain64-labs/clearbar@v13
         with:
-          fail-on-retired: true # optional: fail the job while a pinned id is past its shutdown date
+          fail-within: 30 # fail the job while a pinned id shuts down within 30 days (or already has)
 ```
 
 ## Run it on your own rows

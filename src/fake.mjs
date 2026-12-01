@@ -90,11 +90,22 @@ export function fakeCall({ models, model, row, messages, attempt }) {
 }
 
 export function makeFakeTransport(rows, models = fakeModels()) {
+  // a logged conversation (--logs) is known by its whole message list; a row by its user message
+  const keyOf = (r) => (r.messages ? "m|" + JSON.stringify(r.messages) : "i|" + String(r.input));
   const byInput = new Map();
-  for (const r of rows) if (!byInput.has(String(r.input))) byInput.set(String(r.input), r);
+  for (const r of rows) if (!byInput.has(keyOf(r))) byInput.set(keyOf(r), r);
   const tries = new Map();
   return async ({ model, messages }) => {
-    const row = byInput.get(messages[messages.length - 1].content);
+    // M10: the same-answer judge, simulated as an exact comparison of the two replies
+    if (/^You compare two replies to the same request\./.test(messages[0].content)) {
+      const m = /\n\nReference reply:\n([\s\S]*)\n\nCandidate reply:\n([\s\S]*)$/.exec(messages[1].content);
+      const text = m && m[1].trim() === m[2].trim() ? "PASS" : "FAIL";
+      const jm = models.find((x) => x.id === model);
+      const pt = tokensOf(messages.map((x) => x.content).join("\n")) + 8;
+      const cost = jm ? pt * Number(jm.pricing.prompt) + 2 * Number(jm.pricing.completion) : 0;
+      return { ok: true, status: 200, ms: 120, text, usage: { prompt_tokens: pt, completion_tokens: 2, cost } };
+    }
+    const row = byInput.get("m|" + JSON.stringify(messages)) || byInput.get("i|" + messages[messages.length - 1].content);
     if (!row) return { ok: false, status: 400, ms: 1, error: "simulated: unknown row" };
     const k = model + "|" + row.id;
     const attempt = tries.get(k) || 0;

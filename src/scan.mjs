@@ -4,6 +4,7 @@
 // The GitHub Action (action.yml) runs this file with --format github; the deadline pages import runLine().
 import { readFileSync, readdirSync, statSync, appendFileSync } from "node:fs";
 import { join, relative, resolve, isAbsolute } from "node:path";
+import { VERSION } from "./version.mjs";
 
 export const GUARD_URL = "https://clearbar.grain64.com/guard/v1.json";
 export const NPX = "npx github:grain64-labs/clearbar";
@@ -325,15 +326,31 @@ export function jsonReport(j, { guard, files, today }) {
 }
 
 // ---- 5. The command ----
-export async function loadGuard(src, { fetchImpl = fetch } = {}) {
+// R CHE-515 item 2: the fetch says it is a scan (via=scan from a terminal, via=action from the GitHub Action) and which
+// release made it, so the site can count scan runs. Nothing else leaves the machine: no code, path, id or repo name.
+export function guardRequest(src, via = "scan") {
+  const u = new URL(src);
+  if (u.host === new URL(GUARD_URL).host && !u.searchParams.has("via")) u.searchParams.set("via", via);
+  return { url: u.toString(), headers: { "user-agent": `clearbar-scan/${VERSION}` } };
+}
+
+export async function loadGuard(src, { fetchImpl = fetch, via = "scan" } = {}) {
   let data;
   if (/^https?:\/\//.test(src)) {
-    const r = await fetchImpl(src, { headers: { "user-agent": "clearbar-scan/1" }, signal: AbortSignal.timeout(20000) });
+    const req = guardRequest(src, via);
+    const r = await fetchImpl(req.url, { headers: req.headers, signal: AbortSignal.timeout(20000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     data = await r.json();
   } else data = JSON.parse(readFileSync(src.replace(/^file:\/\//, ""), "utf8"));
   if (!data || data.schema !== "clearbar.guard.v1") throw new Error("not a clearbar.guard.v1 file");
   return data;
+}
+
+/** --fail-within: a whole number of days, 0 or more; empty (the Action's default) means off. */
+export function failWithin(v) {
+  if (v == null || v === "" || v === false) return null;
+  if (v === true || !/^\d{1,4}$/.test(String(v).trim())) throw new ScanError(`--fail-within ${v === true ? "" : v}: give a number of days, e.g. --fail-within 30`.replace("within :", "within:"));
+  return Number(String(v).trim());
 }
 
 const todayUtc = () => new Date().toISOString().slice(0, 10);
@@ -359,7 +376,8 @@ export async function scan(args, { out = (s) => process.stdout.write(s + "\n"), 
   }
   const files = listFiles(root, targets);
   let guard;
-  try { guard = await loadGuard(/^https?:\/\/|^file:/.test(src) ? src : resolve(cwd, src), { fetchImpl }); }
+  const within = failWithin(args["fail-within"]);
+  try { guard = await loadGuard(/^https?:\/\/|^file:/.test(src) ? src : resolve(cwd, src), { fetchImpl, via: format === "github" ? "action" : "scan" }); }
   catch (e) {
     const msg = `could not read the guard data at ${src}: ${e.message}. Nothing was checked.`;
     if (format === "github") { out(`::warning::clearbar scan ${msg}`); writeOutputs(env, { pinned: 0, retired: 0, unlisted: 0, beaten: 0 }); return 0; }
@@ -383,6 +401,15 @@ export async function scan(args, { out = (s) => process.stdout.write(s + "\n"), 
     }
   }
   const flag = (k) => args[k] === true || String(args[k] || "").toLowerCase() === "true";
+  // R CHE-515 item 4: --fail-within <days> fails the build while any found id shuts down within that many days (or already has).
+  if (within != null) {
+    const soon = j.rows.filter((r) => r.status === "expiring" && r.days <= within).sort((a, b) => a.days - b.days || a.id.localeCompare(b.id));
+    if (soon.length) {
+      const line = `--fail-within ${within}: ${soon.map((r) => `${r.id} ${r.days < 0 ? `retired on ${r.exp}` : `shuts down ${r.exp} (${r.days} day${r.days === 1 ? "" : "s"})`}`).join(", ")}. Exit 1.`;
+      if (format === "github") out(`::error::clearbar scan ${line}`); else err(line);
+      return 1;
+    }
+  }
   return (flag("fail-on-retired") && j.counts.retired) || (flag("fail-on-unlisted") && j.counts.unlisted) ? 1 : 0;
 }
 

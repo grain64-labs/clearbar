@@ -1,15 +1,21 @@
 // `clearbar run`: rows + prompt + baseline -> a paired switch verdict, on the buyer's machine with their key.
-import { writeFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync, statSync, appendFileSync } from "node:fs";
 import { resolve, basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runResumable } from "../lib/resume.mjs";
+import { runResumable, loadCheckpoint } from "../lib/resume.mjs";
+import { cellKey } from "../lib/engine.mjs";
 import { minRowsToMatch, tooFewRowsLine } from "../lib/stats.mjs";
 import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/openrouter.mjs";
 import { loadData, InputError } from "./importers.mjs";
+import { loadLogs, pickBaseline, skippedLine } from "./logs.mjs";
 import { pickCandidates, suggest } from "./candidates.mjs";
 import { makeFakeTransport, fakeModels, fakePriceDate, withDemoRates, FAKE_OFFLINE_ERROR } from "./fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
 import { html } from "./html.mjs";
+import { agreementResult, agreementTerminal } from "./agreement.mjs";
+import { agreementHtml } from "./agreement-html.mjs";
+import { prepareTextRows } from "./logs-judge.mjs";
+import { rescoreBlock } from "./rescore.mjs";
 
 export class UsageError extends Error {}
 
@@ -58,10 +64,15 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   }
   // R CHE-510 item 1: the first improvised command works or says the one line to type. `clearbar run t.csv` takes the
   // path as --data (a second bare word as --prompt); a missing flag names itself and prints the example command.
-  const bare = (args._ || []).slice(1);
+  // M10: --logs export.jsonl replaces --data, --prompt and (when the log names it) --baseline.
+  if (args.logs === true) throw new UsageError("--logs needs your export file: clearbar run --logs export.jsonl --candidates auto");
+  const logMode = !!args.logs;
+  if (logMode && ((args.data && args.data !== true) || (args.prompt && args.prompt !== true) || args.example)) throw new UsageError("--logs brings its own conversations and prompts: drop --data, --prompt and --example");
+  const bare = logMode ? [] : (args._ || []).slice(1);
   if ((!args.data || args.data === true) && bare.length) args = { ...args, data: bare.shift() };
   if ((!args.prompt || args.prompt === true) && bare.length) args = { ...args, prompt: bare.shift() };
-  for (const k of ["data", "prompt", "baseline"]) if (!args[k] || args[k] === true) throw new UsageError(missingLine(k));
+  if (!logMode) for (const k of ["data", "prompt", "baseline"]) if (!args[k] || args[k] === true) throw new UsageError(missingLine(k));
+  if (args.baseline === true) throw new UsageError(missingLine("baseline"));
   const simulated = !!args.fake;
   const bar = num(args.bar ?? 0.9, "bar", 0, 1);
   const margin = num(args.margin ?? 0.05, "margin", 0.001, 0.5);
@@ -72,9 +83,8 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   try { volume = parseVolume(args.volume); } catch (e) { throw new UsageError(e.message); }
   let bill;
   try { bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new UsageError(e.message); }
-  const promptText = readPrompt(String(args.prompt), cwd, err);
-  const data = loadData(resolve(cwd, String(args.data)), promptText);
-  if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Add rows (${minRowsToMatch(margin)} or more; 100 is a good start) to get a switch verdict.`);
+  let data = logMode ? loadLogs(resolve(cwd, String(args.logs))) : loadData(resolve(cwd, String(args.data)), readPrompt(String(args.prompt), cwd, err));
+  if (!logMode && data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Add rows (${minRowsToMatch(margin)} or more; 100 is a good start) to get a switch verdict.`);
 
   // The key: the environment only. It goes into the Authorization header and nowhere else.
   const key = simulated ? null : env.OPENROUTER_API_KEY;
@@ -97,8 +107,20 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   const notListed = (flag, id) => offline
     ? new UsageError(`${flag} ${id}: ${FAKE_OFFLINE_ERROR(models.length)}`)
     : new UsageError(`${flag} ${id} is not on the OpenRouter list.${suggest(models, id).length ? " Did you mean: " + suggest(models, id).join(", ") + "?" : ""}`);
-  const baseline = String(args.baseline);
-  if (!ids.has(baseline)) throw notListed("--baseline", baseline);
+  let baseline;
+  if (logMode) {
+    const picked = pickBaseline(data, ids, args.baseline);
+    if (picked.error) throw notListed("--baseline", picked.baseline);
+    baseline = picked.baseline;
+    data = { ...data, rows: picked.rows, skipped: picked.skipped };
+    const sk = skippedLine(picked.skipped);
+    if (sk) err(sk);
+    err(`${data.rows.length} logged conversations; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage at today's price${data.rows.some((r) => !r.ref_usage) ? ", estimated from text length where the log has no usage" : ""}).`);
+    if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Export more logged calls (${minRowsToMatch(margin)} or more; 100 is a good start).`);
+  } else {
+    baseline = String(args.baseline);
+    if (!ids.has(baseline)) throw notListed("--baseline", baseline);
+  }
   let candidates;
   const cand = args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
   if (cand === "auto") {
@@ -116,10 +138,10 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
 
   const config = {
     slug: "your-data",
-    title: String(args.title || basename(String(args.data))),
-    task: "match",
-    dataset: { file: basename(String(args.data)), name: basename(String(args.data)), format: data.format },
-    system_prompt: data.system_prompt,
+    title: String(args.title || basename(String(logMode ? args.logs : args.data))),
+    task: logMode ? "logs" : "match",
+    dataset: { file: basename(String(logMode ? args.logs : args.data)), name: basename(String(logMode ? args.logs : args.data)), format: data.format },
+    system_prompt: logMode ? "" : data.system_prompt,
     baseline,
     candidates,
     threshold: bar,
@@ -133,8 +155,27 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   mkdirSync(dir, { recursive: true });
   const checkpoint = join(dir, simulated ? "cells-simulated.jsonl" : "cells.jsonl");
   const transport = simulated ? makeFakeTransport(data.rows, models) : makeOpenRouterTransport(key, { base, title: "Clearbar CLI" });
-  const calls = data.rows.length * (1 + candidates.length);
-  err(`${data.rows.length} rows x ${1 + candidates.length} models = ${calls} calls${simulated ? " (simulated)" : ""}, spend cap $${cap}`);
+  // M10 part 3: free-text logged replies need the same-answer judge, checked first without labels; else not judged.
+  let calibration;
+  if (logMode) {
+    const judgeModel = args.judge && args.judge !== true ? String(args.judge) : baseline;
+    if (!ids.has(judgeModel)) throw notListed("--judge", judgeModel);
+    if (data.rows.some((r) => r.ref_kind === "text")) {
+      const cache = loadCheckpoint(checkpoint);
+      const t = await prepareTextRows({ rows: data.rows, judgeModel, transport, cache, concurrency });
+      for (const c of (t.calibration && t.calibration.fresh) || []) appendFileSync(checkpoint, JSON.stringify({ key: c.key, cell: c }) + "\n");
+      err(t.line);
+      if (t.calibration && !simulated) err(`  the judge check cost ${t.calibration.cost_usd.toFixed(4)} (${t.calibration.calls} calls; kept in .clearbar/, not paid again)`);
+      if (t.not_judged) data = { ...data, skipped: { ...data.skipped, not_judged: t.not_judged } };
+      if (!t.rows.length) throw new UsageError("--logs: every row is free text and none can be judged, so there is nothing to compare. Try --judge <a stronger OpenRouter model id>.");
+      data = { ...data, rows: t.rows };
+      if (t.judge) { config.judge = t.judge; calibration = { result: { ...t.calibration, fresh: undefined } }; }
+    }
+  }
+  const called = logMode ? candidates.length : 1 + candidates.length;
+  const calls = data.rows.length * called;
+  const cachedCells = data.rows.length * (1 + candidates.length);
+  err(`${data.rows.length} rows x ${called} ${logMode ? "candidate " : ""}models = ${calls} calls${simulated ? " (simulated)" : ""}, spend cap ${cap}`);
 
   // progress: one line per tenth of the run, not one per 25 calls
   let shown = -1;
@@ -142,20 +183,34 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     const m = /^progress (\d+)\/(\d+) spent \$([\d.]+)/.exec(s);
     if (!m) return err(s);
     const tenth = Math.floor((10 * Number(m[1])) / Number(m[2]));
-    if (tenth > shown) { shown = tenth; err(`  ${m[1]}/${m[2]} calls done${simulated ? "" : ", $" + m[3] + " spent this run"}`); }
+    if (tenth > shown) { shown = tenth; err(`  ${m[1]}/${m[2]} ${logMode ? "answers" : "calls"} done${simulated ? "" : ", $" + m[3] + " spent this run"}`); }
   };
-  const r = await runResumable({ config, rows: data.rows, apiKey: key, transport, prices, checkpoint, cap, concurrency, log, now });
+  const r = await runResumable({ config, rows: data.rows, apiKey: key, transport, prices, checkpoint, cap, concurrency, log, now, calibration });
   // M9 pass 3 item 4: a simulated run paid for nothing, so its cache line says only where the calls came from.
-  if (r.resumedCells) err(`${r.resumedCells} of ${calls} calls reused from .clearbar/${simulated ? "" : " (paid for earlier, not paid again)"}`);
+  if (r.resumedCells) err(`${r.resumedCells} of ${cachedCells} ${logMode ? "answers" : "calls"} reused from .clearbar/${simulated ? "" : " (paid for earlier, not paid again)"}`);
   if (r.status === "estimate_exceeds_cap") {
     throw new UsageError(`a probe of the first rows puts the whole run at about $${r.estimate_usd ?? "?"}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
   }
   const result = r.result;
   // Prices carry the date they were read: today's for the public list, the demo's stored date offline.
   if (simulated) result.price_snapshot_at = offline ? fakePriceDate() : listedAt;
+  const files = { html: String(args.report || "clearbar-report.html"), json: String(args.json || "clearbar-result.json") };
+  if (logMode) {
+    // M10 part 2: with no decisions yet, a log run reports agreement only (no switch, no "as good", no bill saving).
+    const cache = loadCheckpoint(checkpoint);
+    const cell = (m, row) => cache.get(cellKey(config, m, row));
+    const agreed = agreementResult(result, { rows: data.rows, cell });
+    // M10 part 4: what `clearbar rescore --labels` needs, so it runs with no cache, no key and no call.
+    agreed.rescore = rescoreBlock({ config, rows: data.rows, models: [baseline, ...candidates], prices, cell });
+    const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, logs: { rows: data.rows.length, skipped: data.skipped } } };
+    writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
+    writeFileSync(resolve(cwd, files.html), agreementHtml(agreed, { simulated, skipped: data.skipped }));
+    out(agreementTerminal(agreed, { simulated, files }));
+    if (r.status === "capped") err(`stopped at --max-spend ${cap}: run the same command with a higher --max-spend to finish; finished calls are reused.`);
+    return { result: json, status: r.status };
+  }
   const sum = summarize(result, { volume, bill });
   const json = { ...result, clearbar: { cli: "clearbar", simulated, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, data_format: data.format } };
-  const files = { html: String(args.report || "clearbar-report.html"), json: String(args.json || "clearbar-result.json") };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
   writeFileSync(resolve(cwd, files.html), html(result, sum, { simulated }));
   out(terminal(result, sum, { simulated, files }));

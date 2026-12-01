@@ -1,0 +1,137 @@
+// M10 part 4: `clearbar rescore --labels clearbar-labels.json`. Turns an agreement run (mode "agreement") into a
+// labelled verdict (mode "labelled") from the buyer's decisions on the rows where answers differed. No key, no model
+// call: everything it needs is in the run's clearbar-result.json (its "rescore" block).
+//
+// How a decision becomes a score, per row:
+//   decided row:   your current model is right iff reference_right; a candidate that gave the same answer shares that;
+//                  a candidate that differs is right only if the decision lists it in right[].
+//   undecided row: your current model's answer is taken as right (so a candidate that differs is wrong). Allowed only
+//                  on rows no candidate in the running differs on; a required row left undecided stops the rescore.
+// On rows where every model agreed, all are right or all wrong together, so they never enter the paired test's
+// discordant counts: the "taken as right" assumption there does not move the non-inferiority result.
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { buildResult } from "../lib/report.mjs";
+import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
+import { html } from "./html.mjs";
+
+export class RescoreError extends Error {}
+
+const clip = (s, n) => { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) + " …" : s; };
+const r6 = (x) => Math.round(x * 1e6) / 1e6;
+
+/** What the run keeps so a rescore needs no cache and no call: the config, prices, rows (clipped) and every cell's score. */
+export function rescoreBlock({ config, rows, models, prices, cell }) {
+  const cells = [];
+  for (const m of models) for (const row of rows) {
+    const c = cell(m, row);
+    if (!c) continue;
+    cells.push({
+      model: m, rowId: row.id, success: !!c.success, outcome: c.outcome, output: clip(c.output, 300), reason: clip(c.reason, 200),
+      cost: r6(c.cost || 0), ms: c.ms || 0, logged: !!c.logged,
+      attempts: (c.attempts || []).map((a) => ({ cost: r6(a.cost || 0), ...(a.cost_estimated ? { cost_estimated: true } : {}) })),
+    });
+  }
+  const { judge, ...cfg } = config;
+  return {
+    config: { ...cfg, ...(judge ? { judge: { model: judge.model } } : {}) },
+    prices: Object.fromEntries(models.filter((m) => prices[m]).map((m) => [m, prices[m]])),
+    rows: rows.map((r) => ({ id: r.id, input: clip(r.input, 400), expected: clip(r.reference, 300) })),
+    cells,
+  };
+}
+
+export const LABELS_SCHEMA = "clearbar.labels.v1";
+
+/** Checks a labels file against the run; returns { decisions: Map, unknown: [] }. */
+export function readLabels(labels, result) {
+  if (!labels || typeof labels !== "object" || !labels.decisions || typeof labels.decisions !== "object") {
+    throw new RescoreError(`the labels file has no "decisions": save it from the report's "Save decisions" button, or write { "schema": "${LABELS_SCHEMA}", "decisions": { "<row id>": { "reference_right": false, "right": ["<model id>"] } } }`);
+  }
+  const rowIds = new Set(result.rescore.rows.map((r) => r.id));
+  const modelIds = new Set(result.models.map((m) => m.model));
+  const decisions = new Map();
+  const unknown = [];
+  for (const [id, d] of Object.entries(labels.decisions)) {
+    if (!rowIds.has(id)) { unknown.push(id); continue; }
+    if (!d || typeof d.reference_right !== "boolean") throw new RescoreError(`row ${id}: "reference_right" must be true or false`);
+    const right = d.right == null ? [] : d.right;
+    if (!Array.isArray(right)) throw new RescoreError(`row ${id}: "right" must be a list of model ids`);
+    for (const m of right) if (!modelIds.has(m)) throw new RescoreError(`row ${id}: "${m}" is not a model of this run`);
+    decisions.set(id, { reference_right: d.reference_right, right: right.filter((m) => m !== result.baseline) });
+  }
+  return { decisions, unknown };
+}
+
+/** The cells with success re-read from the decisions (see the header). Pure. */
+export function relabel(cells, decisions, baseline) {
+  return cells.map((c) => {
+    const d = decisions.get(c.rowId);
+    let success;
+    if (c.model === baseline) success = d ? d.reference_right : true;
+    else if (c.outcome === "invalid" || c.outcome === "error" || c.outcome === "unjudged") success = false;
+    else if (d && d.right.includes(c.model)) success = true;
+    else if (c.success) success = d ? d.reference_right : true; // same answer as your current model
+    else success = false; // differs, and not marked right
+    return { ...c, success, outcome: success ? "pass" : c.outcome === "pass" ? "wrong" : c.outcome };
+  });
+}
+
+/** agreement result + labels -> the labelled result (mode "labelled"), or { missing } when a required row is undecided. */
+export function labelledResult(result, labels) {
+  if (!result || result.mode !== "agreement" || !result.rescore) {
+    throw new RescoreError("that result file is not from a log run (clearbar run --logs ...): rescore needs the clearbar-result.json such a run writes");
+  }
+  const { decisions, unknown } = readLabels(labels, result);
+  const missing = result.disagreements.filter((d) => d.required && !decisions.has(d.row)).map((d) => d.row);
+  if (missing.length) return { missing, unknown };
+  const { config, prices, rows, cells } = result.rescore;
+  const models = [config.baseline, ...config.candidates];
+  const relabelled = relabel(cells, decisions, config.baseline);
+  const built = buildResult({
+    config, rows, cells: relabelled, prices, snapshotAt: result.price_snapshot_at, spent: 0, capped: result.capped, ranAt: result.ran_at, models,
+  });
+  const flips = [...decisions.values()].filter((d) => !d.reference_right).length;
+  const optionalUndecided = result.disagreements.filter((d) => !d.required && !decisions.has(d.row)).length;
+  const labelled = {
+    ...built,
+    run_cost_usd: result.run_cost_usd,
+    ...(result.judge ? { judge: result.judge } : {}),
+    mode: "labelled",
+    mode_note: `Scored from your decisions on ${decisions.size} row${decisions.size === 1 ? "" : "s"} where answers differed (your current model was wrong on ${flips}).`
+      + `${optionalUndecided ? ` ${optionalUndecided} row${optionalUndecided === 1 ? "" : "s"} where only a weaker candidate differed ${optionalUndecided === 1 ? "was" : "were"} left undecided: your current model's answer is taken as right there.` : ""}`
+      + ` On rows where every model gave your current model's answer, all are taken as right; the paired test counts only rows where one is right and the other wrong, so that does not move it.`,
+    labels: { decided: decisions.size, flipped: flips, optional_undecided: optionalUndecided, unknown_rows: unknown.length },
+  };
+  return { result: labelled, unknown, flips };
+}
+
+export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd() } = {}) {
+  if (!args.labels || args.labels === true) throw new RescoreError("--labels is missing: the decisions file the report's \"Save decisions\" button downloads.\n  Example: clearbar rescore --labels clearbar-labels.json");
+  const read = (flag, file) => {
+    let text;
+    try { text = readFileSync(resolve(cwd, file), "utf8"); } catch { throw new RescoreError(`${flag} ${file}: no such file here`); }
+    try { return JSON.parse(text); } catch { throw new RescoreError(`${flag} ${file}: not valid JSON`); }
+  };
+  const resultFile = args.result && args.result !== true ? String(args.result) : "clearbar-result.json";
+  const result = read("--result", resultFile);
+  const labels = read("--labels", String(args.labels));
+  let volume, bill;
+  try { volume = parseVolume(args.volume); bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new RescoreError(e.message); }
+  const r = labelledResult(result, labels);
+  if (r.unknown.length) err(`note: ${r.unknown.length} decision${r.unknown.length === 1 ? " is" : "s are"} for rows not in this run, ignored (${r.unknown.slice(0, 5).join(", ")}${r.unknown.length > 5 ? ", …" : ""})`);
+  if (r.missing) {
+    throw new RescoreError(`${r.missing.length} row${r.missing.length === 1 ? "" : "s"} where a candidate in the running differs ${r.missing.length === 1 ? "has" : "have"} no decision yet (${r.missing.slice(0, 8).join(", ")}${r.missing.length > 8 ? ", …" : ""}). No verdict until every one is decided: open the report, decide them, save, and run this again.`);
+  }
+  const labelled = r.result;
+  const sum = summarize(labelled, { volume, bill });
+  const simulated = !!(result.clearbar && result.clearbar.simulated);
+  const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-labelled-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-labelled.json") };
+  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: String(args.labels), volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled } };
+  writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
+  writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, modeNote: labelled.mode_note }));
+  out(`MODE: labelled. ${labelled.mode_note}\n`);
+  out(terminal(labelled, sum, { simulated, files }));
+  return { result: json };
+}
+

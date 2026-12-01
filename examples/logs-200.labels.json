@@ -1,0 +1,1010 @@
+{
+ "schema": "clearbar.labels.v1",
+ "source": "BANKING77 test labels (PolyAI/banking77, CC BY 4.0), applied by tools/logs-fixture/labels.mjs",
+ "decisions": {
+  "run29-0": {
+   "reference_right": true,
+   "right": [
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick",
+    "mistralai/mistral-large-4-0"
+   ]
+  },
+  "run29-1": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-2": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-3": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-6": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-12": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-13": {
+   "reference_right": false,
+   "right": []
+  },
+  "run29-16": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-18": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-19": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-20": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-22": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-27": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-31": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-32": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-33": {
+   "reference_right": false,
+   "right": []
+  },
+  "run29-34": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-35": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-36": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-37": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-38": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-41": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-44": {
+   "reference_right": true,
+   "right": [
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-45": {
+   "reference_right": true,
+   "right": [
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-46": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-47": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-51": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-52": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-53": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-55": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-57": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-58": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-60": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603"
+   ]
+  },
+  "run29-62": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick",
+    "mistralai/mistral-large-4-0"
+   ]
+  },
+  "run29-64": {
+   "reference_right": false,
+   "right": []
+  },
+  "run29-66": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-70": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-74": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick",
+    "mistralai/mistral-large-4-0"
+   ]
+  },
+  "run29-75": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-76": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-78": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-79": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-80": {
+   "reference_right": false,
+   "right": []
+  },
+  "run29-81": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-83": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-86": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603"
+   ]
+  },
+  "run29-87": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "mistralai/mistral-large-4-0"
+   ]
+  },
+  "run29-89": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-91": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-93": {
+   "reference_right": false,
+   "right": []
+  },
+  "run29-94": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-96": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-97": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run29-99": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-0": {
+   "reference_right": true,
+   "right": [
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick",
+    "mistralai/mistral-large-4-0"
+   ]
+  },
+  "run30-1": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-2": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-3": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-6": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-11": {
+   "reference_right": true,
+   "right": []
+  },
+  "run30-12": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-13": {
+   "reference_right": false,
+   "right": []
+  },
+  "run30-16": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-18": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-19": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-20": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-22": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-27": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-31": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-32": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-33": {
+   "reference_right": false,
+   "right": []
+  },
+  "run30-34": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-35": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-36": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-37": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-38": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-41": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-44": {
+   "reference_right": false,
+   "right": [
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-45": {
+   "reference_right": true,
+   "right": [
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-46": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-47": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-51": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-52": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-53": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-55": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-57": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-58": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-60": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603"
+   ]
+  },
+  "run30-62": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick",
+    "mistralai/mistral-large-4-0"
+   ]
+  },
+  "run30-64": {
+   "reference_right": false,
+   "right": []
+  },
+  "run30-66": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-70": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-74": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick",
+    "mistralai/mistral-large-4-0"
+   ]
+  },
+  "run30-75": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-76": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-78": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-79": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-80": {
+   "reference_right": true,
+   "right": []
+  },
+  "run30-81": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-83": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-86": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603"
+   ]
+  },
+  "run30-87": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "mistralai/mistral-large-4-0"
+   ]
+  },
+  "run30-89": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-91": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-93": {
+   "reference_right": true,
+   "right": []
+  },
+  "run30-94": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-96": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-97": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  },
+  "run30-99": {
+   "reference_right": true,
+   "right": [
+    "deepseek/deepseek-v4.1-flash",
+    "anthropic/claude-haiku-5.5",
+    "openai/gpt-6-luna",
+    "mistralai/mistral-small-2603",
+    "meta-llama/llama-4-maverick"
+   ]
+  }
+ }
+}
