@@ -57,9 +57,11 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       (npx @helicone/export --format jsonl --include-body). Your logged model is the baseline
       and is not called again; its replies are the reference. The result says how often each
       candidate gives the same answer, and lists the rows where one differs for you to decide.
-      --baseline    which logged model to replace, when the log has several
+      --baseline    which logged model to replace; default the model behind most calls
       --judge       the model that grades free-text replies ("same answer?"); default your
-                    logged model. It must pass a check first, or those rows are not judged.
+                    logged model, or its vendor replacement when it has a shutdown date.
+                    It must pass a check first, or those rows are not judged.
+      --guard       a saved copy of clearbar.grain64.com/guard/v1.json (shutdown dates)
       --example     instead of a file: 200 bundled chat-log calls (add --fake: no key)
       Limit: a mistake every model makes, your current one included, never shows as a
       difference, so agreement can read higher than accuracy.
@@ -67,8 +69,9 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
   clearbar rescore --labels clearbar-labels.json [--result clearbar-result.json] [--bill 500/mo]
   clearbar rescore --example    (the bundled decisions for run --logs --example)
       After a --logs run: your decisions (saved from the report) on the rows where answers
-      differed turn agreement into a verdict. "Not worse" only once every row where a
-      candidate in the running differs has a decision. No key, no model call. Writes
+      differed turn agreement into a verdict. The rows where the leading candidate differs
+      must be decided; every other candidate is scored once its rows are decided, and is
+      otherwise listed as agreement only. No key, no model call. Writes
       clearbar-labelled-report.html and clearbar-labelled.json.
 
   clearbar verdict --promptfoo results.json --baseline <provider id> [--candidates a,b]
@@ -104,7 +107,7 @@ const COMMON = ["help", "version"];
 export const FLAGS = {
   scan: ["format", "guard", "today", "task", "fail-on-retired", "fail-on-unlisted", "fail-within"],
   demo: ["dataset", "bill", "volume", "report"],
-  run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "json", "report"],
+  run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report"],
   rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
   verdict: ["promptfoo", "example", "baseline", "candidates", "bar", "margin", "bill", "volume", "title", "json", "report"],
 };

@@ -7,14 +7,15 @@ import { cellKey } from "../lib/engine.mjs";
 import { minRowsToMatch, tooFewRowsLine } from "../lib/stats.mjs";
 import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/openrouter.mjs";
 import { loadData, InputError } from "./importers.mjs";
-import { loadLogs, pickBaseline, skippedLine } from "./logs.mjs";
+import { loadLogs, pickBaseline, skippedLine, resolveModel } from "./logs.mjs";
 import { pickCandidates, suggest } from "./candidates.mjs";
 import { makeFakeTransport, fakeModels, fakePriceDate, withDemoRates, FAKE_OFFLINE_ERROR } from "./fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
 import { html } from "./html.mjs";
 import { agreementResult, agreementTerminal } from "./agreement.mjs";
 import { agreementHtml } from "./agreement-html.mjs";
-import { prepareTextRows } from "./logs-judge.mjs";
+import { prepareTextRows, defaultJudge, offListModel } from "./logs-judge.mjs";
+import { loadGuard, GUARD_URL } from "./scan.mjs";
 import { rescoreBlock } from "./rescore.mjs";
 
 export class UsageError extends Error {}
@@ -124,11 +125,30 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   const notListed = (flag, id) => offline
     ? new UsageError(`${flag} ${id}: ${FAKE_OFFLINE_ERROR(models.length)}`)
     : new UsageError(`${flag} ${id} is not on the OpenRouter list.${suggest(models, id).length ? " Did you mean: " + suggest(models, id).join(", ") + "?" : ""}`);
+  // Shutdown dates and last prices (guard data), read at most once: --guard file, else the live file; none offline.
+  let guard = null, guardErr = null, guardRead = false;
+  const guardSrc = args.guard && args.guard !== true ? resolve(cwd, String(args.guard)) : env.CLEARBAR_FAKE_OFFLINE === "1" ? null : GUARD_URL;
+  const getGuard = async () => {
+    if (!guardRead && guardSrc) { guardRead = true; try { guard = await loadGuard(guardSrc, { via: "run" }); } catch (e) { guardErr = e.message; } }
+    return guard;
+  };
+  const callable = new Set(ids);
   let baseline;
   if (logMode) {
+    // A logged model that has left the list is never called here; its last listed price from the guard data prices it.
+    const named = Object.entries(data.models).sort((a, b) => b[1] - a[1]);
+    const want = args.baseline && args.baseline !== true ? String(args.baseline) : named.length ? named[0][0] : null;
+    if (want && !resolveModel(want, ids) && (await getGuard())) {
+      const m = offListModel(want, guard, resolveModel);
+      if (m) {
+        models.push(m); ids.add(m.id);
+        err(`note: ${m.id} is no longer on the OpenRouter list${m.shutdown ? ` (shutdown ${m.shutdown})` : ""}. It is not called; its logged usage is priced at its last listed price ($${m.in} in / $${m.out} out per million tokens, shutdown data of ${(guard.price_list && guard.price_list.date) || "unknown date"}).`);
+      }
+    }
     const picked = pickBaseline(data, ids, args.baseline);
     if (picked.error) throw notListed("--baseline", picked.baseline);
     baseline = picked.baseline;
+    if (picked.note) err(picked.note);
     data = { ...data, rows: picked.rows, skipped: picked.skipped };
     const sk = skippedLine(picked.skipped);
     if (sk) err(sk);
@@ -152,7 +172,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   const named = cand.split(",").map((s) => s.trim()).filter(Boolean);
   const withAuto = named.includes("auto");
   candidates = named.filter((c) => c !== "auto" && c !== baseline);
-  for (const c of candidates) if (!ids.has(c)) throw notListed("--candidates:", c);
+  for (const c of candidates) if (!callable.has(c)) throw notListed("--candidates:", c);
   if (withAuto) {
     const picked = pickCandidates(models, baseline).filter((c) => !candidates.includes(c.id));
     if (!picked.length && !candidates.length) throw new UsageError(`no current text model on the list is cheaper than ${baseline}; name candidates with --candidates a,b,c`);
@@ -188,8 +208,17 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   // M10 part 3: free-text logged replies need the same-answer judge, checked first without labels; else not judged.
   let calibration;
   if (logMode) {
-    const judgeModel = args.judge && args.judge !== true ? String(args.judge) : baseline;
-    if (!ids.has(judgeModel)) throw notListed("--judge", judgeModel);
+    let judgeModel = args.judge && args.judge !== true ? String(args.judge) : baseline;
+    const hasText = data.rows.some((r) => r.ref_kind === "text");
+    if (hasText && (!args.judge || args.judge === true)) {
+      // M10 pass 1 item 3: a logged model with a shutdown date does not judge; its vendor replacement does.
+      await getGuard();
+      if (guardErr) err(`note: the shutdown dates (${guardSrc}) could not be read (${guardErr}); ${baseline} judges the free-text rows. --judge <id> picks another.`);
+      const dj = defaultJudge(baseline, guard, callable);
+      if (dj.why) { judgeModel = dj.model; config.judge_reason = dj.why; err(`judge: ${judgeModel} (${dj.why}); --judge <id> picks another.`); }
+      else if (!callable.has(judgeModel)) throw new UsageError(`--logs: ${baseline} would judge the free-text replies but is no longer on the OpenRouter list; name a judge: --judge <OpenRouter id>, e.g. its replacement.`);
+    }
+    if (hasText && !callable.has(judgeModel)) throw notListed("--judge", judgeModel);
     if (data.rows.some((r) => r.ref_kind === "text")) {
       const cache = loadCheckpoint(checkpoint);
       const t = await prepareTextRows({ rows: data.rows, judgeModel, transport, cache, concurrency });

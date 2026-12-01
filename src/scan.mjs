@@ -275,10 +275,10 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
   const link = (v) => v.url + UTM;
   const listDate = guard.price_list.date;
   const L = ["## clearbar scan"];
-  if (!j.rows.length) L.push(`No pinned model ids found in ${files} scanned files. Price list of ${listDate}.`);
+  if (!j.rows.length) L.push(`No pinned model ids found in ${files} scanned file${files !== 1 ? "s" : ""}. Price list of ${listDate}.`);
   else {
     const c = j.counts;
-    L.push(`${c.pinned} pinned model id${c.pinned !== 1 ? "s" : ""} in ${files} scanned files · data of ${listDate} · ${c.retired} retired or expiring · ${c.unlisted} not on the price list · ${c.beaten} beaten on cost by a model that passed a public verdict`);
+    L.push(`${c.pinned} pinned model id${c.pinned !== 1 ? "s" : ""} in ${files} scanned file${files !== 1 ? "s" : ""} · data of ${listDate} · ${c.retired} retired or expiring · ${c.unlisted} not on the price list · ${c.beaten} beaten on cost by a model that passed a public verdict`);
     L.push("", "| Model | Found at | Status | List price | Against the public verdicts |", "|---|---|---|---|---|");
     for (const r of j.rows) {
       const where = r.where.slice(0, 3).map((w) => "`" + w + "`").join(", ") + (r.where.length > 3 ? ` +${r.where.length - 3} more` : "");

@@ -79,7 +79,10 @@ test("the baseline: the one logged model, or --baseline when the log has several
   const mk = (id, model) => ({ id, model, messages: [user], reference: "x", ref_model: model });
   const data = { rows: [mk("a", "openai/gpt-x"), mk("b", "openai/gpt-x"), mk("c", "gpt-y")], skipped: { tool_call: 2 }, models: { "openai/gpt-x": 2, "gpt-y": 1 } };
   const ids = new Set(["openai/gpt-x", "openai/gpt-y"]);
-  assert.throws(() => pickBaseline(data, ids), /replies from 2 models \(openai\/gpt-x: 2, gpt-y: 1\)\. Add --baseline/);
+  const dom = pickBaseline(data, ids);
+  assert.equal(dom.baseline, "openai/gpt-x");
+  assert.equal(dom.note, "baseline openai/gpt-x (2 of 3 calls; --baseline to choose another)");
+  assert.throws(() => pickBaseline({ ...data, models: { "openai/gpt-x": 1, "gpt-y": 1 } }, ids), /replies from 2 models \(openai\/gpt-x: 1, gpt-y: 1\)\. Add --baseline/);
   const p = pickBaseline(data, ids, "openai/gpt-y");
   assert.equal(p.baseline, "openai/gpt-y");
   assert.deepEqual(p.rows.map((r) => r.id), ["c"]);
@@ -140,8 +143,8 @@ test("a log with tool calls and another model: skipped with a printed count; fla
   lines.push(JSON.stringify({ model: "openai/gpt-6-luna", messages: [user, { role: "assistant", content: "card_arrival" }] }));
   writeFileSync(join(dir, "mixed.jsonl"), lines.join("\n") + "\n");
   const many = cli(["run", "--logs", "mixed.jsonl", "--candidates", "openai/gpt-6-luna", "--fake"], dir);
-  assert.equal(many.status, 2);
-  assert.match(many.stderr, /replies from 2 models/);
+  assert.equal(many.status, 0, many.stderr);
+  assert.match(many.stderr, /baseline openai\/gpt-6\.1-terra \(60 of 61 calls; --baseline to choose another\)/);
   const r = cli(["run", "--logs", "mixed.jsonl", "--baseline", "openai/gpt-6.1-terra", "--candidates", "openai/gpt-6-luna", "--fake"], dir);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stderr, /skipped 2 logged calls clearbar cannot replay yet: 1 the logged reply is a tool call, 1 written by another model than the baseline\./);

@@ -26,7 +26,7 @@ export function html(result, sum, { simulated = false, modeNote = null } = {}) {
   const rows = sorted.map((m) => `<tr><td><code>${esc(m.model)}</code>${m.is_baseline ? " (baseline)" : ""}</td>
 <td class="n">${m.successes}/${m.cells}</td><td class="n">${pc(m.pass_rate)}<br><span class="meta">${pc(m.wilson_lo)} to ${pc(m.wilson_hi)}</span></td>
 <td class="n">${usd(m.cost_per_success)}</td><td class="n">${m.attempts_per_task.toFixed(2)}</td><td class="n">${m.retry_cost_share != null ? pc(m.retry_cost_share) : "-"}</td><td class="n">${m.latency_p50_ms ?? "-"} / ${m.latency_p95_ms ?? "-"} ms</td>
-<td>${m.is_baseline ? "-" : m.paired ? `<span class="${m.paired.non_inferior ? "yes" : "no"}">${m.paired.non_inferior ? "yes" : "not shown"}</span><br><span class="meta">lost ${m.paired.b}, won ${m.paired.c}, p ${m.paired.p < 0.0001 ? "< 0.0001" : "= " + m.paired.p.toFixed(4)}</span>` : "-"}</td></tr>`).join("\n");
+<td>${m.is_baseline ? "-" : m.paired ? `<span class="${m.paired.non_inferior ? "yes" : "no"}">${m.paired.non_inferior ? "yes" : "not shown to match"}</span><br><span class="meta">lost ${m.paired.b}, won ${m.paired.c}, p ${m.paired.p < 0.0001 ? "< 0.0001" : "= " + m.paired.p.toFixed(4)}</span>` : "-"}</td></tr>`).join("\n");
 
   const verdict = p
     ? `<div class="verdict"><h2>Switch to <code>${esc(p.model)}</code></h2>

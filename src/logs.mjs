@@ -244,20 +244,23 @@ export function skippedLine(skipped) {
 }
 
 /**
- * Picks the baseline: --baseline if given, else the one model the log names. Rows from other models are dropped and
+ * Picks the baseline: --baseline if given, else the model behind more than half the logged calls. Rows from other models are dropped and
  * counted. Returns { baseline, rows, skipped } or throws with the line to type.
  */
 export function pickBaseline(data, ids, flag) {
   const named = Object.entries(data.models).sort((a, b) => b[1] - a[1]);
-  let baseline;
+  let baseline, note = null;
   if (flag) {
     baseline = String(flag);
     if (!ids.has(baseline)) return { error: "not_listed", baseline };
   } else {
     if (!named.length) throw new InputError("--logs: the log does not say which model wrote the replies; add --baseline <OpenRouter id of that model>, e.g. --baseline openai/gpt-6.1-terra");
-    if (named.length > 1) throw new InputError(`--logs: the log has replies from ${named.length} models (${named.map(([m, n]) => `${m}: ${n}`).join(", ")}). Add --baseline <OpenRouter id> to pick the one you want to replace; rows from the others are skipped.`);
+    // M10 pass 1 item 5: the model behind more than half the calls is the one to replace; a close split still asks.
+    const total = named.reduce((t, [, n]) => t + n, 0);
+    if (named.length > 1 && named[0][1] * 2 <= total) throw new InputError(`--logs: the log has replies from ${named.length} models (${named.map(([m, n]) => `${m}: ${n}`).join(", ")}). Add --baseline <OpenRouter id> to pick the one you want to replace; rows from the others are skipped.`);
     baseline = resolveModel(named[0][0], ids);
     if (!baseline) throw new InputError(`--logs: the logged model "${named[0][0]}" is not on the OpenRouter list under that name; add --baseline <its OpenRouter id>, e.g. --baseline openai/${named[0][0]}`);
+    if (named.length > 1) note = `baseline ${baseline} (${named[0][1]} of ${total} calls; --baseline to choose another)`;
   }
   const skipped = { ...data.skipped };
   const rows = data.rows.filter((r) => {
@@ -267,5 +270,5 @@ export function pickBaseline(data, ids, flag) {
     return ok;
   });
   if (!rows.length) throw new InputError(`--logs: no logged row was written by ${baseline}; the log names ${named.map(([m]) => m).join(", ")}`);
-  return { baseline, rows, skipped };
+  return { baseline, rows, skipped, note };
 }

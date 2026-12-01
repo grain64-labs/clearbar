@@ -24,7 +24,7 @@ test("demo defaults to BANKING77: the cheapest fail the paired test, GPT-6.1 Ter
   assert.equal(r.status, 0, r.stderr);
   assert.ok(Date.now() - t0 < 30000);
   assert.match(r.stdout, /150 rows of BANKING77/);
-  assert.match(r.stdout, /mistralai\/mistral-small-2603 +102\/150 .*not shown \(lost 31, won 4\)/);
+  assert.match(r.stdout, /mistralai\/mistral-small-2603 +102\/150 .*not shown to match \(lost 31, won 4\)/);
   assert.match(r.stdout, /VERDICT: switch to openai\/gpt-6\.1-terra\./);
   assert.match(r.stdout, /lost 3, won 0/);
   assert.match(r.stdout, /\$0\.000727 vs \$0\.001272 \(42\.9% less\)/);

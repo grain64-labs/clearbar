@@ -11,15 +11,15 @@ Task: classification into 77 intents. Data: BANKING77 (PolyAI/banking77), test s
 | Model | Passed | Pass rate (95% interval) | Cost per successful task | vs baseline | Not worse than baseline by 5 points? |
 |---|---|---|---|---|---|
 | openai/gpt-6.1-sol | 129/150 | 86.0% (79.5%-90.7%) | $0.001272 | baseline | - |
-| mistralai/mistral-small-2603 | 102/150 | 68.0% (60.2%-74.9%) | $0.000026 | 98.0% less | not shown (it lost 31 rows the baseline won, won 4 it lost) |
-| openai/gpt-6-luna | 123/150 | 82.0% (75.1%-87.3%) | $0.000090 | 92.9% less | not shown (it lost 8 rows the baseline won, won 2 it lost) |
-| meta-llama/llama-4-maverick | 107/150 | 71.3% (63.6%-78.0%) | $0.000125 | 90.2% less | not shown (it lost 24 rows the baseline won, won 2 it lost) |
-| anthropic/claude-haiku-5.5 | 120/150 | 80.0% (72.9%-85.6%) | $0.000138 | 89.1% less | not shown (it lost 12 rows the baseline won, won 3 it lost) |
-| qwen/qwen3.8-flash | 116/150 | 77.3% (70.0%-83.3%) | $0.000147 | 88.4% less | not shown (it lost 15 rows the baseline won, won 2 it lost) |
-| deepseek/deepseek-v4.1-flash | 118/150 | 78.7% (71.4%-84.5%) | $0.000157 | 87.7% less | not shown (it lost 14 rows the baseline won, won 3 it lost) |
-| google/gemini-3.5-flash-lite | 113/150 | 75.3% (67.9%-81.5%) | $0.000249 | 80.4% less | not shown (it lost 18 rows the baseline won, won 2 it lost) |
+| mistralai/mistral-small-2603 | 102/150 | 68.0% (60.2%-74.9%) | $0.000026 | 98.0% less | not shown to match (it lost 31 rows the baseline won, won 4 it lost) |
+| openai/gpt-6-luna | 123/150 | 82.0% (75.1%-87.3%) | $0.000090 | 92.9% less | not shown to match (it lost 8 rows the baseline won, won 2 it lost) |
+| meta-llama/llama-4-maverick | 107/150 | 71.3% (63.6%-78.0%) | $0.000125 | 90.2% less | not shown to match (it lost 24 rows the baseline won, won 2 it lost) |
+| anthropic/claude-haiku-5.5 | 120/150 | 80.0% (72.9%-85.6%) | $0.000138 | 89.1% less | not shown to match (it lost 12 rows the baseline won, won 3 it lost) |
+| qwen/qwen3.8-flash | 116/150 | 77.3% (70.0%-83.3%) | $0.000147 | 88.4% less | not shown to match (it lost 15 rows the baseline won, won 2 it lost) |
+| deepseek/deepseek-v4.1-flash | 118/150 | 78.7% (71.4%-84.5%) | $0.000157 | 87.7% less | not shown to match (it lost 14 rows the baseline won, won 3 it lost) |
+| google/gemini-3.5-flash-lite | 113/150 | 75.3% (67.9%-81.5%) | $0.000249 | 80.4% less | not shown to match (it lost 18 rows the baseline won, won 2 it lost) |
 | openai/gpt-6.1-terra | 126/150 | 84.0% (77.3%-89.0%) | $0.000727 | 42.9% less | yes (it lost 3 rows the baseline won, won 0 it lost) |
-| mistralai/mistral-large-4-0 | 95/150 | 63.3% (55.4%-70.6%) | $0.002274 | 78.8% more | not shown (it lost 34 rows the baseline won, won 2 it lost) |
+| mistralai/mistral-large-4-0 | 95/150 | 63.3% (55.4%-70.6%) | $0.002274 | 78.8% more | not shown to match (it lost 34 rows the baseline won, won 2 it lost) |
 
 Seven models are cheaper than GPT-6.1 Terra, and none of them passes the paired test: on the same rows, none is shown to be within 5 points of the baseline. GPT-6.1 Terra passes it (3 rows lost, 0 won) at $0.000727 per successful task instead of $0.001272: 43% less. On a $500/month bill for this task, that is $214.23 a month saved. The cheapest model on the list would have cost you accuracy. Failures, method and the full table: https://clearbar.grain64.com/verdicts/banking77-intent/
 
@@ -36,15 +36,15 @@ Needs Node 20 or later. The download takes most of the time; the demo itself run
 ```text
 model                            passed  pass rate (95% interval)     $/success  tries    same as baseline?
 openai/gpt-6.1-sol              129/150  86.0% (79.5%-90.7%)          $0.001272   1.00    baseline
-mistralai/mistral-small-2603    102/150  68.0% (60.2%-74.9%)          $0.000026   1.00    not shown (lost 31, won 4)
-openai/gpt-6-luna               123/150  82.0% (75.1%-87.3%)          $0.000090   1.01    not shown (lost 8, won 2)
-meta-llama/llama-4-maverick     107/150  71.3% (63.6%-78.0%)          $0.000125   1.00    not shown (lost 24, won 2)
-anthropic/claude-haiku-5.5      120/150  80.0% (72.9%-85.6%)          $0.000138   1.03    not shown (lost 12, won 3)
-qwen/qwen3.8-flash              116/150  77.3% (70.0%-83.3%)          $0.000147   1.15    not shown (lost 15, won 2)
-deepseek/deepseek-v4.1-flash    118/150  78.7% (71.4%-84.5%)          $0.000157   1.21    not shown (lost 14, won 3)
-google/gemini-3.5-flash-lite    113/150  75.3% (67.9%-81.5%)          $0.000249   1.00    not shown (lost 18, won 2)
+mistralai/mistral-small-2603    102/150  68.0% (60.2%-74.9%)          $0.000026   1.00    not shown to match (lost 31, won 4)
+openai/gpt-6-luna               123/150  82.0% (75.1%-87.3%)          $0.000090   1.01    not shown to match (lost 8, won 2)
+meta-llama/llama-4-maverick     107/150  71.3% (63.6%-78.0%)          $0.000125   1.00    not shown to match (lost 24, won 2)
+anthropic/claude-haiku-5.5      120/150  80.0% (72.9%-85.6%)          $0.000138   1.03    not shown to match (lost 12, won 3)
+qwen/qwen3.8-flash              116/150  77.3% (70.0%-83.3%)          $0.000147   1.15    not shown to match (lost 15, won 2)
+deepseek/deepseek-v4.1-flash    118/150  78.7% (71.4%-84.5%)          $0.000157   1.21    not shown to match (lost 14, won 3)
+google/gemini-3.5-flash-lite    113/150  75.3% (67.9%-81.5%)          $0.000249   1.00    not shown to match (lost 18, won 2)
 openai/gpt-6.1-terra            126/150  84.0% (77.3%-89.0%)          $0.000727   1.00    yes (lost 3, won 0)
-mistralai/mistral-large-4-0      95/150  63.3% (55.4%-70.6%)          $0.002274   1.71    not shown (lost 34, won 2)
+mistralai/mistral-large-4-0      95/150  63.3% (55.4%-70.6%)          $0.002274   1.71    not shown to match (lost 34, won 2)
 
 VERDICT: switch to openai/gpt-6.1-terra.
   Paired test: not worse than the baseline by more than 5 points: on the 150 rows both ran, it got 3 wrong that the baseline got right, and 0 right that the baseline got wrong (one-sided p = 0.0459, under 0.05).
@@ -146,9 +146,9 @@ npx github:grain64-labs/clearbar run --logs export.jsonl --candidates auto
 ```
 
 - **What it reads.** OpenAI chat logs, one call per line (the `messages` sent and the assistant reply, as one object or as a request and response pair); a Langfuse observations export (JSONL or JSON; generation observations only); a Helicone export made with `npx @helicone/export --format jsonl --include-body`. CSV, Parquet and gzipped exports are refused with the line that re-exports them as JSONL. Rows it cannot use are skipped and counted: tool calls, tool turns, non-text content, empty replies, logged errors, calls to another model.
-- **Your current model is the baseline and is not called again.** Its logged replies are the reference; its cost is the logged token usage at today's OpenRouter price. Only the candidates are called.
-- **Agreement first.** A one-line reply of 60 characters or less is compared as a label, a JSON reply as JSON, and longer replies go to a judge asked "same answer?", checked first without labels (a reply against itself must pass, against another row's different reply must fail). The result reads "Agrees with your current model on N of M rows (paired, 95% lower bound X%); here are the K rows where they differ." That is not a switch verdict, and every output says so.
-- **Then your decisions.** The report lists the rows where a candidate differs. You decide those where a candidate still in the running differs; the others are optional. Save decisions downloads `clearbar-labels.json`, and `npx github:grain64-labs/clearbar rescore --labels clearbar-labels.json` turns agreement into the usual verdict (paired test, cost per successful task, saving on your bill) with no model call. It refuses while a required row has no decision.
+- **Your current model is the baseline and is not called again.** Its logged replies are the reference; its cost is the logged token usage at today's OpenRouter price. Only the candidates are called. When the log holds several models, the one behind more than half the calls is the baseline (the run prints `baseline openai/gpt-5 (200 of 201 calls; --baseline to choose another)`) and the rest are skipped and counted. A model already shut down and gone from the OpenRouter list is priced at its last listed price from Clearbar's shutdown data, since it is never called.
+- **Agreement first.** A one-line reply of 60 characters or less is compared as a label, a JSON reply as JSON, and longer replies go to a judge asked "same answer?", checked first without labels (a reply against itself must pass, against another row's different reply must fail). The judge is your logged model, unless that model has a shutdown date in Clearbar's shutdown data (`/guard/v1.json`): then its vendor replacement judges, and the run says so (`judge: openai/gpt-6.1-sol (openai/gpt-5 shuts down 2026-12-11)`). `--judge` picks another. The result reads "Agrees with your current model on N of M rows (paired, 95% lower bound X%); here are the K rows where they differ." That is not a switch verdict, and every output says so.
+- **Then your decisions.** The report lists the rows where a candidate differs. You decide those where the leading candidate differs (the cheapest that meets your bar on agreement, or the closest): the report says "4 decisions settle <model>". The others are optional, and each other candidate is scored once the rows where it differs are decided; until then it is listed as agreement only. Save decisions downloads `clearbar-labels.json`, and `npx github:grain64-labs/clearbar rescore --labels clearbar-labels.json` turns agreement into the usual verdict (paired test, cost per successful task, saving on your bill) with no model call. It refuses while a required row has no decision.
 - **The limit.** A mistake every model makes, your current model included, never shows as a difference, so you are never asked about it. Agreement measures sameness, not accuracy. On the bundled example log (200 BANKING77 bank messages with a real GPT-6.1 Terra reply each), the logged model is wrong on 16 of the 200 rows against the dataset's own labels. If your current model is often wrong, start from labelled rows (`--data`).
 
 Try it with no key; every output says SIMULATED:
@@ -158,7 +158,7 @@ npx github:grain64-labs/clearbar run --logs --example --fake
 npx github:grain64-labs/clearbar rescore --example
 ```
 
-Run the second line in the same folder, after the first: it scores the run the first one wrote. The example always runs the same six candidates at their stored prices, so the bundled decisions match them. On your own log, `--candidates auto` picks from today's list.
+Run the second line in the same folder, after the first: it scores the run the first one wrote. With `--fake`, the example runs the same six candidates at their stored prices, so the bundled decisions match them. With a key it runs those of the six that today's list still carries, at today's prices, and `rescore --example` skips decisions for any that are gone. On your own log, `--candidates auto` picks from today's list.
 
 ## Already ran an eval in promptfoo?
 

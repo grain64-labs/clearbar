@@ -98,7 +98,7 @@ test("CLI: rescore refuses until every required row is decided, then gives a lab
   writeFileSync(join(dir, "partial.json"), JSON.stringify({ decisions: { [req[0].row]: { reference_right: true } } }));
   const partial = cli(["rescore", "--labels", "partial.json"], dir);
   assert.equal(partial.status, 2);
-  assert.match(partial.stderr, new RegExp(`${req.length - 1} rows where a candidate in the running differs have no decision yet`));
+  assert.match(partial.stderr, new RegExp(`${req.length - 1} rows where ${json.decisions_lead.replace(/[./]/g, "\\$&")} differs have no decision yet`));
   assert.doesNotMatch(partial.stdout + partial.stderr, /not worse|switch to|as good as/i);
   assert.doesNotMatch(partial.stdout + partial.stderr, /VERDICT:/);
   assert.equal(existsSync(join(dir, "clearbar-labelled.json")), false);
@@ -113,4 +113,34 @@ test("CLI: rescore refuses until every required row is decided, then gives a lab
   assert.ok(out.models.filter((m) => !m.is_baseline).every((m) => m.paired && typeof m.paired.non_inferior === "boolean"));
   assert.equal(out.labels.decided, Object.keys(JSON.parse(readFileSync(LABELS, "utf8")).decisions).length);
   assert.match(readFileSync(join(dir, "clearbar-labelled-report.html"), "utf8"), /Mode: labelled\./);
+});
+
+// M10 pass 1 item 2 (CHE-544): only the lead's differing rows are required. Deciding just those gives a verdict for the
+// lead; every candidate with an undecided differing row is listed as "not decided: agreement only" and not scored.
+test("CLI: rescore with only the lead's rows decided scores the lead and lists the others as agreement only", () => {
+  const dir = mkdtempSync(join(tmpdir(), "cb-rescore-partial-"));
+  const r = cli(["run", "--logs", LOGS, "--candidates", "auto", "--fake"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  const json = JSON.parse(readFileSync(join(dir, "clearbar-result.json"), "utf8"));
+  const lead = json.decisions_lead;
+  assert.equal(lead, json.verdict.model);
+  const req = json.disagreements.filter((d) => d.required);
+  // required = exactly the rows where the lead differs
+  assert.deepEqual(req.map((d) => d.row), json.disagreements.filter((d) => d.answers.some((a) => a.model === lead && !a.agrees)).map((d) => d.row));
+  assert.ok(json.decisions_optional > 0, "the fixture has rows only other candidates differ on");
+  assert.match(r.stdout, new RegExp(`${req.length} decisions? settles? ${lead.replace(/[./]/g, "\\$&")}\\. ${json.decisions_optional} more would also score the others`));
+  assert.match(readFileSync(join(dir, "clearbar-report.html"), "utf8"), new RegExp(`${req.length} decisions? settles? ${lead.replace(/[./]/g, "\\$&")}`));
+  // take the bundled truth, but only for the lead's rows
+  const truth = JSON.parse(readFileSync(LABELS, "utf8")).decisions;
+  const only = Object.fromEntries(req.map((d) => [d.row, truth[d.row] || { reference_right: true }]));
+  writeFileSync(join(dir, "lead-only.json"), JSON.stringify({ decisions: only }));
+  const p = cli(["rescore", "--labels", "lead-only.json"], dir);
+  assert.equal(p.status, 0, p.stderr);
+  assert.match(p.stdout, /^MODE: labelled\./);
+  assert.match(p.stdout, /Not decided, agreement only/);
+  const out = JSON.parse(readFileSync(join(dir, "clearbar-labelled.json"), "utf8"));
+  const scored = out.models.filter((m) => !m.is_baseline).map((m) => m.model);
+  assert.ok(scored.includes(lead), "the lead is scored");
+  assert.ok(out.not_decided.length > 0 && out.not_decided.every((x) => x.undecided > 0 && !scored.includes(x.model)), "the undecided ones are listed, not scored");
+  for (const x of out.not_decided) assert.ok(p.stdout.includes(x.model));
 });

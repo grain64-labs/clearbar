@@ -43,7 +43,8 @@ test("log mode, no decisions: terminal, report and JSON say agreement and never 
   assert.match(line, /^Agrees with your current model on \d+ of 200 rows \(paired, 95% lower bound \d+\.\d%\); (here are the \d+ rows where they differ|here is the 1 row where they differ|they differ on none)\.$/);
   assert.ok(r.stdout.includes(line));
   assert.ok(report.includes(line));
-  assert.match(r.stdout, /This is not a switch verdict yet\. \d+ rows? where a candidate in the running differs needs? your decision/);
+  assert.match(r.stdout, new RegExp(`This is not a switch verdict yet\\. (\\d+ decisions? settles? ${json.verdict.model.replace(/[./]/g, "\\$&")}\\.|\\S+ differs on no row)`));
+  assert.equal(json.decisions_lead, json.verdict.model, "the decisions settle the lead");
   assert.match(r.stdout, /clearbar rescore --labels clearbar-labels\.json/);
 
   // one disagreement entry per row, all candidates side by side; the count matches decisions_needed

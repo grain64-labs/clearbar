@@ -71,10 +71,11 @@ export function agreementResult(result, { rows, cell }) {
         too_few_rows: lead.agreement.rows < minRowsToMatch(result.margin ?? 0.05) ? tooFewLogRowsLine(lead.agreement.rows, result.margin ?? 0.05) : null,
       }
     : { kind: "agreement", model: null, line: "No candidate finished a row." };
-  // M10 part 4: a decision is required only on rows where a candidate still in the running differs (one that meets
-  // the bar on agreement, or the closest when none does). Rows where only a weaker candidate differs are listed and may
-  // be decided, but do not hold back the rescore.
-  const contenders = new Set((over.length ? over : lead ? [lead] : []).map((m) => m.model));
+  // M10 pass 1 item 2 (CHE-544): a decision is required only on rows where the lead differs (the cheapest candidate
+  // that meets the bar on agreement, or the closest when none does): its paired test depends on those rows alone.
+  // Rows where only another candidate differs are listed and may be decided; rescore scores each other candidate
+  // whose differing rows are all decided, and lists the rest as agreement only.
+  const contenders = new Set(lead ? [lead.model] : []);
   const disagreements = [...differ.values()].map((d) => ({ ...d, required: d.answers.some((x) => !x.agrees && contenders.has(x.model)) }));
   return {
     ...result,
@@ -87,8 +88,17 @@ export function agreementResult(result, { rows, cell }) {
     disagreements,
     decisions_needed: disagreements.filter((d) => d.required).length,
     decisions_optional: disagreements.filter((d) => !d.required).length,
+    decisions_lead: lead ? lead.model : null,
   };
 }
+
+/** "4 decisions settle X; 43 more would also score the others." (M10 pass 1 item 2) */
+export const decisionsLine = (r) => {
+  const n = r.decisions_needed, o = r.decisions_optional;
+  if (!r.decisions_lead) return "";
+  const head = n === 0 ? `${r.decisions_lead} differs on no row, so no decision is needed for it.` : `${n} decision${n === 1 ? "" : "s"} settle${n === 1 ? "s" : ""} ${r.decisions_lead}.`;
+  return head + (o ? ` ${o} more would also score the others (optional).` : "");
+};
 
 export const agreementLine = (a) =>
   `Agrees with your current model on ${a.agree} of ${a.rows} rows (paired, 95% lower bound ${pc(a.lower_bound)}); ${a.differ === 0 ? "they differ on none." : a.differ === 1 ? "here is the 1 row where they differ." : `here are the ${a.differ} rows where they differ.`}`;
@@ -122,7 +132,7 @@ export function agreementTerminal(result, { simulated = false, files = null } = 
     const saving = v.baseline_cost_per_1k_tasks ? 1 - v.cost_per_1k_tasks / v.baseline_cost_per_1k_tasks : null;
     L.push(`  Cost per 1,000 tasks, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for ${result.baseline}${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.`);
   } else L.push(`AGREEMENT: ${v.line}`);
-  L.push(`  This is not a switch verdict yet. ${result.decisions_needed} row${result.decisions_needed === 1 ? "" : "s"} where a candidate in the running differs need${result.decisions_needed === 1 ? "s" : ""} your decision: is your model's answer right?${result.decisions_optional ? ` (${result.decisions_optional} more, where only a weaker candidate differs, are optional.)` : ""} Decide them in the report, save the decisions, then run:`);
+  L.push(`  This is not a switch verdict yet. ${decisionsLine(result)} For each, is your current model's answer right? Decide them in the report, save the decisions, then run:`);
   L.push(`    clearbar rescore --labels clearbar-labels.json`);
   if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
   L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);

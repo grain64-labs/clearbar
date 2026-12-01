@@ -3,8 +3,11 @@
 // for `clearbar rescore`). With no script the page still reads in full; the choices simply do not show.
 // It says how often each candidate gives the same answer as the logged model and lists the rows where any differs.
 // It never claims a candidate is as good or names a switch: that needs decisions on those rows (mode "labelled").
+import { decisionsLine } from "./agreement.mjs";
 import { pc, usd, DOCS_URL } from "./verdict.mjs";
 
+/** A row's summary opens with the user message's first 60 characters, so rows can be scanned before opening. */
+export const snippet = (s, n = 60) => { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s ? (s.length > n ? s.slice(0, n - 1) + "…" : s) : "(no user message)"; };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const CSS = `
@@ -22,7 +25,9 @@ details{border:1px solid var(--line);border-radius:6px;margin:8px 0;padding:8px 
 .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-top:8px}
 footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}a{color:var(--info)}
 .req{color:var(--warn);font-weight:600}.opt{color:var(--mute)}.decide{background:var(--soft);border-radius:6px;padding:8px 10px;margin:10px 0 4px}.decide label{display:block;margin:2px 0}
-.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 0;margin-top:16px}button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid var(--info);background:var(--info);color:#fff;cursor:pointer}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 0;margin-top:16px}
+html.has-bar,html.has-bar body{height:100%}html.has-bar body{display:flex;flex-direction:column}.scroll{flex:1;overflow:auto;min-height:0}
+html.has-bar .bar{position:static;flex:none;margin:0;padding:10px max(20px,calc((100% - 940px)/2))}button{font:inherit;padding:6px 14px;border-radius:6px;border:1px solid var(--info);background:var(--info);color:#fff;cursor:pointer}
 @media (max-width:640px){table{font-size:12px}th,td{padding:5px}}`;
 
 // The decisions script: no network, no storage; it only builds the labels file the rescore reads.
@@ -30,7 +35,9 @@ const SCRIPT = `(function(){
 var rows=[].slice.call(document.querySelectorAll("details[data-row]"));
 var need=rows.filter(function(r){return r.dataset.required==="1"}).length;
 rows.forEach(function(r){r.querySelector(".decide").hidden=false;});
-document.getElementById("bar").hidden=false;
+var bar=document.getElementById("bar");bar.hidden=false;
+// M10 pass 1 item 4: the bar sits below a scrolling page, never over a row's controls.
+var sc=document.createElement("div");sc.className="scroll";var m=document.querySelector("main");m.parentNode.insertBefore(sc,m);sc.appendChild(m);document.body.appendChild(bar);document.documentElement.classList.add("has-bar");
 function pick(r){var x=r.querySelector("input[type=radio]:checked");return x?x.value:null;}
 function count(){var done=0,flips=0;rows.forEach(function(r){var p=pick(r);if(p&&r.dataset.required==="1")done++;if(p==="flip")flips++;r.querySelector(".st").textContent=p?(p==="keep"?" · kept":" · flipped"):"";});
 document.getElementById("count").textContent=done+" of "+need+" needed decisions made"+(flips?", "+flips+" flipped":"")+(done<need?" (the rescore needs all of them)":"");}
@@ -55,12 +62,12 @@ export function agreementHtml(result, { simulated = false, skipped: skip = {} } 
 <p>${esc(v.line)}</p>
 ${v.meets_bar ? "" : `<p>No candidate agrees on ${pc(result.threshold)} of rows (your bar); this is the closest.</p>`}
 <p><b>Cost per 1,000 tasks</b>, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for <code>${esc(result.baseline)}</code>${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.</p>
-<p><b>This is not a switch verdict yet.</b> A row where they differ may be the candidate's mistake or your current model's. Decide the ${result.decisions_needed} row${result.decisions_needed === 1 ? "" : "s"} marked "decision needed" below (where a candidate in the running differs${result.decisions_optional ? `; the other ${result.decisions_optional} are optional` : ""}), save the decisions, then run <code>clearbar rescore --labels clearbar-labels.json</code>.</p></div>`
+<p><b>This is not a switch verdict yet.</b> A row where they differ may be the candidate's mistake or your current model's. ${esc(decisionsLine(result))} Decide the rows marked "decision needed" below, save the decisions, then run <code>clearbar rescore --labels clearbar-labels.json</code>.</p></div>`
     : `<div class="verdict"><h2>${esc(v.line)}</h2></div>`;
 
   const cands = result.models.filter((m) => !m.is_baseline).map((m) => m.model);
   const ordered = [...result.disagreements].sort((a, b) => (b.required === true) - (a.required === true));
-  const rows = ordered.map((d) => `<details data-row="${esc(d.row)}" data-required="${d.required ? 1 : 0}"><summary>Row ${esc(d.row)}: ${d.answers.filter((a) => !a.agrees).length} of ${d.answers.length} candidates differ · ${d.required ? `<span class="req">decision needed</span>` : `<span class="opt">optional (only a weaker candidate differs)</span>`}<span class="st"></span></summary>
+  const rows = ordered.map((d) => `<details data-row="${esc(d.row)}" data-required="${d.required ? 1 : 0}"><summary>${esc(snippet(d.input))} <span class="meta">(row ${esc(d.row)}: ${d.answers.filter((a) => !a.agrees).length} of ${d.answers.length} candidates differ)</span> · ${d.required ? `<span class="req">decision needed</span>` : `<span class="opt">optional (scores another candidate)</span>`}<span class="st"></span></summary>
 ${d.system ? `<div class="k">system prompt</div><pre>${esc(d.system)}</pre>` : ""}
 <div class="k">last user message${d.turns > 2 ? ` (conversation of ${d.turns} messages)` : ""}</div><pre>${esc(d.input)}</pre>
 <div class="k">your current model answered (logged)</div><pre>${esc(d.reference)}</pre>

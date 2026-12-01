@@ -169,3 +169,15 @@ test("scan --format github: an id with a vendor replacement shows only the repla
   assert.ok(summary.split("\n").includes(runLine("openai/gpt-6.1-sol")));
   assert.match(summary.split("\n").find((l) => l.startsWith("| `openai/gpt-5`")), /Test `openai\/gpt-6\.1-sol` against cheaper models on your own rows: the command under \*Before you move\* below/);
 });
+
+test("scan --format github: one scanned file reads singular, with and without ids (QA CHE-524)", async () => {
+  for (const [body, re] of [['MODEL = "openai/gpt-5"\n', /1 pinned model id in 1 scanned file /], ["x = 1\n", /No pinned model ids found in 1 scanned file\./]]) {
+    const dir = mkdtempSync(join(tmpdir(), "scan-gh1-"));
+    writeFileSync(join(dir, "a.py"), body);
+    const env = { GITHUB_WORKSPACE: dir, GITHUB_STEP_SUMMARY: join(dir, "summary.md") };
+    await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01" }, { out: () => {}, env });
+    const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
+    assert.match(summary, re);
+    assert.ok(!summary.includes("1 scanned files"));
+  }
+});

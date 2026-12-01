@@ -6,7 +6,8 @@
 //   decided row:   your current model is right iff reference_right; a candidate that gave the same answer shares that;
 //                  a candidate that differs is right only if the decision lists it in right[].
 //   undecided row: your current model's answer is taken as right (so a candidate that differs is wrong). Allowed only
-//                  on rows no candidate in the running differs on; a required row left undecided stops the rescore.
+//                  on rows the leading candidate does not differ on; a required row left undecided stops the rescore. A candidate
+//                  that differs on an undecided row is not scored and is listed as "not decided: agreement only".
 // On rows where every model agreed, all are right or all wrong together, so they never enter the paired test's
 // discordant counts: the "taken as right" assumption there does not move the non-inferiority result.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -90,10 +91,14 @@ export function labelledResult(result, labels) {
   const missing = result.disagreements.filter((d) => d.required && !decisions.has(d.row)).map((d) => d.row);
   if (missing.length) return { missing, unknown, otherModels };
   const { config, prices, rows, cells } = result.rescore;
-  const models = [config.baseline, ...config.candidates];
+  // M10 pass 1 item 2: score each candidate whose differing rows are all decided; the rest stay agreement only.
+  const undecidedFor = (m) => result.disagreements.filter((d) => !decisions.has(d.row) && d.answers.some((a) => a.model === m && !a.agrees)).length;
+  const notDecided = config.candidates.map((m) => ({ model: m, undecided: undecidedFor(m) })).filter((x) => x.undecided > 0);
+  const scored = config.candidates.filter((m) => !notDecided.some((x) => x.model === m));
+  const models = [config.baseline, ...scored];
   const relabelled = relabel(cells, decisions, config.baseline);
   const built = buildResult({
-    config, rows, cells: relabelled, prices, snapshotAt: result.price_snapshot_at, spent: 0, capped: result.capped, ranAt: result.ran_at, models,
+    config: { ...config, candidates: scored }, rows, cells: relabelled, prices, snapshotAt: result.price_snapshot_at, spent: 0, capped: result.capped, ranAt: result.ran_at, models,
   });
   const flips = [...decisions.values()].filter((d) => !d.reference_right).length;
   const optionalUndecided = result.disagreements.filter((d) => !d.required && !decisions.has(d.row)).length;
@@ -103,9 +108,11 @@ export function labelledResult(result, labels) {
     ...(result.judge ? { judge: result.judge } : {}),
     mode: "labelled",
     mode_note: `Scored from your decisions on ${decisions.size} row${decisions.size === 1 ? "" : "s"} where answers differed (your current model was wrong on ${flips}).`
-      + `${optionalUndecided ? ` ${optionalUndecided} row${optionalUndecided === 1 ? "" : "s"} where only a weaker candidate differed ${optionalUndecided === 1 ? "was" : "were"} left undecided: your current model's answer is taken as right there.` : ""}`
-      + ` On rows where every model gave your current model's answer, all are taken as right; the paired test counts only rows where one is right and the other wrong, so that does not move it.`,
+      + `${optionalUndecided ? ` ${optionalUndecided} row${optionalUndecided === 1 ? "" : "s"} where only another candidate differed ${optionalUndecided === 1 ? "was" : "were"} left undecided: your current model's answer is taken as right there.` : ""}`
+      + ` On rows where every model gave your current model's answer, all are taken as right; the paired test counts only rows where one is right and the other wrong, so that does not move it.`
+      + (notDecided.length ? ` Not decided, agreement only (not scored here until the rows where they differ are decided): ${notDecided.map((x) => `${x.model} (${x.undecided} row${x.undecided === 1 ? "" : "s"} undecided)`).join(", ")}.` : ""),
     labels: { decided: decisions.size, flipped: flips, optional_undecided: optionalUndecided, unknown_rows: unknown.length },
+    not_decided: notDecided,
   };
   return { result: labelled, unknown, otherModels, flips };
 }
@@ -134,7 +141,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   if (r.otherModels.length) err(`note: the decisions name ${r.otherModels.length === 1 ? "a model" : "models"} this run did not try, skipped: ${r.otherModels.join(", ")}`);
   if (r.unknown.length) err(`note: ${r.unknown.length} decision${r.unknown.length === 1 ? " is" : "s are"} for rows not in this run, ignored (${r.unknown.slice(0, 5).join(", ")}${r.unknown.length > 5 ? ", …" : ""})`);
   if (r.missing) {
-    throw new RescoreError(`${r.missing.length} row${r.missing.length === 1 ? "" : "s"} where a candidate in the running differs ${r.missing.length === 1 ? "has" : "have"} no decision yet (${r.missing.slice(0, 8).join(", ")}${r.missing.length > 8 ? ", …" : ""}). No verdict until every one is decided: open the report, decide them, save, and run this again.`);
+    throw new RescoreError(`${r.missing.length} row${r.missing.length === 1 ? "" : "s"} where ${result.decisions_lead || "the leading candidate"} differs ${r.missing.length === 1 ? "has" : "have"} no decision yet (${r.missing.slice(0, 8).join(", ")}${r.missing.length > 8 ? ", …" : ""}). No verdict until every one is decided: open the report, decide them, save, and run this again.`);
   }
   const labelled = r.result;
   const sum = summarize(labelled, { volume, bill });

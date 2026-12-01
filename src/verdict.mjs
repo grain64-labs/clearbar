@@ -82,7 +82,7 @@ export function terminal(result, sum, { simulated = false, files = null, header 
   L.push(["model".padEnd(w), "passed".padStart(9), "pass rate (95% interval)".padEnd(26), "$/success".padStart(10), "tries".padStart(5), "  same as baseline?"].join("  "));
   const sorted = [...result.models].sort((a, b) => (b.is_baseline - a.is_baseline) || ((a.cost_per_success ?? 1e9) - (b.cost_per_success ?? 1e9)));
   for (const m of sorted) {
-    const same = m.is_baseline ? "baseline" : m.paired ? (m.paired.non_inferior ? `yes (lost ${m.paired.b}, won ${m.paired.c})` : `not shown (lost ${m.paired.b}, won ${m.paired.c})`) : "-";
+    const same = m.is_baseline ? "baseline" : m.paired ? (m.paired.non_inferior ? `yes (lost ${m.paired.b}, won ${m.paired.c})` : `not shown to match (lost ${m.paired.b}, won ${m.paired.c})`) : "-";
     L.push([
       m.model.padEnd(w), `${m.successes}/${m.cells}`.padStart(9), `${pc(m.pass_rate)} (${pc(m.wilson_lo)}-${pc(m.wilson_hi)})`.padEnd(26),
       usd(m.cost_per_success).padStart(10), m.attempts_per_task.toFixed(2).padStart(5), "  " + same,
