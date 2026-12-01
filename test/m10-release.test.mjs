@@ -109,3 +109,32 @@ test("--candidates <id>,auto: the named model first, then the auto picks, no rep
   assert.equal(new Set(cands).size, cands.length);
   assert.ok(cands.length > 1);
 });
+
+// CHE-539 item 2: a log under the rows a match needs says so in terminal, report and JSON, and headlines no saving.
+for (const n of [1, 49]) {
+  test(`run --logs with ${n} row${n === 1 ? "" : "s"}: TOO FEW ROWS in terminal, report and JSON; no "% less"`, (t) => {
+    const dir = temp(t);
+    const lines = readFileSync(here("../examples/logs-200.jsonl"), "utf8").split("\n").filter(Boolean).slice(0, n);
+    writeFileSync(join(dir, "export.jsonl"), lines.join("\n") + "\n");
+    const r = cli(["run", "--logs", "export.jsonl", "--fake"], dir);
+    assert.equal(r.status, 0, r.stderr);
+    const line = `TOO FEW ROWS: ${n} logged row${n === 1 ? "" : "s"}.`;
+    const out = r.stdout.split("\n");
+    const at = out.findIndex((l) => l.startsWith(line));
+    assert.ok(at > 0, r.stdout);
+    assert.ok(out[at + 1].startsWith("AGREEMENT:"), "the line sits right above the headline");
+    assert.ok(!/% less\)/.test(r.stdout), "no saving headlined");
+    const json = JSON.parse(readFileSync(join(dir, "clearbar-result.json"), "utf8"));
+    assert.ok(json.verdict.too_few_rows.startsWith(line));
+    const html = readFileSync(join(dir, "clearbar-report.html"), "utf8");
+    assert.ok(html.includes(line) && !/% less\)/.test(html));
+  });
+}
+
+test("run --logs --example (200 rows): no TOO FEW ROWS line, the saving is shown", (t) => {
+  const dir = temp(t);
+  const r = cli(["run", "--logs", "--example", "--fake"], dir);
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(!r.stdout.includes("TOO FEW ROWS"));
+  assert.match(r.stdout, /% less\)/);
+});

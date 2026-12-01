@@ -51,10 +51,10 @@ export function agreementHtml(result, { simulated = false, skipped: skip = {} } 
 
   const saving = v.model && v.baseline_cost_per_1k_tasks ? 1 - v.cost_per_1k_tasks / v.baseline_cost_per_1k_tasks : null;
   const box = v.model
-    ? `<div class="verdict"><h2>Closest to your current model: <code>${esc(v.model)}</code></h2>
+    ? `<div class="verdict">${v.too_few_rows ? `<p><b>${esc(v.too_few_rows)}</b></p>` : ""}<h2>Closest to your current model: <code>${esc(v.model)}</code></h2>
 <p>${esc(v.line)}</p>
 ${v.meets_bar ? "" : `<p>No candidate agrees on ${pc(result.threshold)} of rows (your bar); this is the closest.</p>`}
-<p><b>Cost per 1,000 tasks</b>, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for <code>${esc(result.baseline)}</code>${saving != null && saving > 0 ? ` (${pc(saving)} less)` : ""}.</p>
+<p><b>Cost per 1,000 tasks</b>, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for <code>${esc(result.baseline)}</code>${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.</p>
 <p><b>This is not a switch verdict yet.</b> A row where they differ may be the candidate's mistake or your current model's. Decide the ${result.decisions_needed} row${result.decisions_needed === 1 ? "" : "s"} marked "decision needed" below (where a candidate in the running differs${result.decisions_optional ? `; the other ${result.decisions_optional} are optional` : ""}), save the decisions, then run <code>clearbar rescore --labels clearbar-labels.json</code>.</p></div>`
     : `<div class="verdict"><h2>${esc(v.line)}</h2></div>`;
 

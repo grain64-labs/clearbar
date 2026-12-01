@@ -4,6 +4,10 @@
 // rows where it differs. It never says "not worse", never names a switch and never prices a saving on the bill: those
 // come only in mode "labelled", after every disagreement row has a decision.
 import { pc, usd, DOCS_URL } from "./verdict.mjs";
+import { minRowsToMatch } from "../lib/stats.mjs";
+
+/** Under the rows a match needs (the labelled path's rule), one line every surface carries, and no saving is headlined (CHE-539 item 2). */
+export const tooFewLogRowsLine = (rows, margin = 0.05) => `TOO FEW ROWS: ${rows} logged row${rows === 1 ? "" : "s"}. A switch needs ${minRowsToMatch(margin)} or more even when every answer agrees, so read these numbers as a first look only. Export more logged calls (100 is a good start).`;
 
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
@@ -64,6 +68,7 @@ export function agreementResult(result, { rows, cell }) {
         cost_per_1k_tasks: lead.cost_per_1k_tasks,
         baseline_cost_per_1k_tasks: base.cost_per_1k_tasks,
         line: agreementLine(lead.agreement),
+        too_few_rows: lead.agreement.rows < minRowsToMatch(result.margin ?? 0.05) ? tooFewLogRowsLine(lead.agreement.rows, result.margin ?? 0.05) : null,
       }
     : { kind: "agreement", model: null, line: "No candidate finished a row." };
   // M10 part 4: a decision is required only on rows where a candidate still in the running differs (one that meets
@@ -110,11 +115,12 @@ export function agreementTerminal(result, { simulated = false, files = null } = 
   }
   L.push("");
   const v = result.verdict;
+  if (v.too_few_rows) L.push(v.too_few_rows);
   if (v.model) {
     L.push(`AGREEMENT: ${v.model}. ${v.line}`);
     if (!v.meets_bar) L.push(`  No candidate agrees on ${pc(result.threshold)} of rows (your bar); this is the closest.`);
     const saving = v.baseline_cost_per_1k_tasks ? 1 - v.cost_per_1k_tasks / v.baseline_cost_per_1k_tasks : null;
-    L.push(`  Cost per 1,000 tasks, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for ${result.baseline}${saving != null && saving > 0 ? ` (${pc(saving)} less)` : ""}.`);
+    L.push(`  Cost per 1,000 tasks, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for ${result.baseline}${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.`);
   } else L.push(`AGREEMENT: ${v.line}`);
   L.push(`  This is not a switch verdict yet. ${result.decisions_needed} row${result.decisions_needed === 1 ? "" : "s"} where a candidate in the running differs need${result.decisions_needed === 1 ? "s" : ""} your decision: is your model's answer right?${result.decisions_optional ? ` (${result.decisions_optional} more, where only a weaker candidate differs, are optional.)` : ""} Decide them in the report, save the decisions, then run:`);
   L.push(`    clearbar rescore --labels clearbar-labels.json`);
