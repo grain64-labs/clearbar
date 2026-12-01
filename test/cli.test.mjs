@@ -99,11 +99,12 @@ test("100-row CSV, simulated: verdict, report, result; cost to the micro-dollar;
   assert.ok(Math.abs(res.run_cost_usd - total) <= 1e-6);
   // pinned from the first run of this fixture: a change here means the maths or the fixture moved
   assert.equal(res.verdict.model, "deepseek/deepseek-v4.1-flash");
-  assert.equal(res.run_cost_usd, 0.04746);
+  assert.equal(res.run_cost_usd, 0.061147);
 
   const again = cli(RUN, dir);
   assert.equal(again.status, 0, again.stderr);
   assert.match(again.stderr, /700 of 700 calls reused from \.clearbar\//);
+  assert.ok(!/paid for earlier/.test(again.stderr), "a simulated run paid for nothing (M9 pass 3 item 4)");
   const res2 = JSON.parse(readFileSync(join(dir, "clearbar-result.json"), "utf8"));
   assert.equal(res2.run_cost_usd, res.run_cost_usd);
   assert.equal(res2.verdict.model, res.verdict.model);
@@ -115,6 +116,8 @@ test("promptfoo tests file with is-json and contains asserts runs", () => {
   assert.equal(r.status, 0, r.stderr);
   const res = JSON.parse(readFileSync(join(dir, "clearbar-result.json"), "utf8"));
   assert.equal(res.dataset.rows, 12);
+  // M9 pass 3 item 2: under 52 rows the CLI says no switch verdict is possible before it spends anything.
+  assert.match(r.stderr, /With 12 rows no cheaper model can be shown to match \(the test needs 52 or more, even with identical answers\): this run shows pass rates and cost only\./);
   assert.equal(res.clearbar.data_format, "promptfoo");
   assert.ok(res.clearbar.unsettled.length >= 0);
 });

@@ -13,12 +13,11 @@ const VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.u
 
 const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your own data?
 
-  clearbar demo [--dataset banking77|sentiment] [--bill 500/mo] [--volume 50000/mo] [--report]
+  clearbar demo [--dataset banking77|sentiment] [--bill 500/mo] [--report]
       Prints a stored real verdict. No key, no model call.
       --dataset   banking77 (default): 150 bank customer messages, 77 intents; the cheapest
                   models fail and one passes. sentiment: 300 Amazon reviews; nearly all pass.
       --bill      your monthly bill for this task in dollars (default 500/mo), for the saving
-      --volume    tasks per month, for a saving in tasks instead
       --report    also writes clearbar-demo-report.html.
 
   clearbar run --data pairs.csv --prompt prompt.txt --baseline <model id> [options]
@@ -28,10 +27,10 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --prompt      a text file: the system prompt (the row's input is the user message), or a
                     template with {{input}} / {{any column}} that becomes the user message
       --baseline    the OpenRouter model id you use today, e.g. openai/gpt-6.1-sol
-      --candidates  auto (default: up to 6 cheaper models from the live list) or id,id,...
+      --candidates  auto (default: up to 6 cheaper current text models from the live list,
+                    each printed with its reason) or id,id,...
       --bar         pass rate a model must reach, 0-1 (default 0.9)
       --margin      how much worse than the baseline still counts as the same, 0-0.5 (default 0.05)
-      --volume      your tasks per month, e.g. 50000/mo, for the monthly saving
       --bill        what this task costs you a month today, e.g. 500/mo, for the saving on it
       --max-spend   stop before spending more than this many dollars (default 2)
       --fake        simulated run: no key, no model call, no spend (try the tool, run the tests)

@@ -2,9 +2,10 @@
 import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve, basename, join } from "node:path";
 import { runResumable } from "../lib/resume.mjs";
+import { minRowsToMatch, tooFewRowsLine } from "../lib/stats.mjs";
 import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/openrouter.mjs";
 import { loadData, InputError } from "./importers.mjs";
-import { autoCandidates, suggest } from "./candidates.mjs";
+import { pickCandidates, suggest } from "./candidates.mjs";
 import { makeFakeTransport, fakeModels, fakePriceDate, withDemoRates, FAKE_OFFLINE_ERROR } from "./fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
 import { html } from "./html.mjs";
@@ -38,7 +39,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   try { bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new UsageError(e.message); }
   const promptText = readFileSync(resolve(cwd, String(args.prompt)), "utf8");
   const data = loadData(resolve(cwd, String(args.data)), promptText);
-  if (data.rows.length < 30) err(`note: ${data.rows.length} rows. A paired verdict needs more than a handful; 100 or more is a good start.`);
+  if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Add rows (${minRowsToMatch(margin)} or more; 100 is a good start) to get a switch verdict.`);
 
   // The key: the environment only. It goes into the Authorization header and nowhere else.
   const key = simulated ? null : env.OPENROUTER_API_KEY;
@@ -66,9 +67,11 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   let candidates;
   const cand = args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
   if (cand === "auto") {
-    candidates = autoCandidates(models, baseline);
-    if (!candidates.length) throw new UsageError(`no model on the list is cheaper than ${baseline}; name candidates with --candidates a,b,c`);
-    err(`auto candidates (newest cheaper text model per provider, up to 6): ${candidates.join(", ")}`);
+    const picked = pickCandidates(models, baseline);
+    candidates = picked.map((c) => c.id);
+    if (!candidates.length) throw new UsageError(`no current text model on the list is cheaper than ${baseline}; name candidates with --candidates a,b,c`);
+    err(`auto candidates (published verdict picks, then the cheapest current text model per price tier below the baseline, up to 6):`);
+    for (const c of picked) err(`  ${c.id}  (${c.reason})`);
   } else {
     candidates = cand.split(",").map((s) => s.trim()).filter(Boolean).filter((c) => c !== baseline);
     for (const c of candidates) if (!ids.has(c)) throw notListed("--candidates:", c);
@@ -107,7 +110,8 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     if (tenth > shown) { shown = tenth; err(`  ${m[1]}/${m[2]} calls done${simulated ? "" : ", $" + m[3] + " spent this run"}`); }
   };
   const r = await runResumable({ config, rows: data.rows, apiKey: key, transport, prices, checkpoint, cap, concurrency, log, now });
-  if (r.resumedCells) err(`${r.resumedCells} of ${calls} calls reused from .clearbar/ (paid for earlier, not paid again)`);
+  // M9 pass 3 item 4: a simulated run paid for nothing, so its cache line says only where the calls came from.
+  if (r.resumedCells) err(`${r.resumedCells} of ${calls} calls reused from .clearbar/${simulated ? "" : " (paid for earlier, not paid again)"}`);
   if (r.status === "estimate_exceeds_cap") {
     throw new UsageError(`a probe of the first rows puts the whole run at about $${r.estimate_usd ?? "?"}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
   }

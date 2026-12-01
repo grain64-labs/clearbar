@@ -55,7 +55,7 @@ VERDICT: switch to openai/gpt-6.1-terra.
   Open: openai/gpt-6-luna got 8 rows wrong that openai/gpt-6.1-sol got right and 2 the other way; 150 rows are too few to call that within 5 points. If the pattern holds, 1,800 more rows would settle it.
 ```
 
-`--bill 2000/mo` restates the saving against your own bill, and `--volume 50000/mo` in tasks a month. `clearbar demo --dataset sentiment` prints the other stored verdict: 300 Amazon reviews, where nearly every model passes and Mistral Small is 94% cheaper (https://clearbar.grain64.com/verdicts/amazon-sentiment/).
+`--bill 2000/mo` restates the saving against your own bill. `clearbar demo --dataset sentiment` prints the other stored verdict: 300 Amazon reviews, where nearly every model passes and Mistral Small is 94% cheaper (https://clearbar.grain64.com/verdicts/amazon-sentiment/).
 
 ## Run it on your own rows
 
@@ -92,11 +92,10 @@ A row passes when the answer equals `expected` (ignoring case, extra spaces, sur
 | Flag | Meaning |
 |---|---|
 | `--baseline <id>` | the OpenRouter model id you use today |
-| `--candidates auto` or `id,id,...` | `auto` (the default) takes up to 6 cheaper text models from the live OpenRouter list, the newest per provider, and prints which |
+| `--candidates auto` or `id,id,...` | `auto` (the default) takes up to 6 current general text models cheaper than your baseline from the live OpenRouter list: the published verdicts' winners first, then the cheapest per price tier, a different provider per pick where it can, with no vision, code or domain variants. It prints each pick with its reason |
 | `--bar 0.9` | the pass rate a model must reach |
 | `--margin 0.05` | how much worse than the baseline still counts as the same (5 points) |
 | `--bill 500/mo` | what this task costs you a month today, for the saving on that bill |
-| `--volume 50000/mo` | your tasks a month, for the monthly saving |
 | `--max-spend 2` | dollars; the run stops before it spends more |
 | `--fake` | simulated run, no key, no model call, no spend |
 
