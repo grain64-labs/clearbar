@@ -124,3 +124,16 @@ test("run --example: the bundled rows run simulated with no file of your own", (
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /--example brings its own rows/);
 });
+
+test("scan: a bare two-character id like \"o3\" is found (the deadline page's grep finds it too)", async () => {
+  const { mkdtempSync, writeFileSync, readFileSync: rf } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { listFiles, findIds, makeResolver } = await import("../src/scan.mjs");
+  const dir = mkdtempSync(join(tmpdir(), "scan-o3-"));
+  writeFileSync(join(dir, "a.py"), 'A = "o3"\nB = "go3"\nC = "o3x"\n');
+  const guard = JSON.parse(rf(new URL("./fixtures/guard-v1.json", import.meta.url), "utf8"));
+  const found = findIds(dir, listFiles(dir), makeResolver(guard));
+  const keys = [...(found.keys ? found.keys() : Object.keys(found))];
+  assert.ok(keys.some((k) => /(^|\/)o3$/.test(k)), "o3 found: " + keys.join(","));
+});

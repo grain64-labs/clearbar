@@ -73,7 +73,7 @@ export function makeResolver(guard) {
   return (tok) => {
     let t = tok.replace(/[.:/-]+$/, "");
     if (t.startsWith("models/")) t = t.slice(7);
-    if (t.length < 3 || FILE_EXT.test(t)) return null;
+    if ((t.length < 3 && !/^o\d$/i.test(t)) || FILE_EXT.test(t)) return null; // bare "o3"/"o1" are real pins
     if (t.includes("/")) {
       if (!PROVIDERS.test(t.split("/")[0].toLowerCase())) return null;
     } else if (!BARE.test(t.toLowerCase()) || !/[-.\d]/.test(t) || !/\d/.test(t)) return null;
