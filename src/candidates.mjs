@@ -5,7 +5,8 @@
 //   1. The pool: current general text models on the live OpenRouter list that cost less than the baseline. Not in the
 //      pool: vision-first, audio, image, code and domain variants (-vl, omni, coder, -legal ...), safety classifiers,
 //      previews and experiments, dated snapshots of a model that is also listed undated, routed or ":" variants, and
-//      models from an older generation than the baseline (listed, or dated in their id, more than a year before it).
+//      models from an older generation than the baseline (listed, or dated in their id, more than a year before it),
+//      and, when the baseline's date is known, models whose date is not.
 //   2. The published verdicts' picks first, when they are in the pool ("won 2 public verdicts").
 //   3. The other slots go across the price tiers between the cheapest model in the pool and the baseline, cheapest
 //      tier first, one provider per pick where the tier allows it.
@@ -71,7 +72,7 @@ export function pool(models, baselineId) {
   const ids = new Set(models.map((m) => m.id));
   const since = ageMs(base) ? ageMs(base) - YEAR_MS : null;
   return models.filter((m) => m.id !== baselineId && eligible(m) && generalTextId(m.id) && !snapshotOf(m.id, ids)
-    && blended(m) < bar && (since == null || !ageMs(m) || ageMs(m) >= since));
+    && blended(m) < bar && (since == null || (ageMs(m) != null && ageMs(m) >= since)));
 }
 
 /**
