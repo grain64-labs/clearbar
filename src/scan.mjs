@@ -21,6 +21,9 @@ export const groupLogsLine = (g) => g.live === false ? null : logsLine(g.why ===
 /** The same run, simulated on the bundled example rows: no key, no file of your own, no spend. */
 export const exampleLine = (baseline) => `${NPX} run --example --baseline ${baseline} --fake`;
 export const scanLine = () => `${NPX} scan`;
+/** The switch Action: the same verdict every month in the user's CI, a pull request when a cheaper model clears. */
+export const ACTION_USES = "grain64-labs/clearbar/switch@v21";
+export const actionLine = (utm) => `Every month in CI, with a pull request that swaps the id when a cheaper model passes your rows: uses: ${ACTION_USES} (one workflow file: ${REPO}?utm_source=${utm}&utm_campaign=switch#the-switch-action)`;
 
 export class ScanError extends Error {}
 
@@ -55,7 +58,7 @@ export function listFiles(root, targets = ["."]) {
 // ---- 2. What counts as a model id ----
 const PROVIDERS = /^(?:openai|anthropic|google|meta-llama|mistralai|deepseek|x-ai|qwen|cohere|amazon|microsoft|nvidia|perplexity|moonshotai|z-ai|minimax|ai21|nousresearch)$/;
 const BARE = /^(?:gpt|o\d|chatgpt|claude|gemini|gemma|llama|mistral|mixtral|ministral|codestral|deepseek|qwen|command|grok|glm|kimi|phi|nova|sonar)[a-z0-9._:-]*$/;
-const TOKEN = /[A-Za-z0-9][A-Za-z0-9._:/-]*/g;
+export const TOKEN = /[A-Za-z0-9][A-Za-z0-9._:/-]*/g;
 const VARIANT = /:(free|extended|online|nitro|floor|thinking|exacto|batch|beta)$/;
 const DATESUF = /-(?:20\d{2}-\d{2}-\d{2}|20\d{6}|\d{4})$/;
 const FILE_EXT = /\.(?:json|py|ts|tsx|js|jsx|mjs|md|ya?ml|toml|txt|csv|png|svg|html)$/i;
@@ -96,7 +99,7 @@ export function makeResolver(guard) {
 // A vendor-less id (o3, gpt-5, claude-3-5-haiku) is a pin only in model context: inside a quoted string, or in a config
 // file (.env, yaml, toml, json) after `=` or `:` or as a yaml list item. `const o3 = 1` is a code identifier, not a pin.
 // A vendor slug (openai/o3) counts wherever it stands.
-const CONFIG = /(?:\.ya?ml|\.toml|\.json)$|(?:^|[\\/])\.env[^\\/]*$/i;
+export const CONFIG = /(?:\.ya?ml|\.toml|\.json)$|(?:^|[\\/])\.env[^\\/]*$/i;
 export function modelContext(line, index, config) {
   const before = line.slice(0, index);
   if (/["'`]$/.test(before)) return true;
@@ -265,6 +268,7 @@ export function textReport(j, { guard, files, today }) {
   } else if (j.orphans.length || ret.length) {
     L.push("", `Pick the model you will move to and test cheaper ones on your own rows:`, `  ${runLine("<the model you will move to>")}`);
   }
+  if (j.groups.length) L.push("", actionLine("scan"));
   L.push("", `Guide: ${REPO}?utm_source=scan&utm_campaign=scan · all dates: https://clearbar.grain64.com/guard/?utm_source=scan`);
   return L.join("\n");
 }
@@ -319,6 +323,7 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
       L.push("```", runLine(g.baseline), "```", "");
     }
     L.push(`No rows yet? \`${exampleLine(j.groups[0].baseline)}\` runs it simulated on bundled example rows (no key, no spend).`);
+    L.push("", `**Every month, as a pull request:** add \`uses: ${ACTION_USES}\` to a workflow; it runs this verdict on your rows with your key and opens a pull request that swaps the id when a cheaper model passes. [The workflow file](${REPO}?utm_source=action&utm_campaign=switch#the-switch-action)`);
   }
   L.push("", "### Cheapest model that passed, per public verdict", "", "| Task | Verdict | Cheapest passing | Cost per successful task | vs baseline |", "|---|---|---|---|---|");
   for (const v of j.shown) {

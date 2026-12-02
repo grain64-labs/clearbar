@@ -1,10 +1,10 @@
 {
   "name": "clearbar",
-  "version": "20.0.0",
+  "version": "21.0.0",
   "description": "Find the cheapest LLM that is safe to switch to, on your own data, with your own OpenRouter key: a paired test, cost per successful task with retries, and a self-contained report.",
   "type": "module",
   "bin": { "clearbar": "bin/clearbar.mjs" },
-  "files": ["bin", "src", "lib", "demo", "examples", "test", "action.yml", "README.md", "LICENSE"],
+  "files": ["bin", "src", "lib", "demo", "examples", "test", "action.yml", "switch", "README.md", "LICENSE"],
   "engines": { "node": ">=20" },
   "scripts": { "test": "node --test test/*.test.mjs" },
   "license": "Apache-2.0",

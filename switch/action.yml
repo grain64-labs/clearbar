@@ -1,0 +1,174 @@
+name: clearbar switch
+description: Tests cheaper LLMs on the rows in your repo with your own OpenRouter key and, when one is shown to be as good, opens a pull request that swaps the pinned model id, with the verdict, the monthly saving and the failed rows.
+author: Clearbar
+branding:
+  icon: git-pull-request
+  color: blue
+
+inputs:
+  data:
+    description: Your rows, relative to the repository root (.csv or .jsonl with input and expected, or a promptfoo tests file). Use this or logs.
+    required: false
+    default: ""
+  prompt:
+    description: With data, the prompt file (or the prompt text itself).
+    required: false
+    default: ""
+  logs:
+    description: Instead of data, a chat-log export in the repo (OpenAI chat logs, Langfuse or Helicone). Your logged model's replies are the reference.
+    required: false
+    default: ""
+  labels:
+    description: With logs, your decisions file (clearbar-labels.json, saved from the report). Without it a log run gives agreement only and never opens a pull request.
+    required: false
+    default: ""
+  baseline:
+    description: The OpenRouter model id you use today (required with data; with logs, the model behind most calls by default).
+    required: false
+    default: ""
+  candidates:
+    description: auto (up to 6 cheaper current models), or ids separated by commas, or both.
+    required: false
+    default: "auto"
+  bar:
+    description: Pass rate a model must reach, 0 to 1.
+    required: false
+    default: "0.9"
+  margin:
+    description: How much worse than the baseline still counts as the same, 0 to 0.5.
+    required: false
+    default: "0.05"
+  bill:
+    description: What this task costs you a month today, e.g. 500/mo, for the saving in dollars.
+    required: false
+    default: ""
+  volume:
+    description: Tasks a month, e.g. 50k/mo, for the saving in dollars.
+    required: false
+    default: ""
+  max-spend:
+    description: Stop before spending more than this many dollars of your OpenRouter credit on one run.
+    required: false
+    default: "2"
+  paths:
+    description: Space-separated files or folders where the model id may be pinned (default the whole repository).
+    required: false
+    default: "."
+  open-pr:
+    description: Set to "false" for the job summary and the patch only; the swap is left in the working tree for a step of your own (nothing is committed or pushed).
+    required: false
+    default: "true"
+  fake:
+    description: Set to "true" for a simulated run (no key, no model call, no spend) to try the workflow.
+    required: false
+    default: "false"
+  openrouter-api-key:
+    description: Your OpenRouter key, from a repository secret. You can set OPENROUTER_API_KEY in the step's env instead.
+    required: false
+    default: ""
+  github-token:
+    description: The token that opens the pull request.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  verdict:
+    description: switch, move (the model you use is no longer listed), keep, or agreement (a log run with no decisions yet).
+    value: ${{ steps.switch.outputs.verdict }}
+  pick:
+    description: The model id the pull request switches to (empty when there is none).
+    value: ${{ steps.switch.outputs.pick }}
+  pull-request:
+    description: The pull request's URL (empty when none was opened).
+    value: ${{ steps.switch.outputs.pull-request }}
+
+runs:
+  using: composite
+  steps:
+    - id: verdict
+      shell: bash
+      env:
+        CB_DATA: ${{ inputs.data }}
+        CB_PROMPT: ${{ inputs.prompt }}
+        CB_LOGS: ${{ inputs.logs }}
+        CB_LABELS: ${{ inputs.labels }}
+        CB_BASELINE: ${{ inputs.baseline }}
+        CB_CANDIDATES: ${{ inputs.candidates }}
+        CB_BAR: ${{ inputs.bar }}
+        CB_MARGIN: ${{ inputs.margin }}
+        CB_BILL: ${{ inputs.bill }}
+        CB_VOLUME: ${{ inputs.volume }}
+        CB_MAX_SPEND: ${{ inputs.max-spend }}
+        CB_FAKE: ${{ inputs.fake }}
+        CB_KEY: ${{ inputs.openrouter-api-key }}
+      run: |
+        # 1. The verdict, run in the runner's temp folder so nothing but the swap ever touches the repository.
+        set -euo pipefail
+        out="${RUNNER_TEMP:-/tmp}/clearbar"
+        mkdir -p "$out"
+        echo "dir=$out" >> "$GITHUB_OUTPUT"
+        cb() { node "$GITHUB_ACTION_PATH/../bin/clearbar.mjs" "$@"; }
+        if [ -n "${CB_KEY:-}" ]; then export OPENROUTER_API_KEY="$CB_KEY"; fi
+        unset CB_KEY
+        ws="${GITHUB_WORKSPACE:-$PWD}"
+        args=(run --candidates "${CB_CANDIDATES:-auto}" --bar "${CB_BAR:-0.9}" --margin "${CB_MARGIN:-0.05}" --max-spend "${CB_MAX_SPEND:-2}" --json clearbar-result.json --report clearbar-report.html)
+        if [ -n "${CB_LOGS:-}" ]; then
+          args+=(--logs "$ws/$CB_LOGS")
+        elif [ -n "${CB_DATA:-}" ]; then
+          if [ -z "${CB_PROMPT:-}" ] || [ -z "${CB_BASELINE:-}" ]; then echo "::error::clearbar: with data, set prompt and baseline too"; exit 2; fi
+          prompt="$CB_PROMPT"; if [ -f "$ws/$CB_PROMPT" ]; then prompt="$ws/$CB_PROMPT"; fi
+          args+=(--data "$ws/$CB_DATA" --prompt "$prompt")
+        else
+          echo "::error::clearbar: set data (rows with expected answers) or logs (a chat-log export) to a file in the repository"; exit 2
+        fi
+        if [ -n "${CB_BASELINE:-}" ]; then args+=(--baseline "$CB_BASELINE"); fi
+        if [ -n "${CB_BILL:-}" ]; then args+=(--bill "$CB_BILL"); fi
+        if [ -n "${CB_VOLUME:-}" ]; then args+=(--volume "$CB_VOLUME"); fi
+        if [ "${CB_FAKE:-false}" = "true" ]; then args+=(--fake); fi
+        cd "$out"
+        cb "${args[@]}"
+        result=clearbar-result.json
+        if [ -n "${CB_LOGS:-}" ] && [ -n "${CB_LABELS:-}" ]; then
+          rargs=(rescore --labels "$ws/$CB_LABELS" --result clearbar-result.json --json clearbar-labelled.json --report clearbar-labelled-report.html)
+          if [ -n "${CB_BILL:-}" ]; then rargs+=(--bill "$CB_BILL"); fi
+          if [ -n "${CB_VOLUME:-}" ]; then rargs+=(--volume "$CB_VOLUME"); fi
+          cb "${rargs[@]}"
+          result=clearbar-labelled.json
+        fi
+        echo "result=$result" >> "$GITHUB_OUTPUT"
+    - id: switch
+      shell: bash
+      env:
+        CB_DIR: ${{ steps.verdict.outputs.dir }}
+        CB_RESULT: ${{ steps.verdict.outputs.result }}
+        CB_PATHS: ${{ inputs.paths }}
+        CB_OPEN_PR: ${{ inputs.open-pr }}
+        CB_BILL: ${{ inputs.bill }}
+        CB_VOLUME: ${{ inputs.volume }}
+        CB_DATA: ${{ inputs.data }}
+        CB_PROMPT: ${{ inputs.prompt }}
+        CB_LOGS: ${{ inputs.logs }}
+        CB_LABELS: ${{ inputs.labels }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        # 2. When a candidate clears: swap the pinned id, then branch, push and open the pull request. Else the summary only.
+        set -euo pipefail
+        unset OPENROUTER_API_KEY
+        cd "$CB_DIR"
+        args=(switch --result "$CB_RESULT" --repo "${GITHUB_WORKSPACE:-$PWD}" --out "$CB_DIR" --paths "${CB_PATHS:-.}" --open-pr "${CB_OPEN_PR:-true}" --exclude "${CB_DATA:-} ${CB_PROMPT:-} ${CB_LOGS:-} ${CB_LABELS:-}")
+        if [ -n "${CB_BILL:-}" ]; then args+=(--bill "$CB_BILL"); fi
+        if [ -n "${CB_VOLUME:-}" ]; then args+=(--volume "$CB_VOLUME"); fi
+        node "$GITHUB_ACTION_PATH/../bin/clearbar.mjs" "${args[@]}"
+    - if: always() && steps.verdict.outputs.dir != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: clearbar-verdict
+        path: |
+          ${{ steps.verdict.outputs.dir }}/clearbar-report.html
+          ${{ steps.verdict.outputs.dir }}/clearbar-result.json
+          ${{ steps.verdict.outputs.dir }}/clearbar-labelled-report.html
+          ${{ steps.verdict.outputs.dir }}/clearbar-labelled.json
+          ${{ steps.verdict.outputs.dir }}/pr-body.md
+          ${{ steps.verdict.outputs.dir }}/summary.md
+          ${{ steps.verdict.outputs.dir }}/clearbar-switch.patch
+        if-no-files-found: ignore

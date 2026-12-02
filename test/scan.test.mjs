@@ -181,3 +181,15 @@ test("scan --format github: one scanned file reads singular, with and without id
     assert.ok(!summary.includes("1 scanned files"));
   }
 });
+
+test("scan points to the switch Action in the terminal and the job summary (CHE-559)", async () => {
+  const r = cli(SCAN);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /uses: grain64-labs\/clearbar\/switch@v21 \(one workflow file: https:\/\/github\.com\/grain64-labs\/clearbar\?utm_source=scan&utm_campaign=switch#the-switch-action\)/);
+  const dir = mkdtempSync(join(tmpdir(), "scan-gh-"));
+  const env = { GITHUB_WORKSPACE: REPO, GITHUB_STEP_SUMMARY: join(dir, "summary.md"), GITHUB_OUTPUT: join(dir, "out.txt") };
+  await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01" }, { out: () => {}, env });
+  const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
+  assert.match(summary, /\*\*Every month, as a pull request:\*\* add `uses: grain64-labs\/clearbar\/switch@v21`/);
+  assert.match(summary, /utm_source=action&utm_campaign=switch#the-switch-action/);
+});

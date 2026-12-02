@@ -148,7 +148,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   const sum = summarize(labelled, { volume, bill });
   const simulated = !!(result.clearbar && result.clearbar.simulated);
   const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-labelled-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-labelled.json") };
-  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.json" : String(args.labels), volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled } };
+  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.json" : String(args.labels), volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
   writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, modeNote: labelled.mode_note }));
   out(`MODE: labelled. ${labelled.mode_note}\n`);

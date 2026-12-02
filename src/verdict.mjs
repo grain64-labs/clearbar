@@ -50,7 +50,29 @@ export function summarize(result, { volume = null, bill = null } = {}) {
     const after = r2(bill * (pick.cost_per_success / base.cost_per_success));
     onBill = { bill_usd: r2(bill), pick_usd: after, saving_usd: r2(bill - after) };
   }
-  return { kind: v.kind, base, pick, margin, unsettled, monthly, bill: onBill };
+  // CHE-559 part 0: a baseline that has left the OpenRouter list cannot be kept. With no cheaper match, the verdict names
+  // the cheapest candidate that passes instead: first one shown to be as good (paired) and at the bar, else one at the bar.
+  let gone = null;
+  if (!pick && result.baseline_price_source === "last_listed") {
+    const byCost = result.models.filter((m) => !m.is_baseline && m.cost_per_success != null && m.pass_rate >= result.threshold).sort((a, b) => a.cost_per_success - b.cost_per_success);
+    const matched = byCost.find((m) => m.paired && m.paired.non_inferior) || null;
+    gone = { model: result.baseline, pick: matched || byCost[0] || null, matched: !!matched };
+  }
+  return { kind: v.kind, base, pick, margin, unsettled, monthly, bill: onBill, gone };
+}
+
+/** The headline when the baseline is no longer on the list: never "keep" it. */
+export function goneLines(result, sum) {
+  const g = sum.gone, b = sum.base, p = g.pick;
+  const L = [`VERDICT: ${g.model} is no longer on the OpenRouter list, so keeping it is not an option.`];
+  if (!p) {
+    L.push(`  No candidate reached your bar of ${pc(result.threshold)} on these rows. Try other candidates: --candidates <id>,auto`);
+    return L;
+  }
+  L.push(`  Cheapest candidate that passes: ${p.model}, pass rate ${pc(p.pass_rate)} (95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)}, bar ${pc(result.threshold)}), ${usd(p.cost_per_success)} per successful task, retries counted.`);
+  L.push(g.matched ? `  Paired test: ${pairedLine(p, result)}.` : `  It is not shown to be as good as ${g.model} on these rows (${pairedLine(p, result)}); check its failed rows before you move.`);
+  if (b.cost_per_success != null) L.push(`  ${g.model} was ${usd(b.cost_per_success)} per successful task at its last listed price${result.baseline_price_date ? ` (${result.baseline_price_date})` : ""}, which is no longer on offer.`);
+  return L;
 }
 
 export const pc = (x) => (x * 100).toFixed(1) + "%";
@@ -100,6 +122,8 @@ export function terminal(result, sum, { simulated = false, files = null, header 
     L.push(`  Cost per successful task, retries counted: ${usd(p.cost_per_success)} vs ${usd(b.cost_per_success)} (${pc(result.verdict.saving_pct)} less).`);
     if (sum.bill) L.push(`  On a ${dollars(sum.bill.bill_usd)}/month bill for this task: you would pay ${money(sum.bill.pick_usd)}, saving ${money(sum.bill.saving_usd)} a month.`);
     if (sum.monthly) L.push(`  At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month: ${money(sum.monthly.baseline_usd)} -> ${money(sum.monthly.pick_usd)}, saving ${money(sum.monthly.saving_usd)} a month.`);
+  } else if (sum.gone) {
+    L.push(...goneLines(result, sum));
   } else {
     L.push(`VERDICT: keep ${result.baseline}. No cheaper candidate is shown to be as good on these rows at your bar.`);
     L.push(`  Baseline: ${pc(b.pass_rate)}, 95% interval ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}, ${usd(b.cost_per_success)} per successful task, retries counted.`);

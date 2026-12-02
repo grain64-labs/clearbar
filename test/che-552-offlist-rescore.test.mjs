@@ -37,7 +37,10 @@ test("rescore of an off-list baseline run names the last-listed date (terminal, 
   assert.equal(s.status, 0, s.stderr);
   assert.match(s.stdout + s.stderr, /prices of [\d-]+ \(your current model x\/gone-model: last listed 2026-11-22/);
   assert.match(readFileSync(join(dir, "clearbar-labelled-report.html"), "utf8"), /last listed 2026-11-22/);
-  assert.equal(JSON.parse(readFileSync(join(dir, "clearbar-labelled.json"), "utf8")).baseline_price_date, "2026-11-22");
+  const lab = JSON.parse(readFileSync(join(dir, "clearbar-labelled.json"), "utf8"));
+  assert.equal(lab.baseline_price_date, "2026-11-22");
+  assert.match(lab.baseline_price_note, /last listed 2026-11-22/);
+  assert.match(lab.cost_note, /retries included/);
 });
 
 test("a listed baseline: unchanged wording, no baseline_price fields", () => {

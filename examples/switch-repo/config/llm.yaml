@@ -1,0 +1,6 @@
+# Which model each job uses.
+reviews:
+  model: openai/gpt-6.1-sol
+  max_tokens: 5
+batch_backfill:
+  model: openai/gpt-6.1-sol:nitro

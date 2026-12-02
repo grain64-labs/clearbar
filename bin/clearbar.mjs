@@ -11,6 +11,7 @@ import { FatalRunError } from "../lib/engine.mjs";
 import { scan, ScanError } from "../src/scan.mjs";
 import { rescore, RescoreError } from "../src/rescore.mjs";
 import { verdictCommand, PromptfooError } from "../src/promptfoo-results.mjs";
+import { switchCommand, SwitchError } from "../src/switch.mjs";
 
 import { VERSION } from "../src/version.mjs";
 
@@ -80,6 +81,16 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       gives the same paired verdict: pass and fail are your own promptfoo asserts, cost is the
       cost promptfoo wrote. No key, no model call.
 
+  clearbar switch [--result clearbar-result.json] [--open-pr]
+      After a run (or a rescore: --result clearbar-labelled.json): when a cheaper candidate is shown
+      to be as good, swaps the baseline id where your code pins it and writes pr-body.md, summary.md
+      and clearbar-switch.patch. --open-pr (the GitHub Action) commits on a branch, pushes, and opens
+      the pull request with GITHUB_TOKEN. Nothing clears: the summary only, no change.
+      Action: uses: grain64-labs/clearbar/switch@v21   (https://clearbar.grain64.com/docs#action)
+      --repo      the repository folder (default here)     --out   where the files go (default here)
+      --paths     folders or files to scan for the pin      --exclude  files never rewritten
+      --bill, --volume  for the monthly saving              --base  the branch the PR targets
+
   The key is read from OPENROUTER_API_KEY only, sent only to OpenRouter, and written nowhere.
   Finished calls are kept in ./.clearbar/ so a re-run never pays twice.
   Writes clearbar-report.html and clearbar-result.json in the current folder.
@@ -109,6 +120,7 @@ export const FLAGS = {
   demo: ["dataset", "bill", "volume", "report"],
   run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report"],
   rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
+  switch: ["result", "repo", "out", "paths", "exclude", "open-pr", "base", "bill", "volume"],
   verdict: ["promptfoo", "example", "baseline", "candidates", "bar", "margin", "bill", "volume", "title", "json", "report"],
 };
 const ALIASES = { scan: { json: "--format json", github: "--format github", text: "--format text", "fail-on": "--fail-within 30", dir: "a path after scan: clearbar scan ./src" }, run: { "dry-run": "--fake", key: "OPENROUTER_API_KEY in the environment", model: "--baseline", models: "--candidates" } };
@@ -165,13 +177,14 @@ async function main() {
   if (cmd === "run") { await run(args, { env: process.env }); return; }
   if (cmd === "rescore") { rescore(args); return; }
   if (cmd === "verdict") { verdictCommand(args); return; }
+  if (cmd === "switch") { await switchCommand(args, { env: process.env }); return; }
   if (cmd === "scan") { process.exitCode = await scan(args, { env: process.env }); return; }
   if (/\.(csv|jsonl|ya?ml|json)$/i.test(cmd)) throw new UsageError(`"${cmd}" looks like your rows: put "run" first.\n  Example: ${EXAMPLE_COMMAND.replace("pairs.csv", cmd)}`);
-  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, clearbar verdict, or clearbar --help`);
+  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, clearbar verdict, clearbar switch, or clearbar --help`);
 }
 
 main().catch((e) => {
-  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError || e instanceof PromptfooError) {
+  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError || e instanceof PromptfooError || e instanceof SwitchError) {
     console.error("clearbar: " + e.message);
     process.exit(2);
   }

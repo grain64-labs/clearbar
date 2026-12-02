@@ -168,6 +168,90 @@ npx github:grain64-labs/clearbar verdict --promptfoo results.json --baseline <pr
 
 It reads the file `promptfoo eval -o results.json` writes and gives the same paired verdict, with no key and no model call. Pass and fail are your own promptfoo asserts; results are paired by test; cost is the cost promptfoo wrote per result. A provider with no cost in the file is left out and named. promptfoo's retries are not in the file, so tries per task show as 1. `verdict --promptfoo --example` uses a bundled file in promptfoo's format, built from a simulated run, not written by promptfoo.
 
+## The switch Action
+
+Add one workflow file. Once a month (and when you run it by hand, and when a file that pins the model changes), it runs the verdict on the rows in your repository with your own OpenRouter key. When a cheaper model is shown to be as good, it opens a pull request that swaps the pinned model id, with the verdict, the monthly saving and the rows the new model failed. When none is, the job summary says so and nothing else happens.
+
+```yaml
+# .github/workflows/clearbar.yml
+name: clearbar
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 1 * *" # the 1st of each month, 06:00 UTC
+  push:
+    branches: [main]
+    paths: ["app/**", "config/**", "evals/**"] # where your model id and your rows live
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  verdict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grain64-labs/clearbar/switch@v21
+        with:
+          data: evals/reviews.csv     # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
+          prompt: evals/prompt.txt
+          baseline: openai/gpt-6.1-sol
+          bill: 500/mo                # optional: the saving in dollars
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+```
+
+- **Rows or logs.** `data` and `prompt` take rows with the answer you expect. `logs` takes a chat-log export instead (OpenAI, Langfuse or Helicone); with `labels` (the decisions file you save from the report and commit) it gives the full verdict. Without `labels` a log run gives agreement only and never opens a pull request: agreement with your current model is not proof that a model is as good.
+- **The other inputs:** `candidates` (default `auto`), `bar` (0.9), `margin` (0.05), `volume`, `max-spend` (dollars of your OpenRouter credit per run, default 2), `paths` (where to look for the pinned id, default the whole repository), `open-pr` (`false` for the summary and the patch only), `fake` (`true` for a simulated run: no key, no model call, no spend).
+- **Where it swaps.** It finds the pinned id with the same code as `clearbar scan` and changes exactly those strings. Your rows, your prompt and files in `.github/workflows/` are never changed: GitHub does not let a workflow's own token push changes to workflow files, so the pull request lists those under "Found but not changed" with the value to set by hand. Variants such as `:nitro` or a dated id are listed there too.
+- **One setting.** Most repositories do not let Actions open pull requests until you tick **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. Until then the Action still pushes the branch, and the job summary says which setting to tick and gives a one-click link that opens the pull request. The patch, the pull request text and the full report are always in the run's `clearbar-verdict` artifact.
+- **The key.** It is passed to the verdict step only and removed before the step that pushes and calls GitHub. `test/switch-action.test.mjs` runs the Action's own steps with a canary OpenRouter key and a canary GitHub token, and finds neither in the output, the summary, the pull request, the patch or the artifact.
+- **The report stays out of your repository.** The run works in the runner's temp folder; the only change to your files is the swap.
+
+### A dry run on the sample repository
+
+`examples/switch-repo` is a small app that labels product reviews with `openai/gpt-6.1-sol`, pinned in `app/classify.py` and `config/llm.yaml`, with 100 labelled reviews and the workflow above. This is the Action's run on it with `fake: true`, so the numbers are simulated: they show what you get, not how real models do. Real runs use your key and your rows.
+
+The pull request it opens is titled **Switch openai/gpt-6.1-sol to anthropic/claude-haiku-5.5: 95.0% less per successful task**, and starts:
+
+> **`anthropic/claude-haiku-5.5` passed your rows as well as `openai/gpt-6.1-sol` and costs 95.0% less per successful task**, retries counted ($0.000017 vs $0.000341).
+>
+> **Paired test:** not worse than the baseline by more than 5 points: on the 100 rows both ran, it got 3 wrong that the baseline got right, and 3 right that the baseline got wrong (one-sided p = 0.0427, under 0.05).
+>
+> **On a $500/month bill for this task:** $24.93 a month, saving **$475.07 a month**.
+>
+> **What this pull request changes**
+> - `app/classify.py:5`: `openai/gpt-6.1-sol` → `anthropic/claude-haiku-5.5`
+> - `config/llm.yaml:3`: `openai/gpt-6.1-sol` → `anthropic/claude-haiku-5.5`
+>
+> Found but not changed (check by hand):
+> - `.github/workflows/clearbar.yml:23`: `openai/gpt-6.1-sol`: a workflow file: GitHub does not let a workflow's own token change files in .github/workflows, so set it to `anthropic/claude-haiku-5.5` by hand when you merge
+> - `config/llm.yaml:6`: `openai/gpt-6.1-sol:nitro`: a variant or dated form of the id; change it by hand if it should move too
+
+It goes on with the rows the new model failed (up to five shown, all in the report) and every model tried. The diff:
+
+```diff
+--- a/app/classify.py
++++ b/app/classify.py
+-MODEL = "openai/gpt-6.1-sol"
++MODEL = "anthropic/claude-haiku-5.5"
+--- a/config/llm.yaml
++++ b/config/llm.yaml
+ reviews:
+-  model: openai/gpt-6.1-sol
++  model: anthropic/claude-haiku-5.5
+```
+
+To see it yourself without a GitHub run, from a clone of this repository:
+
+```bash
+cp -R examples/switch-repo /tmp/switch-repo && cd /tmp/switch-repo && git init -q && git add -A && git commit -qm init && cd -
+node bin/clearbar.mjs run --data /tmp/switch-repo/evals/reviews.csv --prompt /tmp/switch-repo/evals/prompt.txt \
+  --baseline openai/gpt-6.1-sol --candidates auto --bill 500/mo --fake --json /tmp/clearbar-result.json
+node bin/clearbar.mjs switch --result /tmp/clearbar-result.json --repo /tmp/switch-repo --out /tmp --open-pr false --bill 500/mo
+git -C /tmp/switch-repo diff
+```
+
+`clearbar switch` writes `pr-body.md`, `summary.md` and `clearbar-switch.patch` to `--out`; with `--open-pr false` it leaves the swap in the working tree and pushes nothing.
+
 ## How to read the verdict
 
 - **Paired test.** Both models answer the same rows. Clearbar counts the rows the candidate lost that the baseline won, and the other way, and runs a one-sided paired score test (Tango's test for paired proportions) that the candidate is not worse by more than your margin. The p is computed in every case, including when the two models never disagree, so a handful of identical rows is not a match: 20 such rows give p = 0.15; 52 are needed (p = 0.049). "Not shown" means your rows cannot rule that out yet, not that the model is worse.
@@ -182,8 +266,8 @@ Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization 
 ## How the code is laid out
 
 - `lib/` is the verdict engine: the same files, byte for byte, that compute the verdicts in the public library. `engine.mjs` runs the calls and retries, `score.mjs` checks answers, `stats.mjs` has the Wilson interval and the paired test, `report.mjs` builds the result, `resume.mjs` keeps the cache, `openrouter.mjs` talks to OpenRouter, and `cli.mjs` is the engine's own runner, which `resume.mjs` calls. `judge.mjs` scores free-text summaries with a judge model; `engine.mjs` imports it, but `clearbar run` checks answers against `expected` or asserts and never calls a judge.
-- `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output. `logs.mjs` reads OpenAI, Langfuse and Helicone logs, `agreement.mjs` and `agreement-html.mjs` build the agreement result and report, `rescore.mjs` turns saved decisions into a verdict, `promptfoo-results.mjs` reads a promptfoo results file, and `scan.mjs` is `clearbar scan`.
-- `bin/clearbar.mjs` is the command. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try, the 200-call example log with its decisions, and the promptfoo results file.
+- `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output. `logs.mjs` reads OpenAI, Langfuse and Helicone logs, `agreement.mjs` and `agreement-html.mjs` build the agreement result and report, `rescore.mjs` turns saved decisions into a verdict, `promptfoo-results.mjs` reads a promptfoo results file, and `scan.mjs` is `clearbar scan`. `switch.mjs` is `clearbar switch`: it swaps the pinned id, writes the pull request text and the patch, and opens the pull request.
+- `bin/clearbar.mjs` is the command. `action.yml` is the scan Action; `switch/action.yml` is the switch Action, and `examples/switch-repo` is its sample repository. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try, the 200-call example log with its decisions, and the promptfoo results file.
 
 ## Tests
 
@@ -191,13 +275,13 @@ Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization 
 npm test
 ```
 
-No key and no network. It covers the Wilson interval and the paired test against hand-worked figures, the cache (a re-run makes no new call), a 100-row simulated run with cost checked to the micro-dollar against the fixture, re-run reuse from the cache, the canary key, the CSV, JSONL and promptfoo importers, the log importers, agreement and rescore, the promptfoo results reader, and the scan.
+No key and no network. It covers the Wilson interval and the paired test against hand-worked figures, the cache (a re-run makes no new call), a 100-row simulated run with cost checked to the micro-dollar against the fixture, re-run reuse from the cache, the canary key, the CSV, JSONL and promptfoo importers, the log importers, agreement and rescore, the promptfoo results reader, the scan, and the switch Action: its own steps run under bash on a fixture repository with a local stand-in for GitHub, and the pull request text and diff must match stored files exactly.
 
 ## What is free and what is hosted
 
-- **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, the CSV, JSONL and promptfoo importers, the OpenAI, Langfuse and Helicone log importers, and the promptfoo results reader. Model calls go from your machine to OpenRouter with your key.
+- **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, the CSV, JSONL and promptfoo importers, the OpenAI, Langfuse and Helicone log importers, the promptfoo results reader, and the scan and switch Actions (they run in your own GitHub workflow). Model calls go from your machine or your runner to OpenRouter with your key.
 - **Hosted, no account needed to read:** the public verdict library at https://clearbar.grain64.com/verdicts/ and the method at https://clearbar.grain64.com/docs.
-- **Not here yet:** a GitHub Action that opens the switch pull request, shareable report links.
+- **Not here yet:** shareable report links.
 
 ## License
 

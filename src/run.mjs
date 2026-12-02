@@ -89,6 +89,8 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   if (!logMode) for (const k of ["data", "prompt", "baseline"]) if (!args[k] || args[k] === true) throw new UsageError(missingLine(k));
   if (args.baseline === true) throw new UsageError(missingLine("baseline"));
   const simulated = !!args.fake;
+  // A simulated run may fix its clock (the Action's golden test): CLEARBAR_FAKE_NOW, never honoured with a key.
+  if (simulated && env.CLEARBAR_FAKE_NOW && !now) { const t = new Date(env.CLEARBAR_FAKE_NOW); if (!Number.isNaN(t.getTime())) now = () => t; }
   const bar = num(args.bar ?? 0.9, "bar", 0, 1);
   const margin = num(args.margin ?? 0.05, "margin", 0.001, 0.5);
   const cap = num(args["max-spend"] ?? 2, "max-spend", 0, 10000);

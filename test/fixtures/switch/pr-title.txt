@@ -1,0 +1,1 @@
+Switch openai/gpt-6.1-sol to deepseek/deepseek-v4.1-flash: 97.7% less per successful task
