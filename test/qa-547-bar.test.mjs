@@ -16,6 +16,6 @@ test("agreement report: the bar's helper text is hidden in the bar under 640px a
   assert.match(r.stderr, /spend cap \$\d/);
   const html = readFileSync(join(dir, "clearbar-report.html"), "utf8");
   assert.match(html, /@media \(max-width:640px\)\{[^`]*\.bar \.barhelp\{display:none\}\.barhelp-page\{display:block\}/);
-  assert.match(html, /<span class="barhelp"><br><span class="meta">Saves clearbar-labels\.json/);
+  assert.match(html, /<span class="barhelp"><br><span class="meta">Your browser saves it to your downloads folder/);
   assert.match(html, /hp\.className="meta barhelp-page"/);
 });

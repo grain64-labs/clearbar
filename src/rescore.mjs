@@ -10,16 +10,42 @@
 //                  that differs on an undecided row is not scored and is listed as "not decided: agreement only".
 // On rows where every model agreed, all are right or all wrong together, so they never enter the paired test's
 // discordant counts: the "taken as right" assumption there does not move the non-inferiority result.
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { resolve, join, basename } from "node:path";
+import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 /** The decisions for the bundled log (`run --logs --example`), from BANKING77's own labels. */
 export const EXAMPLE_LABELS = fileURLToPath(new URL("../examples/logs-200.labels.json", import.meta.url));
 import { buildResult } from "../lib/report.mjs";
-import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
+import { summarize, terminal, parseVolume, parseBill, DOCS_URL } from "./verdict.mjs";
 import { html } from "./html.mjs";
 
 export class RescoreError extends Error {}
+
+/** Where the report's "Save decisions" lands: the browser's downloads folder (CLEARBAR_DOWNLOADS overrides, for tests). */
+export const downloadsDir = (env = process.env) => env.CLEARBAR_DOWNLOADS || join(homedir(), "Downloads");
+
+/** Does a decisions file belong to this run? Stamped files (report v22+) must carry its ran_at; older ones must name
+ *  only rows of this run. */
+export function labelsMatch(labels, result) {
+  if (!labels || typeof labels !== "object" || !labels.decisions || typeof labels.decisions !== "object") return false;
+  if (labels.run) return labels.run === result.ran_at;
+  const ids = Object.keys(labels.decisions);
+  const rowIds = new Set(((result.rescore && result.rescore.rows) || []).map((r) => r.id));
+  return ids.length > 0 && ids.every((id) => rowIds.has(id));
+}
+
+/** CHE-570 (M10.2 item 1): the newest clearbar-labels*.json in the downloads folder that matches this run, or null.
+ *  Browsers name a second save "clearbar-labels (1).json" or "clearbar-labels-1.json", so every such name counts. */
+export function findDownloadedLabels(result, dir) {
+  let names;
+  try { names = readdirSync(dir); } catch { return null; }
+  const found = names.filter((n) => /^clearbar-labels.*\.json$/i.test(n)).map((n) => {
+    const file = join(dir, n);
+    try { return { file, mtime: statSync(file).mtimeMs, labels: JSON.parse(readFileSync(file, "utf8")) }; } catch { return null; }
+  }).filter((x) => x && labelsMatch(x.labels, result)).sort((a, b) => b.mtime - a.mtime);
+  return found[0] || null;
+}
 
 const clip = (s, n) => { s = String(s == null ? "" : s); return s.length > n ? s.slice(0, n) + " …" : s; };
 const r6 = (x) => Math.round(x * 1e6) / 1e6;
@@ -108,17 +134,16 @@ export function labelledResult(result, labels) {
     ...(result.baseline_price_source ? { baseline_price_source: result.baseline_price_source, baseline_price_date: result.baseline_price_date, baseline_price_note: result.baseline_price_note } : {}),
     ...(result.judge ? { judge: result.judge } : {}),
     mode: "labelled",
-    mode_note: `Scored from your decisions on ${decisions.size} row${decisions.size === 1 ? "" : "s"} where answers differed (your current model was wrong on ${flips}).`
-      + `${optionalUndecided ? ` ${optionalUndecided} row${optionalUndecided === 1 ? "" : "s"} where only another candidate differed ${optionalUndecided === 1 ? "was" : "were"} left undecided: your current model's answer is taken as right there.` : ""}`
-      + ` On rows where every model gave your current model's answer, all are taken as right; the paired test counts only rows where one is right and the other wrong, so that does not move it.`
-      + (notDecided.length ? ` Not decided, agreement only (not scored here until the rows where they differ are decided): ${notDecided.map((x) => `${x.model} (${x.undecided} row${x.undecided === 1 ? "" : "s"} undecided)`).join(", ")}.` : ""),
+    mode_line: `${decisions.size} decision${decisions.size === 1 ? "" : "s"}; your current model wrong on ${flips}`,
+    mode_note: `Scored from your decisions on ${decisions.size} row${decisions.size === 1 ? "" : "s"} where answers differed (your current model was wrong on ${flips}). Rows with no decision take your current model's answer as right (how: ${DOCS_URL}#rescore).`,
+    not_scored_line: notDecided.length ? `Not scored, rows undecided: ${notDecided.map((x) => `${x.model} ${x.undecided}`).join(", ")}` : null,
     labels: { decided: decisions.size, flipped: flips, optional_undecided: optionalUndecided, unknown_rows: unknown.length },
     not_decided: notDecided,
   };
   return { result: labelled, unknown, otherModels, flips };
 }
 
-export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd() } = {}) {
+export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd(), env = process.env } = {}) {
   if (args.example) {
     if (args.labels && args.labels !== true) throw new RescoreError("--example brings its own decisions: drop --labels, or drop --example");
     args = { ...args, labels: EXAMPLE_LABELS };
@@ -135,7 +160,15 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   };
   const resultFile = args.result && args.result !== true ? String(args.result) : "clearbar-result.json";
   const result = read("--result", resultFile);
-  const labels = read("--labels", String(args.labels));
+  const labelsArg = String(args.labels);
+  let labels, labelsFile = labelsArg;
+  if (!args.example && !existsSync(resolve(cwd, labelsArg)) && basename(labelsArg) === labelsArg) {
+    const dir = downloadsDir(env);
+    const hit = findDownloadedLabels(result, dir);
+    if (!hit) throw new RescoreError(`--labels ${labelsArg}: no such file here, and no clearbar-labels*.json for this run in ${dir} (where your browser saves the report's "Save decisions" file). Move it here, or give its path: clearbar rescore --labels <path to the file>`);
+    err(`--labels: ${labelsArg} is not in this folder; using ${hit.file} (the newest decisions file for this run in your downloads folder)`);
+    labels = hit.labels; labelsFile = hit.file;
+  } else labels = read("--labels", labelsArg);
   let volume, bill;
   try { volume = parseVolume(args.volume); bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new RescoreError(e.message); }
   const r = labelledResult(result, labels);
@@ -148,11 +181,14 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   const sum = summarize(labelled, { volume, bill });
   const simulated = !!(result.clearbar && result.clearbar.simulated);
   const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-labelled-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-labelled.json") };
-  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.json" : String(args.labels), volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
+  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.json" : labelsFile, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
-  writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, modeNote: labelled.mode_note }));
-  out(`MODE: labelled. ${labelled.mode_note}\n`);
-  out(terminal(labelled, sum, { simulated, files }));
+  writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, modeNote: labelled.mode_note + (labelled.not_scored_line ? ` ${labelled.not_scored_line}.` : "") }));
+  out(`MODE: labelled (${labelled.mode_line})\n`);
+  const text = terminal(labelled, sum, { simulated, files });
+  // the not-scored line sits right after the verdict block, before the file names
+  const at = text.lastIndexOf("\nReport: ");
+  out(labelled.not_scored_line && at >= 0 ? `${text.slice(0, at)}\n${labelled.not_scored_line}\n${text.slice(at)}` : text + (labelled.not_scored_line ? `\n${labelled.not_scored_line}` : ""));
   return { result: json };
 }
 

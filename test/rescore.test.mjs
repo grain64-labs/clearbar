@@ -106,7 +106,7 @@ test("CLI: rescore refuses until every required row is decided, then gives a lab
   // the bundled decisions (from the BANKING77 truth) cover every row: a labelled verdict
   const full = cli(["rescore", "--labels", LABELS], dir);
   assert.equal(full.status, 0, full.stderr);
-  assert.match(full.stdout, /^MODE: labelled\./);
+  assert.match(full.stdout, /^MODE: labelled \(\d+ decisions?; your current model wrong on \d+\)\n/);
   assert.match(full.stdout, /VERDICT: /);
   const out = JSON.parse(readFileSync(join(dir, "clearbar-labelled.json"), "utf8"));
   assert.equal(out.mode, "labelled");
@@ -136,8 +136,8 @@ test("CLI: rescore with only the lead's rows decided scores the lead and lists t
   writeFileSync(join(dir, "lead-only.json"), JSON.stringify({ decisions: only }));
   const p = cli(["rescore", "--labels", "lead-only.json"], dir);
   assert.equal(p.status, 0, p.stderr);
-  assert.match(p.stdout, /^MODE: labelled\./);
-  assert.match(p.stdout, /Not decided, agreement only/);
+  assert.match(p.stdout, /^MODE: labelled \(\d+ decisions?; your current model wrong on \d+\)\n/);
+  assert.match(p.stdout, /Not scored, rows undecided: /);
   const out = JSON.parse(readFileSync(join(dir, "clearbar-labelled.json"), "utf8"));
   const scored = out.models.filter((m) => !m.is_baseline).map((m) => m.model);
   assert.ok(scored.includes(lead), "the lead is scored");

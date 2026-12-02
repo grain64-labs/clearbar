@@ -32,8 +32,12 @@ html.has-bar .bar{position:static;flex:none;margin:0;padding:10px max(20px,calc(
 .barhelp-page{display:none}
 @media (max-width:640px){table{font-size:12px}th,td{padding:5px}.bar .barhelp{display:none}.barhelp-page{display:block}html.has-bar .bar{padding:6px 12px}.bar button{padding:4px 10px}#count{display:block;font-size:12px;margin-top:2px}}`;
 
-// The decisions script: no network, no storage; it only builds the labels file the rescore reads.
+// The decisions script: no network. It builds the labels file the rescore reads, stamped with the run (ran_at) so the
+// rescore can find the right file in the downloads folder, and keeps the choices per run in this browser's localStorage
+// so a reload or a reopen the next day restores them (CHE-570, M10.2 item 1).
 const SCRIPT = `(function(){
+var RUN=document.body.dataset.run||"";var KEY="clearbar-decisions:"+RUN;
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}}
 var rows=[].slice.call(document.querySelectorAll("details[data-row]"));
 var need=rows.filter(function(r){return r.dataset.required==="1"}).length;
 rows.forEach(function(r){r.querySelector(".decide").hidden=false;});
@@ -42,13 +46,19 @@ var bar=document.getElementById("bar");bar.hidden=false;
 var sc=document.createElement("div");sc.className="scroll";var m=document.querySelector("main");m.parentNode.insertBefore(sc,m);sc.appendChild(m);document.body.appendChild(bar);document.documentElement.classList.add("has-bar");
 var hp=document.createElement("p");hp.className="meta barhelp-page";hp.innerHTML=bar.querySelector(".barhelp .meta").innerHTML;if(rows[0])rows[0].parentNode.insertBefore(hp,rows[0]);
 function pick(r){var x=r.querySelector("input[type=radio]:checked");return x?x.value:null;}
+var kept=load();if(kept&&kept.decisions)rows.forEach(function(r){var d=kept.decisions[r.dataset.row];if(!d)return;
+var x=r.querySelector("input[type=radio][value="+(d.reference_right?"keep":"flip")+"]");if(x)x.checked=true;
+r.querySelectorAll("input[type=checkbox]").forEach(function(c){c.checked=(d.right||[]).indexOf(c.dataset.model)>=0;});});
+function collect(){var d={};rows.forEach(function(r){var p=pick(r);if(!p)return;
+d[r.dataset.row]={reference_right:p==="keep",right:[].slice.call(r.querySelectorAll("input[type=checkbox]:checked")).map(function(c){return c.dataset.model;})};});
+return {schema:"clearbar.labels.v1",run:RUN,decisions:d};}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(collect()));}catch(e){}}
 function count(){var done=0,flips=0;rows.forEach(function(r){var p=pick(r);if(p&&r.dataset.required==="1")done++;if(p==="flip")flips++;r.querySelector(".st").textContent=p?(p==="keep"?" · kept":" · flipped"):"";});
 document.getElementById("count").textContent=done+" of "+need+" needed decisions made"+(flips?", "+flips+" flipped":"")+(done<need?" (the rescore needs all of them)":"");}
-document.addEventListener("change",count);count();
+document.addEventListener("change",function(){count();store();});count();
 document.getElementById("openall").addEventListener("click",function(){rows.forEach(function(r){if(r.dataset.required==="1")r.open=true;});});
-document.getElementById("save").addEventListener("click",function(){var d={};rows.forEach(function(r){var p=pick(r);if(!p)return;
-d[r.dataset.row]={reference_right:p==="keep",right:[].slice.call(r.querySelectorAll("input[type=checkbox]:checked")).map(function(c){return c.dataset.model;})};});
-var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({schema:"clearbar.labels.v1",decisions:d},null,1)],{type:"application/json"}));
+document.getElementById("save").addEventListener("click",function(){store();
+var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(collect(),null,1)],{type:"application/json"}));
 a.download="clearbar-labels.json";document.body.appendChild(a);a.click();a.remove();});
 })();`;
 
@@ -61,7 +71,7 @@ export function agreementHtml(result, { simulated = false, skipped: skip = {} } 
 
   const saving = v.model && v.baseline_cost_per_1k_tasks ? 1 - v.cost_per_1k_tasks / v.baseline_cost_per_1k_tasks : null;
   const box = v.model
-    ? `<div class="verdict">${v.too_few_rows ? `<p><b>${esc(v.too_few_rows)}</b></p>` : ""}<h2>Closest to your current model: <code>${esc(v.model)}</code></h2>
+    ? `<div class="verdict">${v.too_few_rows ? `<p><b>${esc(v.too_few_rows)}</b></p>` : ""}<h2>${v.meets_bar ? "Cheapest that agrees above your bar" : "Closest to your current model"}: <code>${esc(v.model)}</code></h2>
 <p>${esc(v.line)}</p>
 ${v.meets_bar ? "" : `<p>No candidate agrees on ${pc(result.threshold)} of rows (your bar); this is the closest.</p>`}
 <p><b>Cost per 1,000 tasks</b>, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for <code>${esc(result.baseline)}</code>${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.</p>
@@ -84,7 +94,7 @@ ${d.answers.filter((a) => !a.agrees && (a.outcome === "wrong" || !a.outcome)).ma
 
   const skipped = Object.entries(skip || {}).filter(([, n]) => n);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Clearbar agreement report: ${esc(result.title)}</title><style>${CSS}</style></head><body><main>
+<title>Clearbar agreement report: ${esc(result.title)}</title><style>${CSS}</style></head><body data-run="${esc(result.ran_at)}"><main>
 <h1>Clearbar agreement report: ${esc(result.title)}</h1>
 <p class="meta">${result.dataset.rows} logged rows · your current model <code>${esc(result.baseline)}</code> (not called again: its answers come from the log) · bar ${pc(result.threshold)} · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · ${pricesOf(result, esc)} · run cost ${usd(result.run_cost_usd)}</p>
 ${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was called and nothing was spent. The numbers show the method, not a real model.</div>` : ""}
@@ -98,7 +108,7 @@ ${skipped.length ? `<p class="meta">Skipped from the log, not replayed: ${skippe
 <h2>Rows where a candidate differs (${result.disagreements.length}: ${result.decisions_needed} need a decision)</h2>
 <p class="meta">One entry per row, all candidates side by side. For each, the question is whether your current model's logged answer is right.</p>
 ${rows || `<p>Every candidate gave the same answer as your current model on every row.</p>`}
-${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Open all needed rows</button> <button type="button" id="save">Save decisions</button> <span id="count"></span><span class="barhelp"><br><span class="meta">Saves clearbar-labels.json to your downloads; then run <code>clearbar rescore --labels clearbar-labels.json</code> in this folder. Nothing leaves your machine.</span></span></div>
+${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Open all needed rows</button> <button type="button" id="save">Save decisions</button> <span id="count"></span><span class="barhelp"><br><span class="meta">Your browser saves it to your downloads folder. Then run <code>clearbar rescore --labels clearbar-labels.json</code> in this folder: it also looks in your downloads folder. Your choices are also kept in this browser, so a reload keeps them. Nothing leaves your machine.</span></span></div>
 <noscript><p class="meta">Scripts are off, so the choices do not show. Write clearbar-labels.json by hand: { "schema": "clearbar.labels.v1", "decisions": { "&lt;row id&gt;": { "reference_right": false, "right": ["&lt;model id&gt;"] } } }</p></noscript>
 <script>${SCRIPT}</script>` : ""}
 <h2>How this was measured</h2>
