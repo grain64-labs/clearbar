@@ -58,6 +58,7 @@ test("item 1: the run says how many rows had usage, and that an estimate is a fl
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stderr, /usage read from the log on 40 of 60 rows; 20 rows estimated from text length: reasoning tokens are not visible, so your current model's cost is a floor\./);
   assert.doesNotMatch(r.stderr, /where the log has no usage/);
+  assert.match(r.stderr, /its cost is the logged token usage at today's price\)\./); // no stray brace (v25 printed "price})")
   const result = JSON.parse(readFileSync(join(root, "clearbar-result.json"), "utf8"));
   assert.equal(result.clearbar.logs.usage_read, 40);
   assert.match(readFileSync(join(root, "clearbar-report.html"), "utf8"), /Baseline cost: Usage read from the log on 40 of 60 rows; 20 rows estimated/);

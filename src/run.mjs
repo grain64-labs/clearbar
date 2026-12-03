@@ -157,7 +157,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     data = { ...data, rows: picked.rows, skipped: picked.skipped };
     const sk = skippedLine(picked.skipped);
     if (sk) err(sk);
-    err(`${data.rows.length} logged conversations; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage ${baselinePriceWords(offList ? offListPriceFields(offList, guard) : null)}}).`);
+    err(`${data.rows.length} logged conversations; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage ${baselinePriceWords(offList ? offListPriceFields(offList, guard) : null)}).`);
     err(usageLine(data.rows));
     if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Export more logged calls (${minRowsToMatch(margin)} or more; 100 is a good start).`);
   } else {
