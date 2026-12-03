@@ -157,7 +157,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     data = { ...data, rows: picked.rows, skipped: picked.skipped };
     const sk = skippedLine(picked.skipped);
     if (sk) err(sk);
-    err(`${data.rows.length} logged conversations; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage ${baselinePriceWords(offList ? offListPriceFields(offList, guard) : null)}).`);
+    err(`${data.rows.length} logged conversation${data.rows.length === 1 ? "" : "s"}; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage ${baselinePriceWords(offList ? offListPriceFields(offList, guard) : null)}).`);
     err(usageLine(data.rows));
     if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Export more logged calls (${minRowsToMatch(margin)} or more; 100 is a good start).`);
   } else {
@@ -240,7 +240,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   const called = logMode ? candidates.length : 1 + candidates.length;
   const calls = data.rows.length * called;
   const cachedCells = data.rows.length * (1 + candidates.length);
-  err(`${data.rows.length} rows x ${called} ${logMode ? "candidate " : ""}models = ${calls} calls${simulated ? " (simulated)" : ""}, spend cap $${cap}`);
+  err(`${data.rows.length} row${data.rows.length === 1 ? "" : "s"} x ${called} ${logMode ? "candidate " : ""}models = ${calls} calls${simulated ? " (simulated)" : ""}, spend cap $${cap}`);
 
   // progress: one line per tenth of the run, not one per 25 calls
   let shown = -1;

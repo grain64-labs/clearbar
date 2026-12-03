@@ -8,7 +8,19 @@ import { pc, usd, DOCS_URL } from "./verdict.mjs";
 import { minRowsToMatch } from "../lib/stats.mjs";
 /** CHE-575 (M10.3 item 2): the rescore line the logs path prints, with the bill so the verdict says dollars a month.
  *  A bill given to `run --logs --bill` is kept in clearbar-result.json and written in; otherwise a placeholder. */
-export const rescoreCommand = (bill = null) => `clearbar rescore --labels clearbar-labels.json --bill ${bill ? `${Number.isInteger(bill) ? bill : bill.toFixed(2)}/mo` : "<this task's monthly bill>/mo"}`;
+export const rescoreCommand = (bill = null, { labels = true } = {}) => `clearbar rescore${labels ? " --labels clearbar-labels.json" : ""} --bill ${bill ? `${Number.isInteger(bill) ? bill : bill.toFixed(2)}/mo` : "<this task's monthly bill>/mo"}`;
+
+/** CHE-584: what the buyer does next, one wording for the terminal and the report. { text, command|null }.
+ *  Rows to decide: decide, save, rescore. None: say so, and never send the buyer to decide rows; under the row minimum
+ *  there is nothing a rescore can change, so the step is a bigger export; at or over it, rescore needs no decisions file. */
+export function nextStep(r, bill = null) {
+  if (!r.decisions_lead) return { text: "", command: null };
+  if (r.decisions_needed > 0) return { text: `${decisionsLine(r)} For each, is your current model's answer right? Decide them in the report, save the decisions, then run:`, command: rescoreCommand(bill) };
+  const head = `${r.decisions_lead} differs from your current model on no row, so no decision is needed.`;
+  if (r.verdict && r.verdict.too_few_rows) return { text: `${head} What this run lacks is rows, not decisions.`, command: null };
+  const o = r.decisions_optional;
+  return { text: `${head}${o ? ` ${o} row${o === 1 ? "" : "s"} where another candidate differs can also be decided in the report (optional).` : ""} For the switch verdict, run:`, command: rescoreCommand(bill, { labels: false }) };
+}
 
 /** Under the rows a match needs (the labelled path's rule), one line every surface carries, and no saving is headlined (CHE-539 item 2). */
 export const tooFewLogRowsLine = (rows, margin = 0.05) => `TOO FEW ROWS: ${rows} logged row${rows === 1 ? "" : "s"}. A switch needs ${minRowsToMatch(margin)} or more even when every answer agrees, so read these numbers as a first look only. Export more logged calls (100 is a good start).`;
@@ -105,12 +117,12 @@ export const decisionsLine = (r) => {
 };
 
 export const agreementLine = (a) =>
-  `Agrees with your current model on ${a.agree} of ${a.rows} rows (paired, 95% lower bound ${pc(a.lower_bound)}); ${a.differ === 0 ? "they differ on none." : a.differ === 1 ? "here is the 1 row where they differ." : `here are the ${a.differ} rows where they differ.`}`;
+  `Agrees with your current model on ${a.agree} of ${a.rows} row${a.rows === 1 ? "" : "s"} (paired, 95% lower bound ${pc(a.lower_bound)}); ${a.differ === 0 ? "they differ on none." : a.differ === 1 ? "here is the 1 row where they differ." : `here are the ${a.differ} rows where they differ.`}`;
 
 export function agreementTerminal(result, { simulated = false, files = null, bill = null } = {}) {
   const L = [];
   if (simulated) L.push("SIMULATED RUN (--fake): no model was called and nothing was spent. The numbers show the method, not a real model.", "");
-  L.push(`${result.title}: ${result.dataset.rows} logged rows, bar ${pc(result.threshold)}, retries ${result.retries}`);
+  L.push(`${result.title}: ${result.dataset.rows} logged row${result.dataset.rows === 1 ? "" : "s"}, bar ${pc(result.threshold)}, retries ${result.retries}`);
   L.push(`${pricesOf(result)}, run ${String(result.ran_at).slice(0, 10)}, run cost ${usd(result.run_cost_usd)} (your current model was not called: its answers come from the log)${result.capped ? "  (STOPPED AT THE SPEND CAP: not every row ran)" : ""}`);
   L.push("", `MODE: agreement. ${result.mode_note}`);
   if (result.judge) L.push(`Free-text replies graded by ${result.judge.model} ("same answer as the logged reply?"), after it passed a check: ${result.judge.calibration.agree} of ${result.judge.calibration.n} right on replies set against themselves and against other rows' replies.`);
@@ -136,8 +148,9 @@ export function agreementTerminal(result, { simulated = false, files = null, bil
     const saving = v.baseline_cost_per_1k_tasks ? 1 - v.cost_per_1k_tasks / v.baseline_cost_per_1k_tasks : null;
     L.push(`  Cost per 1,000 tasks, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for ${result.baseline}${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.`);
   } else L.push(`AGREEMENT: ${v.line}`);
-  L.push(`  This is not a switch verdict yet. ${decisionsLine(result)} For each, is your current model's answer right? Decide them in the report, save the decisions, then run:`);
-  L.push(`    ${rescoreCommand(bill)}`);
+  const step = nextStep(result, bill);
+  L.push(`  This is not a switch verdict yet. ${step.text}`);
+  if (step.command) L.push(`    ${step.command}`);
   if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
   L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);
   return L.join("\n");

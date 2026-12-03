@@ -166,7 +166,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
     args = { ...args, labels: EXAMPLE_LABELS };
     err("--example: the bundled decisions for the bundled log (run --logs --example), taken from the dataset's own labels. Yours: the report's Save decisions button writes clearbar-labels.json");
   }
-  if (!args.labels || args.labels === true) throw new RescoreError("--labels is missing: the decisions file the report's \"Save decisions\" button downloads.\n  Example: clearbar rescore --labels clearbar-labels.json");
+  const noLabels = !args.labels || args.labels === true;
   const read = (flag, file) => {
     let text;
     try { text = readFileSync(resolve(cwd, file), "utf8"); } catch {
@@ -177,9 +177,15 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   };
   const resultFile = args.result && args.result !== true ? String(args.result) : "clearbar-result.json";
   const result = read("--result", resultFile);
-  const labelsArg = String(args.labels);
+  // CHE-584: when the leading candidate differs on no row there is nothing to decide, so the run's command has no
+  // --labels: use a saved decisions file if there is one (optional rows), else score with none.
+  if (noLabels && !(result && result.mode === "agreement" && result.decisions_needed === 0)) throw new RescoreError("--labels is missing: the decisions file the report's \"Save decisions\" button downloads.\n  Example: clearbar rescore --labels clearbar-labels.json");
+  const labelsArg = noLabels ? "clearbar-labels.json" : String(args.labels);
   let labels, labelsFile = labelsArg;
-  if (!args.example && !existsSync(resolve(cwd, labelsArg)) && basename(labelsArg) === labelsArg) {
+  if (noLabels && !existsSync(resolve(cwd, labelsArg)) && !findDownloadedLabels(result, downloadsDir(env))) {
+    labels = { schema: LABELS_SCHEMA, decisions: {} }; labelsFile = null;
+    err("no row needs a decision (the leading candidate gave your current model's answer on every row), so none is used");
+  } else if (!args.example &&!existsSync(resolve(cwd, labelsArg)) && basename(labelsArg) === labelsArg) {
     const dir = downloadsDir(env);
     const hit = findDownloadedLabels(result, dir);
     if (!hit) throw new RescoreError(`--labels ${labelsArg}: no such file here, and no clearbar-labels*.json for this run in ${dir} (where your browser saves the report's "Save decisions" file). Move it here, or give its path: clearbar rescore --labels <path to the file>`);

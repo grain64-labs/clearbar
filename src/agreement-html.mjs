@@ -4,12 +4,14 @@
 // It says how often each candidate gives the same answer as the logged model and lists the rows where any differs.
 // It never claims a candidate is as good or names a switch: that needs decisions on those rows (mode "labelled").
 import { pricesOf, baselinePriceWords } from "./price-note.mjs";
-import { decisionsLine, rescoreCommand } from "./agreement.mjs";
+import { nextStep, rescoreCommand } from "./agreement.mjs";
 import { pc, usd, DOCS_URL } from "./verdict.mjs";
 
 /** A row's summary opens with the user message's first 60 characters, so rows can be scanned before opening. */
 export const snippet = (s, n = 60) => { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s ? (s.length > n ? s.slice(0, n - 1) + "…" : s) : "(no user message)"; };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// CHE-584: the run's next step in the report's own words ("below", not "in the report"); no command when none applies.
+const nextHtml = (s) => esc(s.text.replace("in the report", "below")) + (s.command ? ` <code>${esc(s.command)}</code>.` : "");
 
 const CSS = `
 :root{--ink:#14161a;--mute:#5b6270;--line:#dfe2e8;--ok:#0f7b45;--warn:#9a5b00;--bg:#fff;--soft:#f5f6f8;--info:#1d4ed8}
@@ -76,7 +78,7 @@ export function agreementHtml(result, { simulated = false, skipped: skip = {}, b
 <p>${esc(v.line)}</p>
 ${v.meets_bar ? "" : `<p>No candidate agrees on ${pc(result.threshold)} of rows (your bar); this is the closest.</p>`}
 <p><b>Cost per 1,000 tasks</b>, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for <code>${esc(result.baseline)}</code>${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.</p>
-<p><b>This is not a switch verdict yet.</b> A row where they differ may be the candidate's mistake or your current model's. ${esc(decisionsLine(result))} Decide the rows marked "decision needed" below, save the decisions, then run <code>${rescoreCmd}</code>.</p></div>`
+<p><b>This is not a switch verdict yet.</b> A row where they differ may be the candidate's mistake or your current model's. ${nextHtml(nextStep(result, bill))}</p></div>`
     : `<div class="verdict"><h2>${esc(v.line)}</h2></div>`;
 
   const cands = result.models.filter((m) => !m.is_baseline).map((m) => m.model);
@@ -97,7 +99,7 @@ ${d.answers.filter((a) => !a.agrees && (a.outcome === "wrong" || !a.outcome)).ma
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clearbar agreement report: ${esc(result.title)}</title><style>${CSS}</style></head><body data-run="${esc(result.ran_at)}"><main>
 <h1>Clearbar agreement report: ${esc(result.title)}</h1>
-<p class="meta">${result.dataset.rows} logged rows · your current model <code>${esc(result.baseline)}</code> (not called again: its answers come from the log) · bar ${pc(result.threshold)} · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · ${pricesOf(result, esc)} · run cost ${usd(result.run_cost_usd)}</p>
+<p class="meta">${result.dataset.rows} logged row${result.dataset.rows === 1 ? "" : "s"} · your current model <code>${esc(result.baseline)}</code> (not called again: its answers come from the log) · bar ${pc(result.threshold)} · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · ${pricesOf(result, esc)} · run cost ${usd(result.run_cost_usd)}</p>
 ${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was called and nothing was spent. The numbers show the method, not a real model.</div>` : ""}
 ${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}
 <div class="mode"><b>Mode: agreement.</b> ${esc(result.mode_note)}${result.judge ? ` Free-text replies were graded by <code>${esc(result.judge.model)}</code> ("same answer as the logged reply?"), after it passed a check: ${result.judge.calibration.agree} of ${result.judge.calibration.n} right on replies set against themselves (must be "same") and against other rows' replies (must be "differs"). The check shows it tells same from different; it does not prove it catches every small difference.` : ""}</div>
