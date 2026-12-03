@@ -22,7 +22,8 @@ export const groupLogsLine = (g) => g.live === false ? null : logsLine(g.why ===
 export const exampleLine = (baseline) => `${NPX} run --example --baseline ${baseline} --fake`;
 export const scanLine = () => `${NPX} scan`;
 /** The switch Action: the same verdict every month in the user's CI, a pull request when a cheaper model clears. */
-export const ACTION_USES = "grain64-labs/clearbar/switch@v21";
+// CHE-580: pinned to this release's own tag (VERSION), so the CLI, the README and every site page name one version.
+export const ACTION_USES = `grain64-labs/clearbar/switch@${VERSION}`;
 export const actionLine = (utm) => `Every month in CI, with a pull request that swaps the id when a cheaper model passes your rows: uses: ${ACTION_USES} (one workflow file: ${REPO}?utm_source=${utm}&utm_campaign=switch#the-switch-action)`;
 
 export class ScanError extends Error {}

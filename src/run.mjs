@@ -7,7 +7,7 @@ import { cellKey } from "../lib/engine.mjs";
 import { minRowsToMatch, tooFewRowsLine } from "../lib/stats.mjs";
 import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/openrouter.mjs";
 import { loadData, InputError } from "./importers.mjs";
-import { loadLogs, pickBaseline, skippedLine, resolveModel } from "./logs.mjs";
+import { loadLogs, pickBaseline, skippedLine, resolveModel, usageLine } from "./logs.mjs";
 import { pickCandidates, suggest } from "./candidates.mjs";
 import { makeFakeTransport, fakeModels, fakePriceDate, withDemoRates, FAKE_OFFLINE_ERROR } from "./fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
@@ -157,7 +157,8 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     data = { ...data, rows: picked.rows, skipped: picked.skipped };
     const sk = skippedLine(picked.skipped);
     if (sk) err(sk);
-    err(`${data.rows.length} logged conversations; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage ${baselinePriceWords(offList ? offListPriceFields(offList, guard) : null)}${data.rows.some((r) => !r.ref_usage) ? ", estimated from text length where the log has no usage" : ""}).`);
+    err(`${data.rows.length} logged conversations; baseline ${baseline}: its logged replies are the reference, so it is not called again (its cost is the logged token usage ${baselinePriceWords(offList ? offListPriceFields(offList, guard) : null)}}).`);
+    err(usageLine(data.rows));
     if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Export more logged calls (${minRowsToMatch(margin)} or more; 100 is a good start).`);
   } else {
     baseline = String(args.baseline);
@@ -267,9 +268,9 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     if (offList) Object.assign(agreed, offListPriceFields(offList, guard));
     // M10 part 4: what `clearbar rescore --labels` needs, so it runs with no cache, no key and no call.
     agreed.rescore = rescoreBlock({ config, rows: data.rows, models: [baseline, ...candidates], prices, cell });
-    const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, logs: { rows: data.rows.length, skipped: data.skipped }, ...(bill ? { bill_per_month: bill } : {}), ...(volume ? { volume_per_month: volume } : {}) } };
+    const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, logs: { rows: data.rows.length, usage_read: data.rows.filter((r) => r.ref_usage).length, skipped: data.skipped }, ...(bill ? { bill_per_month: bill } : {}), ...(volume ? { volume_per_month: volume } : {}) } };
     writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
-    writeFileSync(resolve(cwd, files.html), agreementHtml(agreed, { simulated, skipped: data.skipped, bill }));
+    writeFileSync(resolve(cwd, files.html), agreementHtml(agreed, { simulated, skipped: data.skipped, bill, usageNote: usageLine(data.rows) }));
     out(agreementTerminal(agreed, { simulated, files, bill }));
     if (r.status === "capped") err(`stopped at --max-spend $${cap}: run the same command with a higher --max-spend to finish; finished calls are reused.`);
     return { result: json, status: r.status };

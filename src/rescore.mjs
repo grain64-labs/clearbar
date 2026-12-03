@@ -104,7 +104,24 @@ export function relabel(cells, decisions, baseline) {
     else if (d && d.right.includes(c.model)) success = true;
     else if (c.success) success = d ? d.reference_right : true; // same answer as your current model
     else success = false; // differs, and not marked right
-    return { ...c, success, outcome: success ? "pass" : c.outcome === "pass" ? "wrong" : c.outcome };
+    // M10 pass 4 item 2: on a row the buyer marked wrong, the reason says so (the scorer's "equals <logged answer>
+    // failed" would name the answer they rejected as the expected one).
+    let reason = c.reason;
+    if (!success && d && !d.reference_right && c.outcome !== "invalid" && c.outcome !== "error" && c.outcome !== "unjudged") {
+      reason = c.model === baseline || c.success ? "marked wrong by you" : "not marked right by you";
+    }
+    return { ...c, success, reason, outcome: success ? "pass" : c.outcome === "pass" ? "wrong" : c.outcome };
+  });
+}
+
+/** M10 pass 4 item 2: a row the buyer marked wrong shows as expected the answer they ticked right, else "not '<logged>'". */
+export function relabelRows(rows, cells, decisions) {
+  return rows.map((r) => {
+    const d = decisions.get(r.id);
+    if (!d || d.reference_right) return r;
+    const ticked = [...new Set(cells.filter((c) => c.rowId === r.id && d.right.includes(c.model)).map((c) => String(c.output)))];
+    const expected = ticked.length ? ticked.join("  or  ") : `not "${r.expected}" (you marked the logged answer wrong)`;
+    return { ...r, expected };
   });
 }
 
@@ -124,7 +141,7 @@ export function labelledResult(result, labels) {
   const models = [config.baseline, ...scored];
   const relabelled = relabel(cells, decisions, config.baseline);
   const built = buildResult({
-    config: { ...config, candidates: scored }, rows, cells: relabelled, prices, snapshotAt: result.price_snapshot_at, spent: 0, capped: result.capped, ranAt: result.ran_at, models,
+    config: { ...config, candidates: scored }, rows: relabelRows(rows, cells, decisions), cells: relabelled, prices, snapshotAt: result.price_snapshot_at, spent: 0, capped: result.capped, ranAt: result.ran_at, models,
   });
   const flips = [...decisions.values()].filter((d) => !d.reference_right).length;
   const optionalUndecided = result.disagreements.filter((d) => !d.required && !decisions.has(d.row)).length;

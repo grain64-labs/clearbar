@@ -21,12 +21,17 @@ details{border:1px solid var(--line);border-radius:6px;margin:8px 0;padding:8px 
 footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}a{color:#1d4ed8}
 @media (max-width:640px){table{font-size:12px}th,td{padding:5px}}`;
 
+/** M10 pass 4 item 3: a logged baseline was never called here: its latency is the log's, or "logged, not measured". */
+export const latencyCell = (m) => m.latency_source === "not_measured" || (m.latency_p50_ms == null && m.latency_source)
+  ? "logged, not measured"
+  : `${m.latency_p50_ms ?? "-"} / ${m.latency_p95_ms ?? "-"} ms${m.latency_source === "logged" ? '<br><span class="meta">from the log</span>' : ""}`;
+
 export function html(result, sum, { simulated = false, modeNote = null, billHint = false } = {}) {
   const b = sum.base, p = sum.pick, u = costUnit(result);
   const sorted = [...result.models].sort((a, c) => (c.is_baseline - a.is_baseline) || ((a.cost_per_success ?? 1e9) - (c.cost_per_success ?? 1e9)));
   const rows = sorted.map((m) => `<tr><td><code>${esc(m.model)}</code>${m.is_baseline ? " (baseline)" : ""}</td>
 <td class="n">${m.successes}/${m.cells}</td><td class="n">${pc(m.pass_rate)}<br><span class="meta">${pc(m.wilson_lo)} to ${pc(m.wilson_hi)}</span></td>
-<td class="n">${u.fmt(m.cost_per_success, m)}</td><td class="n">${m.attempts_per_task.toFixed(2)}</td><td class="n">${m.retry_cost_share != null ? pc(m.retry_cost_share) : "-"}</td><td class="n">${m.latency_p50_ms ?? "-"} / ${m.latency_p95_ms ?? "-"} ms</td>
+<td class="n">${u.fmt(m.cost_per_success, m)}</td><td class="n">${m.attempts_per_task.toFixed(2)}</td><td class="n">${m.retry_cost_share != null ? pc(m.retry_cost_share) : "-"}</td><td class="n">${latencyCell(m)}</td>
 <td>${m.is_baseline ? "-" : m.paired ? `<span class="${m.paired.non_inferior ? "yes" : "no"}">${m.paired.non_inferior ? "yes" : "not shown to match"}</span><br><span class="meta">lost ${m.paired.b}, won ${m.paired.c}, p ${m.paired.p < 0.0001 ? "< 0.0001" : "= " + m.paired.p.toFixed(4)}</span>` : "-"}</td></tr>`).join("\n");
 
   const verdict = p

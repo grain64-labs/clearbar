@@ -62,7 +62,7 @@ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stri
 a.download="clearbar-labels.json";document.body.appendChild(a);a.click();a.remove();});
 })();`;
 
-export function agreementHtml(result, { simulated = false, skipped: skip = {}, bill = null } = {}) {
+export function agreementHtml(result, { simulated = false, skipped: skip = {}, bill = null, usageNote = "" } = {}) {
   const rescoreCmd = esc(rescoreCommand(bill));
   const v = result.verdict;
   const sorted = [...result.models].sort((a, b) => (b.is_baseline - a.is_baseline) || ((a.cost_per_1k_tasks ?? 1e9) - (b.cost_per_1k_tasks ?? 1e9)));
@@ -105,6 +105,7 @@ ${box}
 <h2>Every candidate on the same logged rows</h2>
 <table><thead><tr><th>Model</th><th>Same answer</th><th>Agreement</th><th>Rows that differ</th><th>$ per 1k tasks</th><th>Tries per task</th></tr></thead><tbody>
 ${table}</tbody></table>
+${usageNote ? `<p class="meta">Baseline cost: ${esc(usageNote.charAt(0).toUpperCase() + usageNote.slice(1))}</p>` : ""}
 ${skipped.length ? `<p class="meta">Skipped from the log, not replayed: ${skipped.map(([k, n]) => `${n} ${esc(k.replace(/_/g, " "))}`).join(", ")}.</p>` : ""}
 <h2>Rows where a candidate differs (${result.disagreements.length}: ${result.decisions_needed} need a decision)</h2>
 <p class="meta">One entry per row, all candidates side by side. For each, the question is whether your current model's logged answer is right.</p>

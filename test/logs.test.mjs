@@ -125,7 +125,7 @@ test("the 200-row fixture: real logged replies import whole, and a --fake run ne
   const res = JSON.parse(readFileSync(join(dir, "clearbar-result.json"), "utf8"));
   assert.equal(res.task, "logs");
   assert.equal(res.baseline, "openai/gpt-6.1-terra");
-  assert.deepEqual(res.clearbar.logs, { rows: 200, skipped: {} });
+  assert.deepEqual(res.clearbar.logs, { rows: 200, usage_read: 200, skipped: {} });
   const base = res.models.find((m) => m.is_baseline);
   assert.equal(base.successes, 200);
   assert.equal(base.cost_estimated, false);

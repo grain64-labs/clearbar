@@ -47,6 +47,39 @@ const parseMaybe = (v) => {
   if (!/^[[{"]/.test(t)) return v;
   try { return JSON.parse(t); } catch { return v; }
 };
+const num = (v) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
+/**
+ * Token usage from any field set a log export carries, as { prompt_tokens, completion_tokens }, or null.
+ * M10 pass 4 item 1: OpenAI chat (prompt_tokens/completion_tokens; completion includes reasoning), OpenAI Responses and
+ * Anthropic (input_tokens/output_tokens), Langfuse usage_details/usageDetails and the older usage {input, output, unit},
+ * Langfuse API v2 top-level inputUsage/outputUsage, and the legacy promptTokens/completionTokens. Langfuse's breakdown
+ * keys (input_cached_tokens, output_reasoning_tokens, ...) are added to input/output: Langfuse's own integrations
+ * subtract them from input/output, and its total is the sum of all keys. When a total is given and input+output
+ * already reach it, the breakdown is not added again.
+ */
+export function usageOf(u) {
+  u = parseMaybe(u);
+  if (!u || typeof u !== "object" || Array.isArray(u)) return null;
+  const pairs = [["prompt_tokens", "completion_tokens"], ["input_tokens", "output_tokens"], ["promptTokens", "completionTokens"], ["inputUsage", "outputUsage"], ["input", "output"]];
+  for (const [a, b] of pairs) {
+    const p = num(u[a]), c = num(u[b]);
+    if (!p && !c) continue; // absent, or 0/0 (an export's placeholder for "no usage"; a real call has tokens)
+    if (a !== "input") return { prompt_tokens: p || 0, completion_tokens: c || 0 };
+    let pi = p || 0, co = c || 0;
+    let xi = 0, xo = 0;
+    for (const [k, v] of Object.entries(u)) {
+      const n = num(v);
+      if (n == null) continue;
+      if (k.startsWith("input_")) xi += n;
+      else if (k.startsWith("output_")) xo += n;
+    }
+    const total = num(u.total);
+    if (total == null || pi + co + xi + xo <= total + 0.5) { pi += xi; co += xo; }
+    return { prompt_tokens: pi, completion_tokens: co };
+  }
+  return null;
+}
+
 const isLangfuse = (o) => typeof o.type === "string" && /^[A-Z_]+$/.test(o.type) && (typeof o.trace_id === "string" || typeof o.traceId === "string");
 const isHelicone = (o) => o.request_id != null && ("request_body" in o || "response_status" in o || "signed_body_url" in o);
 
@@ -66,8 +99,9 @@ export function fromLangfuse(o) {
   else if (output && typeof output === "object" && "content" in output) message = output;
   else if (output == null || output === "") return { skip: "no_reply" };
   else return { skip: "shape" };
-  const u = parseMaybe(o.usage_details ?? o.usageDetails);
-  const usage = u && typeof u === "object" && Number.isFinite(Number(u.input)) ? { prompt_tokens: Number(u.input), completion_tokens: Number(u.output) || 0 } : undefined;
+  // M10 pass 4 item 1: every Langfuse usage shape (usage_details, usageDetails, the API v2 inputUsage/outputUsage, the
+  // older usage {input, output, unit} and promptTokens/completionTokens); the first one present wins.
+  const usage = usageOf(o.usage_details ?? o.usageDetails) || usageOf(o) || usageOf(o.usage) || undefined;
   const model = o.provided_model_name || o.providedModelName || o.model || undefined;
   // latency is left out: the docs give it in seconds for newer projects and milliseconds for older ones.
   return { rec: { id: o.id, request: { model, messages }, response: { model, choices: [{ message }], usage } } };
@@ -83,9 +117,8 @@ export function fromHelicone(o) {
   if (noBody(req) || noBody(res)) return { skip: "no_body" };
   if (!req || typeof req !== "object" || !Array.isArray(req.messages)) return { skip: "shape" };
   if (!res || typeof res !== "object" || (!Array.isArray(res.choices) && !res.error)) return { skip: "shape" };
-  const usage = Number.isFinite(Number(o.prompt_tokens)) && o.prompt_tokens != null
-    ? { prompt_tokens: Number(o.prompt_tokens), completion_tokens: Number(o.completion_tokens) || 0 }
-    : res.usage;
+  // Helicone's columns prompt_tokens/completion_tokens (completion counts reasoning), else the response body's usage.
+  const usage = usageOf(o) || usageOf(res.usage) || undefined;
   const model = o.response_model || res.model || o.model || o.request_model || req.model || undefined;
   return { rec: { id: o.request_id, request: { model, messages: req.messages }, response: { ...res, model, usage }, latency_ms: o.delay_ms } };
 }
@@ -153,9 +186,7 @@ export function readRecord(o) {
     messages.push({ role, content: t });
   }
   if (!messages.some((m) => m.role === "user")) return { skip: "shape" };
-  const u = usage && typeof usage === "object" && Number.isFinite(Number(usage.prompt_tokens))
-    ? { prompt_tokens: Number(usage.prompt_tokens), completion_tokens: Number(usage.completion_tokens) || 0 }
-    : null;
+  const u = usageOf(usage);
   const ms = Number.isFinite(Number(o.latency_ms)) ? Number(o.latency_ms) : null;
   return { reply: replyText, messages, model: typeof model === "string" && model ? model : null, usage: u, ms, id: o.id ?? o.custom_id ?? null };
 }
@@ -234,6 +265,17 @@ export function loadLogs(file) {
   const top = Object.entries(sources).sort((a, b) => b[1] - a[1])[0][0];
   const format = { openai: "openai-chat-log", langfuse: "langfuse-observations", helicone: "helicone-requests" }[top];
   return { format, rows, skipped, models };
+}
+
+/**
+ * M10 pass 4 item 1: how much of the baseline's cost was read and how much guessed. The line printed after the row count;
+ * when any row is estimated it says that the current model's cost is a floor (text length cannot see reasoning tokens).
+ */
+export function usageLine(rows) {
+  const n = rows.length, read = rows.filter((r) => r.ref_usage).length, est = n - read;
+  let s = `usage read from the log on ${read} of ${n} row${n === 1 ? "" : "s"}`;
+  if (est) s += `; ${est} row${est === 1 ? "" : "s"} estimated from text length: reasoning tokens are not visible, so your current model's cost is a floor`;
+  return s + ".";
 }
 
 /** The printed line for skipped rows; "" when none were skipped. */
