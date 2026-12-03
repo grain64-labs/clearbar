@@ -4,7 +4,7 @@
 // rows where it differs. It never says "not worse", never names a switch and never prices a saving on the bill: those
 // come only in mode "labelled", after every disagreement row has a decision.
 import { pricesOf } from "./price-note.mjs";
-import { pc, usd, DOCS_URL } from "./verdict.mjs";
+import { pc, usd, DOCS_URL, shareLine } from "./verdict.mjs";
 import { minRowsToMatch } from "../lib/stats.mjs";
 /** CHE-575 (M10.3 item 2): the rescore line the logs path prints, with the bill so the verdict says dollars a month.
  *  A bill given to `run --logs --bill` is kept in clearbar-result.json and written in; otherwise a placeholder. */
@@ -153,5 +153,6 @@ export function agreementTerminal(result, { simulated = false, files = null, bil
   if (step.command) L.push(`    ${step.command}`);
   if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
   L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);
+  if (files && /\.json$/.test(files.json)) L.push(shareLine(files.json));
   return L.join("\n");
 }

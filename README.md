@@ -86,7 +86,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v27
+      - uses: grain64-labs/clearbar@v28
         with:
           fail-within: 30 # fail the job while a pinned id shuts down within 30 days (or already has)
 ```
@@ -168,6 +168,23 @@ npx github:grain64-labs/clearbar verdict --promptfoo results.json --baseline <pr
 
 It reads the file `promptfoo eval -o results.json` writes and gives the same paired verdict, with no key and no model call. Pass and fail are your own promptfoo asserts; results are paired by test; cost is the cost promptfoo wrote per result. A provider with no cost in the file is left out and named. promptfoo's retries are not in the file, so tries per task show as 1. `verdict --promptfoo --example` uses a bundled file in promptfoo's format, built from a simulated run, not written by promptfoo.
 
+## Share the verdict with your team: `clearbar share`
+
+Every verdict ends with `Share with your team: clearbar share`. Run it in the folder of the run:
+
+```bash
+npx github:grain64-labs/clearbar share                      # clearbar-result.json
+npx github:grain64-labs/clearbar share clearbar-labelled.json   # after a rescore
+```
+
+It prints one link, `https://clearbar.grain64.com/r/<id>`, for your manager or team: the verdict, the mode (labelled or agreement), the table, cost per successful task, the monthly saving at your `--bill`, and the models' replies on the failed rows (or, after a log run, the rows where the leading candidate differs from your current model). The page is not listed and not indexed; anyone with the link can open it.
+
+- **What is sent:** figures and model replies only. Inputs and expected answers are sent only with `--with-inputs`; the server drops them otherwise, whatever a client sends. At most 60 rows.
+- **Never your key:** `share` does not read `OPENROUTER_API_KEY`, and a share holding anything shaped like a key (`sk-or-...`) is not sent; the server refuses one too.
+- **Delete it:** `clearbar share --delete <id> --token <token>`. The token is printed once and kept in `.clearbar/shares.json` (so `--token` can be left out in the same folder). After that the link says the page was deleted.
+
+The shared page also offers Team Watch: a monthly re-check of up to 5 stored datasets when prices or models change, a shared verdict history and the manager report, at $29 per month per team. It is a waitlist today: no payment is taken, and this CLI stays free.
+
 ## The switch Action
 
 Add one workflow file. Once a month (and when you run it by hand, and when a file that pins the model changes), it runs the verdict on the rows in your repository with your own OpenRouter key. When a cheaper model is shown to be as good, it opens a pull request that swaps the pinned model id, with the verdict, the monthly saving and the rows the new model failed. When none is, the job summary says so and nothing else happens.
@@ -190,7 +207,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v27
+      - uses: grain64-labs/clearbar/switch@v28
         with:
           data: evals/reviews.csv     # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
           prompt: evals/prompt.txt
@@ -261,12 +278,12 @@ git -C /tmp/switch-repo diff
 
 ## The key
 
-Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization header of calls to OpenRouter and nowhere else: no file, log, cache or report. `test/canary-key.test.mjs` checks this with a canary key against a local stand-in for OpenRouter. Your rows, the cache and the reports stay in your working folder.
+Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization header of calls to OpenRouter and nowhere else: no file, log, cache or report. `test/canary-key.test.mjs` checks this with a canary key against a local stand-in for OpenRouter. Your rows, the cache and the reports stay in your working folder; only `clearbar share` sends anything to clearbar.grain64.com, and only what is listed above. `test/share.test.mjs` runs `share` with the same canary key in the environment and checks the request, the output and every file.
 
 ## How the code is laid out
 
 - `lib/` is the verdict engine: the same files, byte for byte, that compute the verdicts in the public library. `engine.mjs` runs the calls and retries, `score.mjs` checks answers, `stats.mjs` has the Wilson interval and the paired test, `report.mjs` builds the result, `resume.mjs` keeps the cache, `openrouter.mjs` talks to OpenRouter, and `cli.mjs` is the engine's own runner, which `resume.mjs` calls. `judge.mjs` scores free-text summaries with a judge model; `engine.mjs` imports it, but `clearbar run` checks answers against `expected` or asserts and never calls a judge.
-- `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output. `logs.mjs` reads OpenAI, Langfuse and Helicone logs, `agreement.mjs` and `agreement-html.mjs` build the agreement result and report, `rescore.mjs` turns saved decisions into a verdict, `promptfoo-results.mjs` reads a promptfoo results file, and `scan.mjs` is `clearbar scan`. `switch.mjs` is `clearbar switch`: it swaps the pinned id, writes the pull request text and the patch, and opens the pull request.
+- `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output. `logs.mjs` reads OpenAI, Langfuse and Helicone logs, `agreement.mjs` and `agreement-html.mjs` build the agreement result and report, `rescore.mjs` turns saved decisions into a verdict, `promptfoo-results.mjs` reads a promptfoo results file, and `scan.mjs` is `clearbar scan`. `switch.mjs` is `clearbar switch`: it swaps the pinned id, writes the pull request text and the patch, and opens the pull request. `share.mjs` is `clearbar share`: it builds the share document and uploads or deletes it.
 - `bin/clearbar.mjs` is the command. `action.yml` is the scan Action; `switch/action.yml` is the switch Action, and `examples/switch-repo` is its sample repository. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try, the 200-call example log with its decisions, and the promptfoo results file.
 
 ## Tests
@@ -275,13 +292,13 @@ Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization 
 npm test
 ```
 
-No key and no network. It covers the Wilson interval and the paired test against hand-worked figures, the cache (a re-run makes no new call), a 100-row simulated run with cost checked to the micro-dollar against the fixture, re-run reuse from the cache, the canary key, the CSV, JSONL and promptfoo importers, the log importers, agreement and rescore, the promptfoo results reader, the scan, and the switch Action: its own steps run under bash on a fixture repository with a local stand-in for GitHub, and the pull request text and diff must match stored files exactly.
+No key and no network. It covers the Wilson interval and the paired test against hand-worked figures, the cache (a re-run makes no new call), a 100-row simulated run with cost checked to the micro-dollar against the fixture, re-run reuse from the cache, the canary key, the CSV, JSONL and promptfoo importers, the log importers, agreement and rescore, the promptfoo results reader, the scan, `clearbar share` on a local stand-in for the share server, and the switch Action: its own steps run under bash on a fixture repository with a local stand-in for GitHub, and the pull request text and diff must match stored files exactly.
 
 ## What is free and what is hosted
 
 - **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, the CSV, JSONL and promptfoo importers, the OpenAI, Langfuse and Helicone log importers, the promptfoo results reader, and the scan and switch Actions (they run in your own GitHub workflow). Model calls go from your machine or your runner to OpenRouter with your key.
 - **Hosted, no account needed to read:** the public verdict library at https://clearbar.grain64.com/verdicts/ and the method at https://clearbar.grain64.com/docs.
-- **Not here yet:** shareable report links.
+- **Hosted, when you ask for it:** a shared verdict page from `clearbar share`, which you can delete. Team Watch (monthly re-checks for a team) is a waitlist: no payment is taken.
 
 ## License
 

@@ -209,7 +209,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-labelled-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-labelled.json") };
   const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.json" : labelsFile, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
-  writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, billHint: true, modeNote: labelled.mode_note + (labelled.not_scored_line ? ` ${labelled.not_scored_line}.` : "") }));
+  writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, billHint: true, shareFile: files.json, modeNote: labelled.mode_note + (labelled.not_scored_line ? ` ${labelled.not_scored_line}.` : "") }));
   out(`MODE: labelled (${labelled.mode_line})\n`);
   const text = terminal(labelled, sum, { simulated, files, billHint: true });
   // the not-scored line sits right after the verdict block, before the file names

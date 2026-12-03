@@ -5,6 +5,10 @@ import { pricesOf } from "./price-note.mjs";
 import { settleNote } from "../lib/stats.mjs";
 
 export const DOCS_URL = "https://clearbar.grain64.com/docs";
+/** M12 (CHE-588): the line every verdict ends with, the share command for the file the run wrote. */
+export const shareLine = (file = "clearbar-result.json") => `Share with your team: clearbar share${file && file !== "clearbar-result.json" ? " " + file : ""}`;
+/** M12: the paid offer the HTML reports link to (waitlist only, no payment taken). */
+export const TEAM_WATCH_URL = "https://clearbar.grain64.com/pricing/?utm_source=report#team-watch";
 
 export function parseVolume(v) {
   if (v == null || v === "") return null;
@@ -149,5 +153,6 @@ export function terminal(result, sum, { simulated = false, files = null, header 
   }
   if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
   L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);
+  if (files && /\.json$/.test(files.json)) L.push(shareLine(files.json));
   return L.join("\n");
 }

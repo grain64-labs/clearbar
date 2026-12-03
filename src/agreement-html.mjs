@@ -5,7 +5,7 @@
 // It never claims a candidate is as good or names a switch: that needs decisions on those rows (mode "labelled").
 import { pricesOf, baselinePriceWords } from "./price-note.mjs";
 import { nextStep, rescoreCommand } from "./agreement.mjs";
-import { pc, usd, DOCS_URL } from "./verdict.mjs";
+import { pc, usd, DOCS_URL, shareLine, TEAM_WATCH_URL } from "./verdict.mjs";
 
 /** A row's summary opens with the user message's first 60 characters, so rows can be scanned before opening. */
 export const snippet = (s, n = 60) => { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s ? (s.length > n ? s.slice(0, n - 1) + "…" : s) : "(no user message)"; };
@@ -26,7 +26,7 @@ th{background:var(--soft);font-weight:600}td.n{text-align:right;font-variant-num
 pre{white-space:pre-wrap;word-break:break-word;background:var(--soft);padding:10px;border-radius:6px;margin:0}
 details{border:1px solid var(--line);border-radius:6px;margin:8px 0;padding:8px 12px}summary{cursor:pointer;font-weight:600}
 .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.04em;margin-top:8px}
-footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}a{color:var(--info)}
+.share{margin-top:28px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}a{color:var(--info)}
 .req{color:var(--warn);font-weight:600}.opt{color:var(--mute)}.decide{background:var(--soft);border-radius:6px;padding:8px 10px;margin:10px 0 4px}.decide label{display:block;margin:2px 0}
 .bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 0;margin-top:16px}
 html.has-bar,html.has-bar body{height:100%}html.has-bar body{display:flex;flex-direction:column}.scroll{flex:1;overflow:auto;min-height:0}
@@ -64,7 +64,7 @@ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stri
 a.download="clearbar-labels.json";document.body.appendChild(a);a.click();a.remove();});
 })();`;
 
-export function agreementHtml(result, { simulated = false, skipped: skip = {}, bill = null, usageNote = "" } = {}) {
+export function agreementHtml(result, { simulated = false, skipped: skip = {}, bill = null, usageNote = "", shareFile = "clearbar-result.json" } = {}) {
   const rescoreCmd = esc(rescoreCommand(bill));
   const v = result.verdict;
   const sorted = [...result.models].sort((a, b) => (b.is_baseline - a.is_baseline) || ((a.cost_per_1k_tasks ?? 1e9) - (b.cost_per_1k_tasks ?? 1e9)));
@@ -118,6 +118,7 @@ ${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Op
 <h2>How this was measured</h2>
 <p>Each logged conversation was sent as-is, up to the logged reply, to every candidate at temperature ${result.temperature}. The logged reply is the reference: a short label is compared after normalising case and punctuation, JSON field by field. An empty reply, or a reply that is not JSON when the reference is JSON, is retried up to ${result.retries} times and every try is paid for and counted. Agreement intervals are Wilson 95% intervals. Cost per 1,000 tasks is the total cost of all tries over the rows run; your current model's cost is its logged token usage ${baselinePriceWords(result)}.</p>
 <p>Agreement is not correctness. Once every row above has a decision, the rescore compares each candidate with your current model on the rows where one was right and the other wrong (a one-sided paired test), and only then says whether a switch holds.</p>
+${shareFile ? `<p class="share"><b>${esc(shareLine(shareFile))}</b>: one link with this verdict, the table and the models' replies on the rows shown (inputs only with --with-inputs; never your key). To have it re-checked every month when prices or models change: <a href="${TEAM_WATCH_URL}">Team Watch</a>, $29 per month per team (waitlist only, no payment taken; the CLI stays free).</p>` : ""}
 <footer>report by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
 </main></body></html>
 `;

@@ -12,6 +12,7 @@ import { scan, ScanError } from "../src/scan.mjs";
 import { rescore, RescoreError } from "../src/rescore.mjs";
 import { verdictCommand, PromptfooError } from "../src/promptfoo-results.mjs";
 import { switchCommand, SwitchError } from "../src/switch.mjs";
+import { shareCommand, ShareError } from "../src/share.mjs";
 
 import { VERSION } from "../src/version.mjs";
 
@@ -91,6 +92,13 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --paths     folders or files to scan for the pin      --exclude  files never rewritten
       --bill            for the monthly saving              --base  the branch the PR targets
 
+  clearbar share [clearbar-result.json] [--with-inputs]
+  clearbar share --delete <id> [--token <token>]
+      One link to this verdict for your team: the verdict, the table, the saving and the models'
+      replies on the failed (or differing) rows, at clearbar.grain64.com/r/<id> (not listed, not
+      indexed). Inputs and expected answers are sent only with --with-inputs; your key never is.
+      Prints the delete command; the token is kept in .clearbar/shares.json.
+
   The key is read from OPENROUTER_API_KEY only, sent only to OpenRouter, and written nowhere.
   Finished calls are kept in ./.clearbar/ so a re-run never pays twice.
   Writes clearbar-report.html and clearbar-result.json in the current folder.
@@ -121,6 +129,7 @@ export const FLAGS = {
   run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report"],
   rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
   switch: ["result", "repo", "out", "paths", "exclude", "open-pr", "base", "bill", "volume"],
+  share: ["with-inputs", "delete", "token"],
   verdict: ["promptfoo", "example", "baseline", "candidates", "bar", "margin", "bill", "volume", "title", "json", "report"],
 };
 const ALIASES = { scan: { json: "--format json", github: "--format github", text: "--format text", "fail-on": "--fail-within 30", dir: "a path after scan: clearbar scan ./src" }, run: { "dry-run": "--fake", key: "OPENROUTER_API_KEY in the environment", model: "--baseline", models: "--candidates" } };
@@ -158,7 +167,7 @@ function demo(args) {
   const header = `A stored real verdict: ${result.dataset.rows} rows of ${result.dataset.name} (${result.dataset.licence}), run ${result.ran_at.slice(0, 10)}.\nNo key, no model call. Prices move monthly: yours will differ, which is why you run it on your own rows.`;
   let files = null;
   if (args.report) {
-    writeFileSync(resolve("clearbar-demo-report.html"), html(result, sum));
+    writeFileSync(resolve("clearbar-demo-report.html"), html(result, sum, { shareFile: null }));
     files = { html: "clearbar-demo-report.html", json: "(stored, not written)" };
   }
   console.log(terminal(result, sum, { header, files }));
@@ -178,13 +187,14 @@ async function main() {
   if (cmd === "rescore") { rescore(args); return; }
   if (cmd === "verdict") { verdictCommand(args); return; }
   if (cmd === "switch") { await switchCommand(args, { env: process.env }); return; }
+  if (cmd === "share") { await shareCommand(args, { env: process.env }); return; }
   if (cmd === "scan") { process.exitCode = await scan(args, { env: process.env }); return; }
   if (/\.(csv|jsonl|ya?ml|json)$/i.test(cmd)) throw new UsageError(`"${cmd}" looks like your rows: put "run" first.\n  Example: ${EXAMPLE_COMMAND.replace("pairs.csv", cmd)}`);
-  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, clearbar verdict, clearbar switch, or clearbar --help`);
+  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, clearbar verdict, clearbar switch, clearbar share, or clearbar --help`);
 }
 
 main().catch((e) => {
-  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError || e instanceof PromptfooError || e instanceof SwitchError) {
+  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError || e instanceof PromptfooError || e instanceof SwitchError || e instanceof ShareError) {
     console.error("clearbar: " + e.message);
     process.exit(2);
   }
