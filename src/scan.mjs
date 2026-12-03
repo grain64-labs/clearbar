@@ -15,7 +15,7 @@ export const runLine = (baseline) => `${NPX} run --data pairs.csv --prompt promp
 /** M10 (ROADMAP M10 ACCEPT, CHE-532 item 1): the line printed first. Your production log is the rows: the model you log
  *  today stays the baseline (its replies are the reference, it is not called again) and the replacement plus cheaper
  *  models are the candidates. No labelling to start. With no replacement (a current id), the candidates are auto. */
-export const logsLine = (replacement) => `${NPX} run --logs export.jsonl --candidates ${replacement ? replacement + ",auto" : "auto"}`;
+export const logsLine = (replacement) => `${NPX} run --logs export.jsonl --candidates ${replacement ? replacement + ",auto" : "auto"} --bill 500/mo`;
 /** A group's logs line: the logged model must still answer on OpenRouter, so an id past its date gets none. */
 export const groupLogsLine = (g) => g.live === false ? null : logsLine(g.why === "replacement" ? g.baseline : null);
 /** The same run, simulated on the bundled example rows: no key, no file of your own, no spend. */

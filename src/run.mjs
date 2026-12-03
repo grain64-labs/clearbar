@@ -80,7 +80,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   // R CHE-510 item 1: the first improvised command works or says the one line to type. `clearbar run t.csv` takes the
   // path as --data (a second bare word as --prompt); a missing flag names itself and prints the example command.
   // M10: --logs export.jsonl replaces --data, --prompt and (when the log names it) --baseline.
-  if (args.logs === true) throw new UsageError("--logs needs your export file: clearbar run --logs export.jsonl --candidates auto\n  No export yet? Try the bundled one: clearbar run --logs --example --fake");
+  if (args.logs === true) throw new UsageError("--logs needs your export file: clearbar run --logs export.jsonl --candidates auto --bill 500/mo\n  No export yet? Try the bundled one: clearbar run --logs --example --fake");
   const logMode = !!args.logs;
   if (logMode && ((args.data && args.data !== true) || (args.prompt && args.prompt !== true) || args.example)) throw new UsageError("--logs brings its own conversations and prompts: drop --data, --prompt and --example");
   const bare = logMode ? [] : (args._ || []).slice(1);

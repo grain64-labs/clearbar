@@ -66,7 +66,7 @@ npx github:grain64-labs/clearbar scan
 Run it in your repository root. It lists every pinned model id with an announced shutdown: where it is pinned (file and line), the date and the days left, the vendor's replacement and the vendor's page. Then, for each replacement, it prints two commands that test it against cheaper models on your own task. The first needs no labels, only your production logs; the second takes rows you wrote:
 
 ```bash
-npx github:grain64-labs/clearbar run --logs export.jsonl --candidates <replacement id>,auto
+npx github:grain64-labs/clearbar run --logs export.jsonl --candidates <replacement id>,auto --bill 500/mo
 npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline <replacement id> --candidates auto
 ```
 
@@ -142,7 +142,7 @@ A row passes when the answer equals `expected` (ignoring case, extra spaces, sur
 Writing 100 expected answers is the slow part. If you log your model calls, the log already holds the rows: the conversation that went in and the answer your current model gave.
 
 ```bash
-npx github:grain64-labs/clearbar run --logs export.jsonl --candidates auto
+npx github:grain64-labs/clearbar run --logs export.jsonl --candidates auto --bill 500/mo
 ```
 
 - **What it reads.** OpenAI chat logs, one call per line (the `messages` sent and the assistant reply, as one object or as a request and response pair); a Langfuse observations export (JSONL or JSON; generation observations only); a Helicone export made with `npx @helicone/export --format jsonl --include-body`. CSV, Parquet and gzipped exports are refused with the line that re-exports them as JSONL. Rows it cannot use are skipped and counted: tool calls, tool turns, non-text content, empty replies, logged errors, calls to another model.

@@ -19,8 +19,8 @@ const cli = (args, cwd) => spawnSync(process.execPath, [BIN, ...args], { cwd, en
 const temp = (t) => { const d = mkdtempSync(join(tmpdir(), "m10-")); t.after(() => rmSync(d, { recursive: true, force: true })); return d; };
 
 test("logsLine: the shut-down model stays the logged baseline; the replacement plus cheaper models are candidates", () => {
-  assert.equal(logsLine("openai/gpt-6.1-sol"), "npx github:grain64-labs/clearbar run --logs export.jsonl --candidates openai/gpt-6.1-sol,auto");
-  assert.equal(logsLine(null), "npx github:grain64-labs/clearbar run --logs export.jsonl --candidates auto");
+  assert.equal(logsLine("openai/gpt-6.1-sol"), "npx github:grain64-labs/clearbar run --logs export.jsonl --candidates openai/gpt-6.1-sol,auto --bill 500/mo");
+  assert.equal(logsLine(null), "npx github:grain64-labs/clearbar run --logs export.jsonl --candidates auto --bill 500/mo");
 });
 
 test("scan terminal: for each replacement the --logs line comes first, the pairs line second", () => {
