@@ -171,6 +171,9 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   } else labels = read("--labels", labelsArg);
   let volume, bill;
   try { volume = parseVolume(args.volume); bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new RescoreError(e.message); }
+  // CHE-575: a bill or volume given to `run --logs` carries over, so the verdict says dollars a month.
+  const kept = (result && result.clearbar) || {};
+  if (bill == null && volume == null && (kept.bill_per_month || kept.volume_per_month)) { bill = kept.bill_per_month || null; volume = kept.volume_per_month || null; }
   const r = labelledResult(result, labels);
   if (r.otherModels.length) err(`note: the decisions name ${r.otherModels.length === 1 ? "a model" : "models"} this run did not try, skipped: ${r.otherModels.join(", ")}`);
   if (r.unknown.length) err(`note: ${r.unknown.length} decision${r.unknown.length === 1 ? " is" : "s are"} for rows not in this run, ignored (${r.unknown.slice(0, 5).join(", ")}${r.unknown.length > 5 ? ", …" : ""})`);
@@ -183,9 +186,9 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-labelled-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-labelled.json") };
   const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.json" : labelsFile, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
-  writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, modeNote: labelled.mode_note + (labelled.not_scored_line ? ` ${labelled.not_scored_line}.` : "") }));
+  writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, billHint: true, modeNote: labelled.mode_note + (labelled.not_scored_line ? ` ${labelled.not_scored_line}.` : "") }));
   out(`MODE: labelled (${labelled.mode_line})\n`);
-  const text = terminal(labelled, sum, { simulated, files });
+  const text = terminal(labelled, sum, { simulated, files, billHint: true });
   // the not-scored line sits right after the verdict block, before the file names
   const at = text.lastIndexOf("\nReport: ");
   out(labelled.not_scored_line && at >= 0 ? `${text.slice(0, at)}\n${labelled.not_scored_line}\n${text.slice(at)}` : text + (labelled.not_scored_line ? `\n${labelled.not_scored_line}` : ""));

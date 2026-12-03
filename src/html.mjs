@@ -1,7 +1,7 @@
 // clearbar-report.html: one self-contained file (no script, no external request) a buyer can open, keep
 // or send to a colleague. Every number comes from the engine's result and summarize().
 import { pricesOf } from "./price-note.mjs";
-import { pairedLine, pc, usd, money, dollars, DOCS_URL, goneLines } from "./verdict.mjs";
+import { pairedLine, pc, usd, money, dollars, DOCS_URL, goneLines, costUnit, BILL_HINT } from "./verdict.mjs";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -21,25 +21,26 @@ details{border:1px solid var(--line);border-radius:6px;margin:8px 0;padding:8px 
 footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}a{color:#1d4ed8}
 @media (max-width:640px){table{font-size:12px}th,td{padding:5px}}`;
 
-export function html(result, sum, { simulated = false, modeNote = null } = {}) {
-  const b = sum.base, p = sum.pick;
+export function html(result, sum, { simulated = false, modeNote = null, billHint = false } = {}) {
+  const b = sum.base, p = sum.pick, u = costUnit(result);
   const sorted = [...result.models].sort((a, c) => (c.is_baseline - a.is_baseline) || ((a.cost_per_success ?? 1e9) - (c.cost_per_success ?? 1e9)));
   const rows = sorted.map((m) => `<tr><td><code>${esc(m.model)}</code>${m.is_baseline ? " (baseline)" : ""}</td>
 <td class="n">${m.successes}/${m.cells}</td><td class="n">${pc(m.pass_rate)}<br><span class="meta">${pc(m.wilson_lo)} to ${pc(m.wilson_hi)}</span></td>
-<td class="n">${usd(m.cost_per_success)}</td><td class="n">${m.attempts_per_task.toFixed(2)}</td><td class="n">${m.retry_cost_share != null ? pc(m.retry_cost_share) : "-"}</td><td class="n">${m.latency_p50_ms ?? "-"} / ${m.latency_p95_ms ?? "-"} ms</td>
+<td class="n">${u.fmt(m.cost_per_success, m)}</td><td class="n">${m.attempts_per_task.toFixed(2)}</td><td class="n">${m.retry_cost_share != null ? pc(m.retry_cost_share) : "-"}</td><td class="n">${m.latency_p50_ms ?? "-"} / ${m.latency_p95_ms ?? "-"} ms</td>
 <td>${m.is_baseline ? "-" : m.paired ? `<span class="${m.paired.non_inferior ? "yes" : "no"}">${m.paired.non_inferior ? "yes" : "not shown to match"}</span><br><span class="meta">lost ${m.paired.b}, won ${m.paired.c}, p ${m.paired.p < 0.0001 ? "< 0.0001" : "= " + m.paired.p.toFixed(4)}</span>` : "-"}</td></tr>`).join("\n");
 
   const verdict = p
     ? `<div class="verdict"><h2>Switch to <code>${esc(p.model)}</code></h2>
 <p><b>Paired test:</b> ${esc(pairedLine(p, result))}.</p>
 <p><b>Pass rate</b> ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (bar ${pc(result.threshold)}; baseline ${pc(b.pass_rate)}).${p.wilson_lo < result.threshold ? " The interval reaches below your bar; more rows would make the call firm." : ""}</p>
-<p><b>Cost per successful task</b>, retries counted: ${usd(p.cost_per_success)} vs ${usd(b.cost_per_success)} (${pc(result.verdict.saving_pct)} less).</p>
+<p><b>${u.Label}</b>, retries counted: ${u.fmt(p.cost_per_success, p)} vs ${u.fmt(b.cost_per_success, b)} (${pc(result.verdict.saving_pct)} less).</p>
 ${sum.bill ? `<p><b>On a ${dollars(sum.bill.bill_usd)}/month bill for this task:</b> you would pay ${money(sum.bill.pick_usd)}, saving ${money(sum.bill.saving_usd)} a month.</p>` : ""}
-${sum.monthly ? `<p><b>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month:</b> ${money(sum.monthly.baseline_usd)} becomes ${money(sum.monthly.pick_usd)}, saving ${money(sum.monthly.saving_usd)} a month.</p>` : ""}</div>`
+${sum.monthly ? `<p><b>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month:</b> ${money(sum.monthly.baseline_usd)} becomes ${money(sum.monthly.pick_usd)}, saving ${money(sum.monthly.saving_usd)} a month.</p>` : ""}
+${!sum.bill && !sum.monthly && billHint ? `<p class="meta">${esc(BILL_HINT)}</p>` : ""}</div>`
     : sum.gone ? `<div class="verdict keep"><h2><code>${esc(result.baseline)}</code> is no longer on the OpenRouter list</h2>
 ${goneLines(result, sum).slice(1).map((l) => `<p>${esc(l.trim())}</p>`).join("\n")}</div>`
     : `<div class="verdict keep"><h2>Keep <code>${esc(result.baseline)}</code></h2>
-<p>No cheaper candidate is shown to be as good on these rows at your bar. Baseline: ${pc(b.pass_rate)} (95% interval ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}), ${usd(b.cost_per_success)} per successful task, retries counted.</p>
+<p>No cheaper candidate is shown to be as good on these rows at your bar. Baseline: ${pc(b.pass_rate)} (95% interval ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}), ${u.fmt(b.cost_per_success, b)} ${u.per}, retries counted.</p>
 ${sum.monthly ? `<p>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month that is ${money(sum.monthly.baseline_usd)}.</p>` : ""}</div>`;
 
   const open = sum.unsettled.length ? `<h2>Not settled yet</h2>${sum.unsettled.map((u) => `<p>${esc(u.text)}</p>`).join("")}` : "";
@@ -63,7 +64,7 @@ ${modeNote ? `<div class="sim"><b>Mode: labelled.</b> ${esc(modeNote)}</div>` : 
 ${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}
 ${verdict}
 <h2>Every model on the same rows</h2>
-<table><thead><tr><th>Model</th><th>Passed</th><th>Pass rate (95% interval)</th><th>$ per success</th><th>Tries per task</th><th>Retry tax (share of cost)</th><th>Latency p50 / p95</th><th>As good as the baseline?</th></tr></thead><tbody>
+<table><thead><tr><th>Model</th><th>Passed</th><th>Pass rate (95% interval)</th><th>${u.th}</th><th>Tries per task</th><th>Retry tax (share of cost)</th><th>Latency p50 / p95</th><th>As good as the baseline?</th></tr></thead><tbody>
 ${rows}</tbody></table>
 ${open}
 <h2>Failures</h2>

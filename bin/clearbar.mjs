@@ -89,7 +89,7 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       Action: uses: grain64-labs/clearbar/switch@v21   (https://clearbar.grain64.com/docs#action)
       --repo      the repository folder (default here)     --out   where the files go (default here)
       --paths     folders or files to scan for the pin      --exclude  files never rewritten
-      --bill, --volume  for the monthly saving              --base  the branch the PR targets
+      --bill            for the monthly saving              --base  the branch the PR targets
 
   The key is read from OPENROUTER_API_KEY only, sent only to OpenRouter, and written nowhere.
   Finished calls are kept in ./.clearbar/ so a re-run never pays twice.

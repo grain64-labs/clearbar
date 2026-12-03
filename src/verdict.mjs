@@ -69,14 +69,26 @@ export function goneLines(result, sum) {
     L.push(`  No candidate reached your bar of ${pc(result.threshold)} on these rows. Try other candidates: --candidates <id>,auto`);
     return L;
   }
-  L.push(`  Cheapest candidate that passes: ${p.model}, pass rate ${pc(p.pass_rate)} (95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)}, bar ${pc(result.threshold)}), ${usd(p.cost_per_success)} per successful task, retries counted.`);
+  const u = costUnit(result);
+  L.push(`  Cheapest candidate that passes: ${p.model}, pass rate ${pc(p.pass_rate)} (95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)}, bar ${pc(result.threshold)}), ${u.fmt(p.cost_per_success, p)} ${u.per}, retries counted.`);
   L.push(g.matched ? `  Paired test: ${pairedLine(p, result)}.` : `  It is not shown to be as good as ${g.model} on these rows (${pairedLine(p, result)}); check its failed rows before you move.`);
-  if (b.cost_per_success != null) L.push(`  ${g.model} was ${usd(b.cost_per_success)} per successful task at its last listed price${result.baseline_price_date ? ` (${result.baseline_price_date})` : ""}, which is no longer on offer.`);
+  if (b.cost_per_success != null) L.push(`  ${g.model} was ${u.fmt(b.cost_per_success, b)} ${u.per} at its last listed price${result.baseline_price_date ? ` (${result.baseline_price_date})` : ""}, which is no longer on offer.`);
   return L;
 }
 
 export const pc = (x) => (x * 100).toFixed(1) + "%";
-export const usd = (x) => (x == null ? "-" : "$" + (x < 0.01 ? x.toFixed(6) : x.toFixed(x < 10 ? 4 : 2)));
+// CHE-575 (M10.3 item 3): never fewer than 3 significant digits ($0.0000072 used to print as $0.000007).
+export const usd = (x) => (x == null ? "-" : "$" + (x > 0 && x < 0.0001 ? Number(x.toPrecision(3)).toString() : x < 0.01 ? x.toFixed(6) : x.toFixed(x < 10 ? 4 : 2)));
+/** CHE-575 (M10.3 item 3): the logs path (agreement run, then rescore) shows dollars per 1,000 tasks throughout, so the
+ *  same model keeps the same scale between the two steps. A pairs run keeps dollars per successful task. */
+export function costUnit(result) {
+  const k = result && result.mode === "labelled" ? 1000 : 1;
+  return k === 1000
+    ? { k, col: "$/1k success", th: "$ per 1,000 successes", per: "per 1,000 successful tasks", Label: "Cost per 1,000 successful tasks", fmt: (x, m) => usd(m && m.successes && m.cost_total != null ? (m.cost_total / m.successes) * 1000 : x == null ? null : x * 1000) }
+    : { k, col: "$/success", th: "$ per success", per: "per successful task", Label: "Cost per successful task", fmt: usd };
+}
+/** CHE-575 (M10.3 item 2): the one line a verdict without --bill or --volume ends with. */
+export const BILL_HINT = "Add --bill 500/mo (what this task costs you a month) to see the saving in dollars.";
 export const money = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Whole dollars without cents ($500), otherwise money(). */
 export const dollars = (x) => (Number.isInteger(x) ? "$" + x.toLocaleString("en-US") : money(x));
@@ -93,7 +105,7 @@ export function pairedLine(m, result) {
     : `not shown to be within ${pts(p.margin)} points of the baseline: ${how} (one-sided ${pv})`;
 }
 
-export function terminal(result, sum, { simulated = false, files = null, header = null } = {}) {
+export function terminal(result, sum, { simulated = false, files = null, header = null, billHint = false } = {}) {
   const L = [];
   const n = result.dataset.rows;
   if (header) L.push(header, "");
@@ -102,13 +114,14 @@ export function terminal(result, sum, { simulated = false, files = null, header 
   L.push(`${result.price_snapshot_at ? pricesOf(result) : "costs as your file wrote them"}, run ${String(result.ran_at).slice(0, 10)}, run cost ${usd(result.run_cost_usd)}${result.capped ? "  (STOPPED AT THE SPEND CAP: not every row ran)" : ""}`);
   L.push("");
   const w = Math.max(24, ...result.models.map((m) => m.model.length));
-  L.push(["model".padEnd(w), "passed".padStart(9), "pass rate (95% interval)".padEnd(26), "$/success".padStart(10), "tries".padStart(5), "  same as baseline?"].join("  "));
+  const u = costUnit(result);
+  L.push(["model".padEnd(w), "passed".padStart(9), "pass rate (95% interval)".padEnd(26), u.col.padStart(12), "tries".padStart(5), "  same as baseline?"].join("  "));
   const sorted = [...result.models].sort((a, b) => (b.is_baseline - a.is_baseline) || ((a.cost_per_success ?? 1e9) - (b.cost_per_success ?? 1e9)));
   for (const m of sorted) {
     const same = m.is_baseline ? "baseline" : m.paired ? (m.paired.non_inferior ? `yes (lost ${m.paired.b}, won ${m.paired.c})` : `not shown to match (lost ${m.paired.b}, won ${m.paired.c})`) : "-";
     L.push([
       m.model.padEnd(w), `${m.successes}/${m.cells}`.padStart(9), `${pc(m.pass_rate)} (${pc(m.wilson_lo)}-${pc(m.wilson_hi)})`.padEnd(26),
-      usd(m.cost_per_success).padStart(10), m.attempts_per_task.toFixed(2).padStart(5), "  " + same,
+      u.fmt(m.cost_per_success, m).padStart(12), m.attempts_per_task.toFixed(2).padStart(5), "  " + same,
     ].join("  "));
   }
   L.push("");
@@ -119,14 +132,15 @@ export function terminal(result, sum, { simulated = false, files = null, header 
     L.push(`  Paired test: ${pairedLine(p, result)}.`);
     L.push(`  Pass rate ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (bar ${pc(result.threshold)}; baseline ${pc(b.pass_rate)}, ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}).`);
     if (p.wilson_lo < result.threshold) L.push(`  The interval reaches below your bar: the pass rate clears it, but more rows would make that firm.`);
-    L.push(`  Cost per successful task, retries counted: ${usd(p.cost_per_success)} vs ${usd(b.cost_per_success)} (${pc(result.verdict.saving_pct)} less).`);
+    L.push(`  ${u.Label}, retries counted: ${u.fmt(p.cost_per_success, p)} vs ${u.fmt(b.cost_per_success, b)} (${pc(result.verdict.saving_pct)} less).`);
     if (sum.bill) L.push(`  On a ${dollars(sum.bill.bill_usd)}/month bill for this task: you would pay ${money(sum.bill.pick_usd)}, saving ${money(sum.bill.saving_usd)} a month.`);
     if (sum.monthly) L.push(`  At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month: ${money(sum.monthly.baseline_usd)} -> ${money(sum.monthly.pick_usd)}, saving ${money(sum.monthly.saving_usd)} a month.`);
+    if (!sum.bill && !sum.monthly && billHint) L.push(`  ${BILL_HINT}`);
   } else if (sum.gone) {
     L.push(...goneLines(result, sum));
   } else {
     L.push(`VERDICT: keep ${result.baseline}. No cheaper candidate is shown to be as good on these rows at your bar.`);
-    L.push(`  Baseline: ${pc(b.pass_rate)}, 95% interval ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}, ${usd(b.cost_per_success)} per successful task, retries counted.`);
+    L.push(`  Baseline: ${pc(b.pass_rate)}, 95% interval ${pc(b.wilson_lo)} to ${pc(b.wilson_hi)}, ${u.fmt(b.cost_per_success, b)} ${u.per}, retries counted.`);
     if (sum.monthly) L.push(`  At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month that is ${money(sum.monthly.baseline_usd)}; no saving is shown yet.`);
   }
   if (sum.unsettled.length) {

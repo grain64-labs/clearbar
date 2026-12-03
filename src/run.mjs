@@ -267,10 +267,10 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     if (offList) Object.assign(agreed, offListPriceFields(offList, guard));
     // M10 part 4: what `clearbar rescore --labels` needs, so it runs with no cache, no key and no call.
     agreed.rescore = rescoreBlock({ config, rows: data.rows, models: [baseline, ...candidates], prices, cell });
-    const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, logs: { rows: data.rows.length, skipped: data.skipped } } };
+    const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, logs: { rows: data.rows.length, skipped: data.skipped }, ...(bill ? { bill_per_month: bill } : {}), ...(volume ? { volume_per_month: volume } : {}) } };
     writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
-    writeFileSync(resolve(cwd, files.html), agreementHtml(agreed, { simulated, skipped: data.skipped }));
-    out(agreementTerminal(agreed, { simulated, files }));
+    writeFileSync(resolve(cwd, files.html), agreementHtml(agreed, { simulated, skipped: data.skipped, bill }));
+    out(agreementTerminal(agreed, { simulated, files, bill }));
     if (r.status === "capped") err(`stopped at --max-spend $${cap}: run the same command with a higher --max-spend to finish; finished calls are reused.`);
     return { result: json, status: r.status };
   }

@@ -6,6 +6,9 @@
 import { pricesOf } from "./price-note.mjs";
 import { pc, usd, DOCS_URL } from "./verdict.mjs";
 import { minRowsToMatch } from "../lib/stats.mjs";
+/** CHE-575 (M10.3 item 2): the rescore line the logs path prints, with the bill so the verdict says dollars a month.
+ *  A bill given to `run --logs --bill` is kept in clearbar-result.json and written in; otherwise a placeholder. */
+export const rescoreCommand = (bill = null) => `clearbar rescore --labels clearbar-labels.json --bill ${bill ? `${Number.isInteger(bill) ? bill : bill.toFixed(2)}/mo` : "<this task's monthly bill>/mo"}`;
 
 /** Under the rows a match needs (the labelled path's rule), one line every surface carries, and no saving is headlined (CHE-539 item 2). */
 export const tooFewLogRowsLine = (rows, margin = 0.05) => `TOO FEW ROWS: ${rows} logged row${rows === 1 ? "" : "s"}. A switch needs ${minRowsToMatch(margin)} or more even when every answer agrees, so read these numbers as a first look only. Export more logged calls (100 is a good start).`;
@@ -104,7 +107,7 @@ export const decisionsLine = (r) => {
 export const agreementLine = (a) =>
   `Agrees with your current model on ${a.agree} of ${a.rows} rows (paired, 95% lower bound ${pc(a.lower_bound)}); ${a.differ === 0 ? "they differ on none." : a.differ === 1 ? "here is the 1 row where they differ." : `here are the ${a.differ} rows where they differ.`}`;
 
-export function agreementTerminal(result, { simulated = false, files = null } = {}) {
+export function agreementTerminal(result, { simulated = false, files = null, bill = null } = {}) {
   const L = [];
   if (simulated) L.push("SIMULATED RUN (--fake): no model was called and nothing was spent. The numbers show the method, not a real model.", "");
   L.push(`${result.title}: ${result.dataset.rows} logged rows, bar ${pc(result.threshold)}, retries ${result.retries}`);
@@ -134,7 +137,7 @@ export function agreementTerminal(result, { simulated = false, files = null } = 
     L.push(`  Cost per 1,000 tasks, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for ${result.baseline}${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.`);
   } else L.push(`AGREEMENT: ${v.line}`);
   L.push(`  This is not a switch verdict yet. ${decisionsLine(result)} For each, is your current model's answer right? Decide them in the report, save the decisions, then run:`);
-  L.push(`    clearbar rescore --labels clearbar-labels.json`);
+  L.push(`    ${rescoreCommand(bill)}`);
   if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
   L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);
   return L.join("\n");

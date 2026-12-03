@@ -4,7 +4,7 @@
 // It says how often each candidate gives the same answer as the logged model and lists the rows where any differs.
 // It never claims a candidate is as good or names a switch: that needs decisions on those rows (mode "labelled").
 import { pricesOf, baselinePriceWords } from "./price-note.mjs";
-import { decisionsLine } from "./agreement.mjs";
+import { decisionsLine, rescoreCommand } from "./agreement.mjs";
 import { pc, usd, DOCS_URL } from "./verdict.mjs";
 
 /** A row's summary opens with the user message's first 60 characters, so rows can be scanned before opening. */
@@ -62,7 +62,8 @@ var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stri
 a.download="clearbar-labels.json";document.body.appendChild(a);a.click();a.remove();});
 })();`;
 
-export function agreementHtml(result, { simulated = false, skipped: skip = {} } = {}) {
+export function agreementHtml(result, { simulated = false, skipped: skip = {}, bill = null } = {}) {
+  const rescoreCmd = esc(rescoreCommand(bill));
   const v = result.verdict;
   const sorted = [...result.models].sort((a, b) => (b.is_baseline - a.is_baseline) || ((a.cost_per_1k_tasks ?? 1e9) - (b.cost_per_1k_tasks ?? 1e9)));
   const table = sorted.map((m) => m.is_baseline
@@ -75,7 +76,7 @@ export function agreementHtml(result, { simulated = false, skipped: skip = {} } 
 <p>${esc(v.line)}</p>
 ${v.meets_bar ? "" : `<p>No candidate agrees on ${pc(result.threshold)} of rows (your bar); this is the closest.</p>`}
 <p><b>Cost per 1,000 tasks</b>, retries counted: ${usd(v.cost_per_1k_tasks)} vs ${usd(v.baseline_cost_per_1k_tasks)} for <code>${esc(result.baseline)}</code>${saving != null && saving > 0 && !v.too_few_rows ? ` (${pc(saving)} less)` : ""}.</p>
-<p><b>This is not a switch verdict yet.</b> A row where they differ may be the candidate's mistake or your current model's. ${esc(decisionsLine(result))} Decide the rows marked "decision needed" below, save the decisions, then run <code>clearbar rescore --labels clearbar-labels.json</code>.</p></div>`
+<p><b>This is not a switch verdict yet.</b> A row where they differ may be the candidate's mistake or your current model's. ${esc(decisionsLine(result))} Decide the rows marked "decision needed" below, save the decisions, then run <code>${rescoreCmd}</code>.</p></div>`
     : `<div class="verdict"><h2>${esc(v.line)}</h2></div>`;
 
   const cands = result.models.filter((m) => !m.is_baseline).map((m) => m.model);
@@ -108,7 +109,7 @@ ${skipped.length ? `<p class="meta">Skipped from the log, not replayed: ${skippe
 <h2>Rows where a candidate differs (${result.disagreements.length}: ${result.decisions_needed} need a decision)</h2>
 <p class="meta">One entry per row, all candidates side by side. For each, the question is whether your current model's logged answer is right.</p>
 ${rows || `<p>Every candidate gave the same answer as your current model on every row.</p>`}
-${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Open all needed rows</button> <button type="button" id="save">Save decisions</button> <span id="count"></span><span class="barhelp"><br><span class="meta">Your browser saves it to your downloads folder. Then run <code>clearbar rescore --labels clearbar-labels.json</code> in this folder: it also looks in your downloads folder. Your choices are also kept in this browser, so a reload keeps them. Nothing leaves your machine.</span></span></div>
+${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Open all needed rows</button> <button type="button" id="save">Save decisions</button> <span id="count"></span><span class="barhelp"><br><span class="meta">Your browser saves it to your downloads folder. Then run <code>${rescoreCmd}</code> in this folder: it also looks in your downloads folder. Your choices are also kept in this browser, so a reload keeps them. Nothing leaves your machine.</span></span></div>
 <noscript><p class="meta">Scripts are off, so the choices do not show. Write clearbar-labels.json by hand: { "schema": "clearbar.labels.v1", "decisions": { "&lt;row id&gt;": { "reference_right": false, "right": ["&lt;model id&gt;"] } } }</p></noscript>
 <script>${SCRIPT}</script>` : ""}
 <h2>How this was measured</h2>
