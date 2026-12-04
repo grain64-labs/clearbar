@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { listFiles, TOKEN, CONFIG, modelContext } from "./scan.mjs";
 import { summarize, pairedLine, pc, usd, money, dollars, parseBill, parseVolume } from "./verdict.mjs";
 import { pricesOf } from "./price-note.mjs";
+import { decisionsLine } from "./agreement.mjs";
 
 export class SwitchError extends Error {}
 
@@ -100,10 +101,26 @@ function failuresBlock(result, model, max = 5) {
   if (!total) return [`\`${model}\` failed no row.`];
   const list = (result.failures[model] || []).slice(0, max);
   const L = [`<details><summary><code>${model}</code> failed ${total} of ${result.dataset.rows} rows (first ${list.length} below; all in the report)</summary>`, "", "| row | expected | got | why |", "|---|---|---|---|"];
-  for (const f of list) L.push(`| ${cell(f.row, 40)} | ${cell(f.expected, 80)} | ${cell(f.got, 80)} | ${cell(f.outcome + (f.attempts > 1 ? ` after ${f.attempts} tries` : "") + (f.reason ? `: ${f.reason}` : ""), 80)} |`);
+  for (const f of list) L.push(`| ${cell(f.row, 40)} | ${cell(f.expected, 80)} | ${cell(f.got, 80)} | ${cell(plainWhy(f), 80)} |`);
   if (total > list.length) L.push("", `All failed row ids: ${(result.failed_rows[model] || []).join(", ")}`);
   L.push("", "</details>");
   return L;
+}
+
+/** CHE-602 item 5: a failed row's reason as a reviewer reads it, never the engine's check label ("equals x failed"). */
+const quote = (s) => `"${s}"`;
+export function plainWhy(f) {
+  const tries = f.attempts > 1 ? ` (after ${f.attempts} tries)` : "";
+  const m = /^(not-)?(equals|contains|icontains) ([\s\S]*) failed$/.exec(f.reason || "");
+  let why;
+  if (m) {
+    const v = quote(m[3]), any = m[2] === "icontains" ? " (any case)" : "";
+    if (m[1]) why = m[2] === "equals" ? `answered exactly ${v}, which this row rules out` : `contains ${v}${any}, which this row rules out`;
+    else why = m[2] === "equals" ? `answered something other than ${v}` : `does not contain ${v}${any}`;
+  } else if (f.outcome === "wrong") why = f.reason || `answered something other than ${quote(f.expected)}`;
+  else if (f.outcome === "invalid") why = `unusable answer${f.reason ? `: ${f.reason}` : ""}`;
+  else why = `${f.outcome}${f.reason ? `: ${f.reason}` : ""}`;
+  return why + tries;
 }
 
 function moneyLines(sum) {
@@ -118,13 +135,15 @@ function runLink(env) {
   return env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID ? `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}` : null;
 }
 
-function meta(result, simulated, env) {
+function meta(result, simulated, env, kind = "pr") {
   const L = [];
   L.push(`Rows: \`${result.dataset.file || result.dataset.name}\`, ${result.dataset.rows} rows · bar ${pc(result.threshold)} · tolerance ${Math.round((result.margin ?? 0.05) * 1000) / 10} points · retries ${result.retries} · ${result.price_snapshot_at ? pricesOf(result) : "costs as the file wrote them"} · run cost ${usd(result.run_cost_usd)}`);
   if (result.mode === "labelled" && result.mode_note) L.push("", `Scored from your decisions: ${result.mode_note}`);
   const link = runLink(env);
-  L.push("", `The full report (every failed row, every model) is the \`clearbar-verdict\` artifact of ${link ? `[this run](${link})` : "this run"}.`);
-  if (simulated) L.push("", "> **Simulated run (`fake: true`).** No model was called and nothing was spent: the numbers show the method, not a real model. Do not merge this one.");
+  // CHE-602 item 5: an agreement run has no failed rows; "Do not merge" only where there is something to merge.
+  const what = kind === "agreement" ? "every row where a model differs, every model" : "every failed row, every model";
+  L.push("", `The full report (${what}) is the \`clearbar-verdict\` artifact of ${link ? `[this run](${link})` : "this run"}.`);
+  if (simulated) L.push("", `> **Simulated run (\`fake: true\`).** No model was called and nothing was spent: the numbers show the method, not a real model.${kind === "pr" ? " Do not merge this one." : ""}`);
   return L;
 }
 
@@ -142,7 +161,12 @@ export function prText(result, sum, d, pins, { simulated = false, env = {} } = {
   L.push(`**Pass rate:** ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (your bar ${pc(result.threshold)}; \`${result.baseline}\` ${pc(b.pass_rate)}).${p.wilson_lo < result.threshold ? " The interval reaches below your bar: more rows would make the call firm." : ""}`, "");
   if (d.action === "switch") L.push(...moneyLines(sum), "");
   L.push("### What this pull request changes", "");
-  const done = pins.filter((x) => x.to), left = pins.filter((x) => x.skip);
+  // CHE-602 item 1: the workflow's own `baseline:` cannot be changed by the Action; its first line says to move it.
+  const wf = pins.find((x) => x.skip && WORKFLOW.test(x.file) && x.from.toLowerCase() === result.baseline.toLowerCase());
+  const wfRef = /\/(\.github\/workflows\/[^@]+)@/.exec(env.GITHUB_WORKFLOW_REF || "");
+  const wfAt = wf ? `${wf.file}:${wf.line}` : wfRef ? wfRef[1] : null;
+  if (wfAt) L.push(`- **After you merge, set \`baseline: ${d.pick}\` in \`${wfAt}\` by hand.** GitHub does not let a workflow's own token change workflow files, and the next run must test from the model you use then.`);
+  const done = pins.filter((x) => x.to), left = pins.filter((x) => x.skip && x !== wf);
   for (const x of done) L.push(`- \`${x.file}:${x.line}\`: \`${x.from}\` → \`${x.to}\``);
   if (left.length) { L.push("", "Found but not changed (check by hand):"); for (const x of left) L.push(`- \`${x.file}:${x.line}\`: \`${x.from}\`: ${x.skip}`); }
   L.push("", `### Where \`${d.pick}\` failed`, "", ...failuresBlock(result, d.pick), "");
@@ -158,8 +182,10 @@ export function summaryText(result, sum, d, pins, { simulated = false, env = {},
   const L = ["## Clearbar: is a cheaper model safe to switch to?", ""];
   if (d.action === "none" && d.why === "agreement") {
     const lead = result.decisions_lead || "the leading candidate";
-    L.push(`**Agreement only, no pull request.** From logs, a candidate can only be called as good once you have decided the rows where its answers differ from \`${result.baseline}\`'s (${(result.disagreements || []).length} rows; ${lead} leads).`, "");
-    L.push("Decide them once: download the `clearbar-verdict` artifact, open `clearbar-report.html`, mark each row, press **Save decisions**, commit the `clearbar-labels.json` it downloads, and set `labels:` in this workflow to its path. The next run then gives the verdict and, when a candidate clears, the pull request.", "");
+    // CHE-602 item 3: the CLI's count ("10 decisions settle X; 55 more ... (optional)"), not every differing row.
+    const settle = decisionsLine(result);
+    L.push(`**Agreement only, no pull request.** From logs, a candidate is called as good only after you decide the rows where its answer differs from \`${result.baseline}\`'s.${settle ? " " + settle : ""}`, "");
+    L.push(`Decide them once: download the \`clearbar-verdict\` artifact, open \`clearbar-report.html\`, mark the rows labelled *decision needed* (listed first${result.decisions_needed ? `: the ${result.decisions_needed} that settle ${lead}` : ""}), press **Save decisions**, commit the \`clearbar-labels.json\` it downloads, and set \`labels:\` in this workflow to its path. The next run then gives the verdict and, when a candidate clears, the pull request.`, "");
     L.push("| model | same answer as today's | 95% lower bound | rows that differ | $ per 1,000 tasks |", "|---|---:|---:|---:|---:|");
     for (const m of result.models.filter((x) => !x.is_baseline && x.agreement)) L.push(`| \`${m.model}\` | ${m.agreement.agree}/${m.agreement.rows} | ${pc(m.agreement.lower_bound)} | ${m.agreement.differ} | ${m.cost_per_1k_tasks != null ? usd(m.cost_per_1k_tasks) : "-"} |`);
     L.push("");
@@ -176,7 +202,7 @@ export function summaryText(result, sum, d, pins, { simulated = false, env = {},
     else if (!pins.some((x) => x.to)) L.push(`\`${result.baseline}\` is not pinned in the files scanned (${pins.length ? "only forms changed by hand were found" : "no match"}), so there is nothing to swap: change it where you set it (an environment variable or a secret?).`, "");
     L.push(...modelTable(result), "");
   }
-  L.push(...meta(result, simulated, env));
+  L.push(...meta(result, simulated, env, d.action === "none" ? (d.why === "agreement" ? "agreement" : "keep") : pr && pr.url ? "pr" : "summary"));
   return L.join("\n") + "\n";
 }
 

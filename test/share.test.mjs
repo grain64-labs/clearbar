@@ -47,13 +47,18 @@ function fakeFetch() {
   return { fn, calls };
 }
 
-test("share: every verdict ends with the share line, terminal and report", () => {
+test("share: a switch verdict ends with the share line; an agreement run says decide and rescore first (CHE-603 item 2)", () => {
   assert.equal(pairsRun.status, 0, pairsRun.stderr);
   assert.equal(pairsRun.stdout.trim().split("\n").pop(), "Share with your team: clearbar share");
-  assert.equal(logsRun.stdout.trim().split("\n").pop(), "Share with your team: clearbar share");
+  const last = logsRun.stdout.trim().split("\n").pop();
+  assert.match(last, /^Decide the \d+ rows? and rescore, then share: clearbar share clearbar-labelled\.json$/);
+  assert.doesNotMatch(logsRun.stdout, /Share with your team/);
+  const logsHtml = readFileSync(join(logsDir, "clearbar-report.html"), "utf8");
+  assert.match(logsHtml, /Decide the \d+ rows? and rescore, then share: clearbar share clearbar-labelled\.json/);
+  assert.doesNotMatch(logsHtml, /Share with your team/);
+  assert.match(readFileSync(join(pairsDir, "clearbar-report.html"), "utf8"), /Share with your team: clearbar share/);
   for (const d of [pairsDir, logsDir]) {
     const html = readFileSync(join(d, "clearbar-report.html"), "utf8");
-    assert.match(html, /Share with your team: clearbar share/);
     assert.match(html, /pricing\/\?utm_source=report#team-watch/);
     assert.match(html, /no payment taken/);
   }

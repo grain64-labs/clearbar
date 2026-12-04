@@ -20,6 +20,8 @@ import { loadGuard, GUARD_URL } from "./scan.mjs";
 import { rescoreBlock } from "./rescore.mjs";
 
 export class UsageError extends Error {}
+/** CHE-602: the baseline is already the cheapest current model (exit 3): nothing to test, which the Action reports as Keep. */
+export class NothingCheaperError extends UsageError {}
 
 const num = (v, name, lo, hi) => {
   const x = Number(v);
@@ -181,7 +183,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   for (const c of candidates) if (!callable.has(c)) throw notListed("--candidates:", c);
   if (withAuto) {
     const picked = pickCandidates(models, baseline).filter((c) => !candidates.includes(c.id));
-    if (!picked.length && !candidates.length) throw new UsageError(`no current text model on the list is cheaper than ${baseline}; name candidates with --candidates a,b,c`);
+    if (!picked.length && !candidates.length) throw new NothingCheaperError(`no current text model on the list is cheaper than ${baseline}; name candidates with --candidates a,b,c`);
     if (candidates.length) err(`candidates you named: ${candidates.join(", ")}`);
     if (picked.length) {
       err(`auto candidates (published verdict picks, then the cheapest current text model per price tier below the baseline, up to 6):`);

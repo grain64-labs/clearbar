@@ -97,6 +97,18 @@ export function makeResolver(guard) {
   };
 }
 
+/** CHE-602: a resolver with no guard data (the switch Action's pre-check is offline): only vendor slugs
+ *  ("openai/gpt-6.1-sol", any :variant kept) count, since only those are OpenRouter ids. */
+export function slugResolver() {
+  return (tok) => {
+    let t = tok.replace(/[.:/-]+$/, "");
+    if (!t.includes("/") || FILE_EXT.test(t)) return null;
+    const [v, ...rest] = t.split("/");
+    if (!PROVIDERS.test(v.toLowerCase()) || rest.length !== 1 || !/\d/.test(rest[0])) return null;
+    return { kind: "unknown", id: t.toLowerCase() };
+  };
+}
+
 // A vendor-less id (o3, gpt-5, claude-3-5-haiku) is a pin only in model context: inside a quoted string, or in a config
 // file (.env, yaml, toml, json) after `=` or `:` or as a yaml list item. `const o3 = 1` is a code identifier, not a pin.
 // A vendor slug (openai/o3) counts wherever it stands.

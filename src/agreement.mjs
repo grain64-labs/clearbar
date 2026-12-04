@@ -4,7 +4,7 @@
 // rows where it differs. It never says "not worse", never names a switch and never prices a saving on the bill: those
 // come only in mode "labelled", after every disagreement row has a decision.
 import { pricesOf } from "./price-note.mjs";
-import { pc, usd, DOCS_URL, shareLine } from "./verdict.mjs";
+import { pc, usd, DOCS_URL } from "./verdict.mjs";
 import { minRowsToMatch } from "../lib/stats.mjs";
 /** CHE-575 (M10.3 item 2): the rescore line the logs path prints, with the bill so the verdict says dollars a month.
  *  A bill given to `run --logs --bill` is kept in clearbar-result.json and written in; otherwise a placeholder. */
@@ -20,6 +20,17 @@ export function nextStep(r, bill = null) {
   if (r.verdict && r.verdict.too_few_rows) return { text: `${head} What this run lacks is rows, not decisions.`, command: null };
   const o = r.decisions_optional;
   return { text: `${head}${o ? ` ${o} row${o === 1 ? "" : "s"} where another candidate differs can also be decided in the report (optional).` : ""} For the switch verdict, run:`, command: rescoreCommand(bill, { labels: false }) };
+}
+
+/** CHE-603 (M12.1 item 2): an agreement result is not a verdict a manager can act on, so the CLI does not invite sharing it
+ *  as is. The share line comes after the step that makes it a verdict: decide and rescore (rescore writes clearbar-labelled.json,
+ *  which `clearbar share clearbar-labelled.json` sends), or export more rows when there are too few. */
+export function agreementShareLine(r) {
+  const share = "clearbar share clearbar-labelled.json";
+  if (r.verdict && r.verdict.too_few_rows) return "Export more logged calls and run again before you share: a first look is not a verdict to forward.";
+  const n = r.decisions_needed || 0;
+  if (n > 0) return `Decide the ${n} row${n === 1 ? "" : "s"} and rescore, then share: ${share}`;
+  return `Rescore, then share: ${share}`;
 }
 
 /** Under the rows a match needs (the labelled path's rule), one line every surface carries, and no saving is headlined (CHE-539 item 2). */
@@ -153,6 +164,6 @@ export function agreementTerminal(result, { simulated = false, files = null, bil
   if (step.command) L.push(`    ${step.command}`);
   if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
   L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);
-  if (files && /\.json$/.test(files.json)) L.push(shareLine(files.json));
+  if (files && /\.json$/.test(files.json)) L.push(agreementShareLine(result));
   return L.join("\n");
 }

@@ -61,17 +61,19 @@ function mockGitHub(mode = "ok") {
 }
 
 /** A fresh clone of the sample repo with a bare origin; runs the Action's steps; returns everything it left behind. */
-async function runAction(inputs, { mode = "ok", seedFiles = {} } = {}) {
-  const t = mkdtempSync(join(tmpdir(), "cb-switch-"));
+async function runAction(inputs, { mode = "ok", seedFiles = {}, ws: reuse = null, event = null } = {}) {
+  const t = reuse ? reuse.t : mkdtempSync(join(tmpdir(), "cb-switch-"));
   const origin = join(t, "origin.git"), seed = join(t, "seed"), ws = join(t, "ws"), temp = join(t, "runner-temp");
-  cpSync(SAMPLE, seed, { recursive: true });
-  for (const [p, body] of Object.entries(seedFiles)) { mkdirSync(dirname(join(seed, p)), { recursive: true }); writeFileSync(join(seed, p), body); }
-  g(t, "init", "-q", "--bare", "-b", "main", origin);
-  g(seed, "init", "-q", "-b", "main");
-  g(seed, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A");
-  g(seed, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "sample");
-  g(seed, "push", "-q", origin, "main");
-  g(t, "clone", "-q", origin, ws);
+  if (!reuse) {
+    cpSync(SAMPLE, seed, { recursive: true });
+    for (const [p, body] of Object.entries(seedFiles)) { mkdirSync(dirname(join(seed, p)), { recursive: true }); writeFileSync(join(seed, p), body); }
+    g(t, "init", "-q", "--bare", "-b", "main", origin);
+    g(seed, "init", "-q", "-b", "main");
+    g(seed, "-c", "user.name=t", "-c", "user.email=t@t", "add", "-A");
+    g(seed, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "sample");
+    g(seed, "push", "-q", origin, "main");
+    g(t, "clone", "-q", origin, ws);
+  }
   const api = await mockGitHub(mode);
   const files = { out: join(t, "out.txt"), summary: join(t, "summary.md") };
   writeFileSync(files.out, ""); writeFileSync(files.summary, "");
@@ -81,16 +83,28 @@ async function runAction(inputs, { mode = "ok", seedFiles = {} } = {}) {
     GITHUB_SERVER_URL: "https://github.com", GITHUB_RUN_ID: "1234567890", GITHUB_API_URL: api.url,
     CLEARBAR_FAKE_OFFLINE: "1", CLEARBAR_FAKE_NOW: "2026-12-01T06:00:00.000Z", GIT_CONFIG_NOSYSTEM: "1",
   };
+  if (event) {
+    const ev = join(t, "event.json");
+    writeFileSync(ev, JSON.stringify(event.payload));
+    Object.assign(base, { GITHUB_EVENT_NAME: event.name, GITHUB_EVENT_PATH: ev, GITHUB_SHA: event.payload.after });
+  }
   const inp = { data: "", prompt: "", logs: "", labels: "", baseline: "", candidates: "auto", bar: "0.9", margin: "0.05", bill: "", volume: "", "max-spend": "2", paths: ".", "open-pr": "true", fake: "true", "openrouter-api-key": OR_KEY, "github-token": GH_TOKEN, ...inputs };
-  const [s1, s2] = steps();
-  const r1 = await sh(s1, { ...base, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, CB_BASELINE: inp.baseline, CB_CANDIDATES: inp.candidates, CB_BAR: inp.bar, CB_MARGIN: inp.margin, CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_MAX_SPEND: inp["max-spend"], CB_FAKE: inp.fake, CB_KEY: inp["openrouter-api-key"] }, ws);
+  const [s0, s1, s2] = steps();
+  // The run counts as one with a model call when the verdict step runs at all (fake or real: the same calls).
+  const r0 = await sh(s0, { ...base, OPENROUTER_API_KEY: OR_KEY, CB_BASELINE: inp.baseline, CB_PATHS: inp.paths, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels }, ws);
+  const o0 = Object.fromEntries(readFileSync(files.out, "utf8").trim().split("\n").filter(Boolean).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
+  if (r0.status !== 0 || o0.go !== "true") {
+    api.server.close();
+    return { t, ws, origin, r0, r1: null, r2: null, calls: api.calls, outputs: o0, summary: readFileSync(files.summary, "utf8"), verdictRan: false };
+  }
+  const r1 = await sh(s1, { ...base, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, CB_BASELINE: o0.baseline, CB_CANDIDATES: inp.candidates, CB_BAR: inp.bar, CB_MARGIN: inp.margin, CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_MAX_SPEND: inp["max-spend"], CB_FAKE: inp.fake, CB_KEY: inp["openrouter-api-key"] }, ws);
   const o1 = Object.fromEntries(readFileSync(files.out, "utf8").trim().split("\n").filter(Boolean).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
-  const r2 = r1.status === 0
+  const r2 = r1.status === 0 && o1.result
     ? await sh(s2, { ...base, OPENROUTER_API_KEY: OR_KEY, CB_DIR: o1.dir, CB_RESULT: o1.result, CB_PATHS: inp.paths, CB_OPEN_PR: inp["open-pr"], CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, GITHUB_TOKEN: inp["github-token"] }, ws)
     : { status: null, stdout: "", stderr: "" };
   api.server.close();
   const outputs = Object.fromEntries(readFileSync(files.out, "utf8").trim().split("\n").filter(Boolean).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
-  return { t, ws, origin, dir: o1.dir, r1, r2, calls: api.calls, outputs, summary: readFileSync(files.summary, "utf8") };
+  return { t, ws, origin, dir: o1.dir, r0, r1, r2, calls: api.calls, outputs, summary: readFileSync(files.summary, "utf8"), verdictRan: true };
 }
 
 function gold(name, actual) {
@@ -134,14 +148,14 @@ test("a candidate clears: the Action opens the pull request with this exact body
   assert.equal(g(a.ws, "status", "--porcelain").stdout, "", "the checkout is clean afterwards");
   assert.ok(diff);
   assert.doesNotMatch(pushed, /\.github\/workflows\//, "GitHub refuses a push that changes workflow files with the workflow's own token, so the branch never touches them");
-  assert.match(post.body.body, /\.github\/workflows\/clearbar\.yml:23\b.*by hand when you merge/, "the workflow's own baseline is named for a hand change");
+  assert.match(post.body.body.split("### What this pull request changes\n\n")[1].split("\n")[0], /After you merge, set `baseline: [^`]+` in `\.github\/workflows\/clearbar\.yml:23` by hand/, "the first change line says to move the workflow's baseline");
   assert.match(post.body.body, /batch_backfill|gpt-6\.1-sol:nitro/, "the :nitro variant is listed for a hand change");
   assert.doesNotMatch(pushed, /\+.*gpt-6\.1-sol:nitro/, "the variant is not rewritten");
   assert.match(a.summary, /Pull request: https:\/\/github\.com\/sample-org\/reviews-app\/pull\/7/);
 });
 
 test("nothing clears: a job summary, no pull request, no branch, no change", async () => {
-  const a = await runAction({ ...DATA, baseline: "deepseek/deepseek-v4.1-flash", candidates: "openai/gpt-6-luna" });
+  const a = await runAction({ ...DATA, baseline: "deepseek/deepseek-v4.1-flash", candidates: "openai/gpt-6-luna" }, { seedFiles: { "config/cheap.yaml": "model: deepseek/deepseek-v4.1-flash\n" } });
   assert.equal(a.r2.status, 0, a.r2.stderr);
   assert.equal(a.outputs.verdict, "keep");
   assert.equal(a.outputs["pull-request"], "");
@@ -184,7 +198,11 @@ test("canary: neither the OpenRouter key nor the GitHub token appears in any log
 });
 
 test("action.yml: the verdict runs outside the repository, the key reaches only the verdict step, the report is an artifact", () => {
-  const [s1, s2] = steps();
+  const [s0, s1, s2] = steps();
+  assert.match(s0, /unset OPENROUTER_API_KEY/);
+  assert.doesNotMatch(s0, /CB_KEY|openrouter-api-key/);
+  assert.match(yml, /- id: verdict\n      if: steps\.precheck\.outputs\.go == 'true'/);
+  assert.match(yml, /- id: switch\n      if: steps\.precheck\.outputs\.go == 'true' && steps\.verdict\.outputs\.result != ''/);
   assert.match(s1, /cd "\$out"/);
   assert.match(s2, /unset OPENROUTER_API_KEY/);
   assert.doesNotMatch(s2, /CB_KEY|openrouter-api-key/);
@@ -229,4 +247,103 @@ test("logs with the committed decisions: the labelled verdict opens the pull req
   const pushed = g(a.ws, "diff", "origin/main", "origin/" + post.body.head).stdout;
   assert.match(pushed, /\+MODEL = "openai\/gpt-6-luna"/);
   assert.doesNotMatch(pushed, /logs\/calls\.jsonl|clearbar-labels\.json/, "the log and the decisions file are never rewritten");
+});
+
+// ---- CHE-602 (Critique M11 pass 1) ----
+const sha = (ws, ref = "HEAD") => g(ws, "rev-parse", ref).stdout.trim();
+function commitPush(ws, msg) {
+  g(ws, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", msg);
+  g(ws, "push", "-q", "origin", "main");
+}
+
+test("item 1: switch, merge, run again: the second run makes no model call, exits 0 and names the line to change", async () => {
+  const first = await runAction(DATA);
+  const post = first.calls.find((c) => c.method === "POST");
+  const pick = first.outputs.pick;
+  g(first.ws, "fetch", "-q", "origin");
+  const before = sha(first.ws);
+  g(first.ws, "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-edit", `origin/${post.body.head}`);
+  g(first.ws, "push", "-q", "origin", "main");
+  const merged = await runAction(DATA, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
+  assert.equal(merged.r0.status, 0, merged.r0.stderr);
+  assert.equal(merged.verdictRan, false, "no verdict step, so no model call and no spend");
+  assert.equal(merged.outputs.go, "false");
+  assert.equal(merged.outputs.verdict, "skipped");
+  assert.equal(merged.calls.length, 0);
+  assert.match(merged.summary, new RegExp(`Already switched to \`${pick.replace(/[./]/g, "\\$&")}\``));
+  assert.match(merged.summary, /pinned in `app\/classify\.py:5`, `config\/llm\.yaml:3`/);
+  assert.match(merged.summary, new RegExp(`Set \`baseline: ${pick.replace(/[./]/g, "\\$&")}\` in \`\\.github/workflows/clearbar\\.yml\` \\(line 23\\)`));
+  assert.match(merged.summary, /No model was called and nothing was spent/);
+  assert.doesNotMatch(merged.summary, /environment variable or a secret/);
+  // Once the workflow names the new id, the monthly re-check runs again from it.
+  // (Here the pick is already the cheapest current model: nothing to test is a green Keep, not a red job.)
+  const again = await runAction({ ...DATA, baseline: pick }, { ws: first });
+  assert.equal(again.verdictRan, true);
+  assert.equal(again.r1.status, 0, again.r1.stderr);
+  assert.equal(again.outputs.verdict, "keep");
+  assert.equal(again.calls.length, 0);
+  assert.match(again.summary, /\*\*Keep `[^`]+`\.\*\* No current model on the OpenRouter list is cheaper, so there was nothing to test: no model was called and nothing was spent\./);
+});
+
+test("item 1: with data and no baseline, the baseline is the one OpenRouter id the code pins", async () => {
+  const a = await runAction({ ...DATA, baseline: "" });
+  assert.equal(a.r0.status, 0, a.r0.stderr);
+  assert.equal(a.outputs.baseline, "openai/gpt-6.1-sol", "the :nitro variant folds into the same id");
+  assert.equal(a.outputs.verdict, "switch", a.summary);
+});
+
+test("item 2: a push that changes no model id and not the rows makes no model call; one that does, runs", async () => {
+  const first = await runAction(DATA, { "open-pr": "false" });
+  g(first.ws, "checkout", "-q", "--", ".");
+  const push = async (edit) => {
+    const before = sha(first.ws);
+    edit();
+    commitPush(first.ws, "change");
+    return runAction(DATA, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
+  };
+  const py = join(first.ws, "app/classify.py");
+  const code = await push(() => writeFileSync(py, readFileSync(py, "utf8").replace("temperature=0", "temperature=0, timeout=30")));
+  assert.equal(code.verdictRan, false);
+  assert.equal(code.outputs.verdict, "skipped");
+  assert.equal(code.calls.length, 0);
+  assert.match(code.summary, /this push changed no model id and not your rows\*\* \(1 file: `app\/classify\.py`\)\. No model was called and nothing was spent\./);
+  const csv = join(first.ws, "evals/reviews.csv");
+  const rows = await push(() => writeFileSync(csv, readFileSync(csv, "utf8") + "\n"));
+  assert.equal(rows.verdictRan, true, "the rows changed");
+  g(first.ws, "checkout", "-q", "--", ".");
+  const yaml = join(first.ws, "config/llm.yaml");
+  const id = await push(() => writeFileSync(yaml, readFileSync(yaml, "utf8").replace("openai/gpt-6.1-sol:nitro", "openai/gpt-6.1-sol")));
+  assert.equal(id.verdictRan, true, "a model id changed");
+  // A first push (no parent to compare with) always runs.
+  const fresh = await runAction(DATA, { event: { name: "push", payload: { before: "0".repeat(40), after: "x" } } });
+  assert.equal(fresh.verdictRan, true);
+});
+
+test("item 5: each summary kind's text: plain reasons, 'Do not merge' only on a pull request, agreement's report line", async () => {
+  const { plainWhy } = await import("../src/switch.mjs");
+  assert.equal(plainWhy({ outcome: "wrong", reason: "equals positive failed", expected: "positive" }), 'answered something other than "positive"');
+  assert.equal(plainWhy({ outcome: "wrong", reason: "icontains refund failed" }), 'does not contain "refund" (any case)');
+  assert.equal(plainWhy({ outcome: "wrong", reason: "not-contains sorry failed" }), 'contains "sorry", which this row rules out');
+  assert.equal(plainWhy({ outcome: "invalid", reason: "empty output", attempts: 3 }), "unusable answer: empty output (after 3 tries)");
+  const pr = await runAction(DATA);
+  const post = pr.calls.find((c) => c.method === "POST");
+  assert.match(post.body.body, /Do not merge this one\./);
+  assert.doesNotMatch(post.body.body + pr.summary, /equals \S+ failed/);
+  const keep = await runAction({ ...DATA, baseline: "deepseek/deepseek-v4.1-flash", candidates: "openai/gpt-6-luna" }, { seedFiles: { "config/cheap.yaml": "model: deepseek/deepseek-v4.1-flash\n" } });
+  assert.match(keep.summary, /^\*\*Keep `deepseek/m);
+  assert.doesNotMatch(keep.summary, /Do not merge/);
+  const agr = await runAction(LOGS, { seedFiles: { "logs/calls.jsonl": LOG } });
+  assert.doesNotMatch(agr.summary, /Do not merge/);
+  assert.match(agr.summary, /The full report \(every row where a model differs, every model\)/);
+  assert.doesNotMatch(agr.summary, /every failed row|mark each row/);
+});
+
+test("item 3: the agreement summary gives the CLI's count of decisions, not every differing row", async () => {
+  const { summaryText } = await import("../src/switch.mjs");
+  const r = { mode: "agreement", baseline: "openai/gpt-6.1-sol", decisions_lead: "openai/gpt-6-luna", decisions_needed: 10, decisions_optional: 55,
+    disagreements: Array.from({ length: 65 }), models: [], dataset: { rows: 200, file: "logs-200.jsonl" }, threshold: 0.9, retries: 2, run_cost_usd: 0 };
+  const s = summaryText(r, { unsettled: [] }, { action: "none", why: "agreement" }, []);
+  assert.match(s, /10 decisions settle openai\/gpt-6-luna\. 55 more would also score the others \(optional\)\./);
+  assert.match(s, /mark the rows labelled \*decision needed\* \(listed first: the 10 that settle openai\/gpt-6-luna\)/);
+  assert.doesNotMatch(s, /65 rows/);
 });

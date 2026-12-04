@@ -11,4 +11,4 @@ Rows: `reviews.csv`, 100 rows · bar 90.0% · tolerance 5 points · retries 2 ·
 
 The full report (every failed row, every model) is the `clearbar-verdict` artifact of [this run](https://github.com/sample-org/reviews-app/actions/runs/1234567890).
 
-> **Simulated run (`fake: true`).** No model was called and nothing was spent: the numbers show the method, not a real model. Do not merge this one.
+> **Simulated run (`fake: true`).** No model was called and nothing was spent: the numbers show the method, not a real model.

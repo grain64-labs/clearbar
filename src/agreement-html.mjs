@@ -4,8 +4,8 @@
 // It says how often each candidate gives the same answer as the logged model and lists the rows where any differs.
 // It never claims a candidate is as good or names a switch: that needs decisions on those rows (mode "labelled").
 import { pricesOf, baselinePriceWords } from "./price-note.mjs";
-import { nextStep, rescoreCommand } from "./agreement.mjs";
-import { pc, usd, DOCS_URL, shareLine, TEAM_WATCH_URL } from "./verdict.mjs";
+import { nextStep, rescoreCommand, agreementShareLine } from "./agreement.mjs";
+import { pc, usd, DOCS_URL, TEAM_WATCH_URL } from "./verdict.mjs";
 
 /** A row's summary opens with the user message's first 60 characters, so rows can be scanned before opening. */
 export const snippet = (s, n = 60) => { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s ? (s.length > n ? s.slice(0, n - 1) + "…" : s) : "(no user message)"; };
@@ -118,7 +118,7 @@ ${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Op
 <h2>How this was measured</h2>
 <p>Each logged conversation was sent as-is, up to the logged reply, to every candidate at temperature ${result.temperature}. The logged reply is the reference: a short label is compared after normalising case and punctuation, JSON field by field. An empty reply, or a reply that is not JSON when the reference is JSON, is retried up to ${result.retries} times and every try is paid for and counted. Agreement intervals are Wilson 95% intervals. Cost per 1,000 tasks is the total cost of all tries over the rows run; your current model's cost is its logged token usage ${baselinePriceWords(result)}.</p>
 <p>Agreement is not correctness. Once every row above has a decision, the rescore compares each candidate with your current model on the rows where one was right and the other wrong (a one-sided paired test), and only then says whether a switch holds.</p>
-${shareFile ? `<p class="share"><b>${esc(shareLine(shareFile))}</b>: one link with this verdict, the table and the models' replies on the rows shown (inputs only with --with-inputs; never your key). To have it re-checked every month when prices or models change: <a href="${TEAM_WATCH_URL}">Team Watch</a>, $29 per month per team (waitlist only, no payment taken; the CLI stays free).</p>` : ""}
+${shareFile ? `<p class="share"><b>${esc(agreementShareLine(result))}</b>${result.verdict && result.verdict.too_few_rows ? "" : ": one link with the switch verdict, the table and the models' replies on the rows shown (inputs only with --with-inputs; never your key)."} To have it re-checked every month when prices or models change: <a href="${TEAM_WATCH_URL}">Team Watch</a>, $29 per month per team (waitlist only, no payment taken; the CLI stays free).</p>` : ""}
 <footer>report by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
 </main></body></html>
 `;

@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v21
+      - uses: grain64-labs/clearbar/switch@v30
         with:
           data: evals/reviews.csv
           prompt: evals/prompt.txt

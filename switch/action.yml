@@ -23,7 +23,7 @@ inputs:
     required: false
     default: ""
   baseline:
-    description: The OpenRouter model id you use today (required with data; with logs, the model behind most calls by default).
+    description: The OpenRouter model id you use today (with data, by default the one OpenRouter id your code pins; with logs, the model behind most calls). Runs stop at no cost while the code no longer pins it.
     required: false
     default: ""
   candidates:
@@ -73,8 +73,8 @@ inputs:
 
 outputs:
   verdict:
-    description: switch, move (the model you use is no longer listed), keep, or agreement (a log run with no decisions yet).
-    value: ${{ steps.switch.outputs.verdict }}
+    description: switch, move (the model you use is no longer listed), keep, agreement (a log run with no decisions yet), or skipped (nothing to re-check, no model called).
+    value: ${{ steps.switch.outputs.verdict || steps.verdict.outputs.verdict || steps.precheck.outputs.verdict }}
   pick:
     description: The model id the pull request switches to (empty when there is none).
     value: ${{ steps.switch.outputs.pick }}
@@ -85,14 +85,35 @@ outputs:
 runs:
   using: composite
   steps:
+    - id: precheck
+      shell: bash
+      env:
+        CB_BASELINE: ${{ inputs.baseline }}
+        CB_PATHS: ${{ inputs.paths }}
+        CB_DATA: ${{ inputs.data }}
+        CB_PROMPT: ${{ inputs.prompt }}
+        CB_LOGS: ${{ inputs.logs }}
+        CB_LABELS: ${{ inputs.labels }}
+      run: |
+        # 0. Before any model call, no key here: a push that changed no model id and not the rows, or a baseline the app
+        # no longer pins (the switch was merged, the workflow's baseline was not), ends the job at no cost.
+        set -euo pipefail
+        unset OPENROUTER_API_KEY
+        out="${RUNNER_TEMP:-/tmp}/clearbar"
+        mkdir -p "$out"
+        args=(precheck --repo "${GITHUB_WORKSPACE:-$PWD}" --out "$out" --paths "${CB_PATHS:-.}" --exclude "${CB_DATA:-} ${CB_PROMPT:-} ${CB_LOGS:-} ${CB_LABELS:-}")
+        if [ -n "${CB_BASELINE:-}" ]; then args+=(--baseline "$CB_BASELINE"); fi
+        if [ -n "${CB_LOGS:-}" ]; then args+=(--logs "$CB_LOGS"); fi
+        node "$GITHUB_ACTION_PATH/../bin/clearbar.mjs" "${args[@]}"
     - id: verdict
+      if: steps.precheck.outputs.go == 'true'
       shell: bash
       env:
         CB_DATA: ${{ inputs.data }}
         CB_PROMPT: ${{ inputs.prompt }}
         CB_LOGS: ${{ inputs.logs }}
         CB_LABELS: ${{ inputs.labels }}
-        CB_BASELINE: ${{ inputs.baseline }}
+        CB_BASELINE: ${{ steps.precheck.outputs.baseline }}
         CB_CANDIDATES: ${{ inputs.candidates }}
         CB_BAR: ${{ inputs.bar }}
         CB_MARGIN: ${{ inputs.margin }}
@@ -126,7 +147,15 @@ runs:
         if [ -n "${CB_VOLUME:-}" ]; then args+=(--volume "$CB_VOLUME"); fi
         if [ "${CB_FAKE:-false}" = "true" ]; then args+=(--fake); fi
         cd "$out"
-        cb "${args[@]}"
+        rc=0; cb "${args[@]}" || rc=$?
+        if [ "$rc" = 3 ]; then
+          # The baseline is already the cheapest current model: nothing to test, nothing spent, a green Keep.
+          printf '## Clearbar: is a cheaper model safe to switch to?\n\n**Keep `%s`.** No current model on the OpenRouter list is cheaper, so there was nothing to test: no model was called and nothing was spent. It runs again on its schedule; prices and models move monthly. To test models that cost more, name them with `candidates:`.\n' "${CB_BASELINE:-your model}" | tee summary.md >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          echo "verdict=keep" >> "$GITHUB_OUTPUT"
+          echo "result=" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        if [ "$rc" != 0 ]; then exit "$rc"; fi
         result=clearbar-result.json
         if [ -n "${CB_LOGS:-}" ] && [ -n "${CB_LABELS:-}" ]; then
           rargs=(rescore --labels "$ws/$CB_LABELS" --result clearbar-result.json --json clearbar-labelled.json --report clearbar-labelled-report.html)
@@ -137,6 +166,7 @@ runs:
         fi
         echo "result=$result" >> "$GITHUB_OUTPUT"
     - id: switch
+      if: steps.precheck.outputs.go == 'true' && steps.verdict.outputs.result != ''
       shell: bash
       env:
         CB_DIR: ${{ steps.verdict.outputs.dir }}

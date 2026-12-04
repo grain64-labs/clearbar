@@ -8,11 +8,11 @@
 
 ### What this pull request changes
 
+- **After you merge, set `baseline: deepseek/deepseek-v4.1-flash` in `.github/workflows/clearbar.yml:23` by hand.** GitHub does not let a workflow's own token change workflow files, and the next run must test from the model you use then.
 - `app/classify.py:5`: `openai/gpt-6.1-sol` → `deepseek/deepseek-v4.1-flash`
 - `config/llm.yaml:3`: `openai/gpt-6.1-sol` → `deepseek/deepseek-v4.1-flash`
 
 Found but not changed (check by hand):
-- `.github/workflows/clearbar.yml:23`: `openai/gpt-6.1-sol`: a workflow file: GitHub does not let a workflow's own token change files in .github/workflows, so set it to `deepseek/deepseek-v4.1-flash` by hand when you merge
 - `config/llm.yaml:6`: `openai/gpt-6.1-sol:nitro`: a variant or dated form of the id; change it by hand if it should move too
 
 ### Where `deepseek/deepseek-v4.1-flash` failed
@@ -21,7 +21,7 @@ Found but not changed (check by hand):
 
 | row | expected | got | why |
 |---|---|---|---|
-| az-29 | negative | (simulated wrong answer) | wrong: equals negative failed |
+| az-29 | negative | (simulated wrong answer) | answered something other than "negative" |
 
 </details>
 
