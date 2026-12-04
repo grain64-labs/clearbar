@@ -216,6 +216,20 @@ const when = (r) => r.days < 0 ? `retired on ${r.exp}` : r.days === 0 ? `shuts d
 const at = (where) => where.slice(0, 3).join(", ") + (where.length > 3 ? ` +${where.length - 3} more` : "");
 const priceTxt = (p) => `$${g6(p.in)} / $${g6(p.out)} per Mtok in/out`;
 
+const VENDOR = { openai: "OpenAI", anthropic: "Anthropic", google: "Google", mistral: "Mistral" };
+const waveUrl = (p) => `${p.url}?utm_source=scan&utm_campaign=${p.vendor}-${p.date}`;
+/** M13: the shutdown dates with a page in the guard data (deadline_pages). The page of each date the repo pins, then the next
+ *  dates it does not pin, at most two, so a clean repo still learns what is coming. */
+export function waveLines(guard, rows, today) {
+  const pages = (guard.deadline_pages || []).filter((p) => p.date >= today);
+  const pinned = new Set(rows.filter((r) => r.status === "expiring").map((r) => r.exp));
+  const L = [];
+  for (const p of pages.filter((p) => pinned.has(p.date))) L.push(`The ${p.date} page (every retiring id, the vendor's page, the grep line): ${waveUrl(p)}`);
+  const next = pages.filter((p) => !pinned.has(p.date)).slice(0, 2);
+  if (next.length) L.push(`Next shutdowns you do not pin:`, ...next.map((p) => `  ${p.date}  ${VENDOR[p.vendor] || p.vendor} ${p.ids.join(", ")} -> ${p.replacements.join(", ")}  ${waveUrl(p)}`));
+  return L;
+}
+
 /** The terminal text. */
 export function textReport(j, { guard, files, today }) {
   const L = [];
@@ -223,6 +237,8 @@ export function textReport(j, { guard, files, today }) {
   if (!j.rows.length) {
     L.push(`No pinned model ids found in ${files} scanned file${files === 1 ? "" : "s"}. Guard data of ${listDate}.`);
     L.push("", `Is a cheaper model good enough for your task? From your production logs (no labels needed):`, `  ${logsLine(null)}`, `or on rows you wrote (input,expected):`, `  ${runLine("<the model you use>")}`);
+    const w = waveLines(guard, [], today);
+    if (w.length) L.push("", ...w);
     L.push("", `Shutdown dates and how the scan works: https://clearbar.grain64.com/guard/?utm_source=scan`);
     return L.join("\n");
   }
@@ -270,6 +286,8 @@ export function textReport(j, { guard, files, today }) {
     L.push("", `Pick the model you will move to and test cheaper ones on your own rows:`, `  ${runLine("<the model you will move to>")}`);
   }
   if (j.groups.length) L.push("", actionLine("scan"));
+  const w = waveLines(guard, j.rows, today);
+  if (w.length) L.push("", ...w);
   L.push("", `Guide: ${REPO}?utm_source=scan&utm_campaign=scan · all dates: https://clearbar.grain64.com/guard/?utm_source=scan`);
   return L.join("\n");
 }

@@ -59,6 +59,8 @@ VERDICT: switch to openai/gpt-6.1-terra.
 
 ## Is a model you pin shutting down? `clearbar scan`
 
+OpenAI retires gpt-4o-mini, gpt-4o, gpt-4.1 and gpt-4.1-mini on 2027-01-14 (replacement gpt-6-luna): https://clearbar.grain64.com/guard/openai-2027-01-14/?utm_source=guard
+
 ```bash
 npx github:grain64-labs/clearbar scan
 ```
@@ -86,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v28
+      - uses: grain64-labs/clearbar@v29
         with:
           fail-within: 30 # fail the job while a pinned id shuts down within 30 days (or already has)
 ```
@@ -207,7 +209,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v28
+      - uses: grain64-labs/clearbar/switch@v29
         with:
           data: evals/reviews.csv     # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
           prompt: evals/prompt.txt
