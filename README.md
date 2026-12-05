@@ -59,7 +59,9 @@ VERDICT: switch to openai/gpt-6.1-terra.
 
 ## Is a model you pin shutting down? `clearbar scan`
 
-OpenAI retires gpt-4o-mini, gpt-4o, gpt-4.1 and gpt-4.1-mini on 2027-01-14 (replacement gpt-6-luna): https://clearbar.grain64.com/guard/openai-2027-01-14/?utm_source=guard
+OpenAI retires gpt-4o-mini, gpt-4o, gpt-4.1 and gpt-4.1-mini on 2027-01-14 (replacement gpt-6-luna): https://clearbar.grain64.com/guard/openai-2027-01-14/
+
+Which model cheaper than gpt-6-luna still passes, per retiring id, from stored paired verdicts on public tasks: [gpt-4o-mini](https://clearbar.grain64.com/switch/gpt-4o-mini/) · [gpt-4o](https://clearbar.grain64.com/switch/gpt-4o/) · [gpt-4.1](https://clearbar.grain64.com/switch/gpt-4.1/) · [gpt-4.1-mini](https://clearbar.grain64.com/switch/gpt-4.1-mini/) · [all retiring models](https://clearbar.grain64.com/switch/)
 
 ```bash
 npx github:grain64-labs/clearbar scan

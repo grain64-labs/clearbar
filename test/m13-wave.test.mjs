@@ -62,6 +62,8 @@ test("m13: a clean repo still learns the next wave", () => {
 test("m13: the README names the 2027-01-14 wave and links its page", () => {
   const md = readFileSync(here("../README.md"), "utf8");
   assert.ok(md.includes("2027-01-14"));
-  assert.ok(md.includes(`${PAGE}?utm_source=guard`));
+  // M15 (CHE-632): a README link a crawler follows is the clean canonical, no query string.
+  assert.ok(md.includes(`${PAGE}\n`), "deadline page linked with its canonical URL");
+  for (const id of ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "gpt-4.1-mini"]) assert.ok(md.includes(`(https://clearbar.grain64.com/switch/${id}/)`), `switch page ${id} linked`);
   assert.ok(md.indexOf("gpt-4o-mini") < md.indexOf("gpt-4.1"), "gpt-4o-mini named first");
 });
