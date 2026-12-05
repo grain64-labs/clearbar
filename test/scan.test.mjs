@@ -6,8 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { scan, runLine, exampleLine } from "../src/scan.mjs";
+import { scan, runLine, moveLine, exampleLine } from "../src/scan.mjs";
 import { VERSION } from "../src/version.mjs";
+
+// CHE-610 (M13.1 item 1): before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
+const movesTo = (line, b) => line.includes("run --data pairs.csv --prompt prompt.txt --baseline ") && line.endsWith(` --candidates ${b},auto`);
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const REPO = here("./fixtures/scan-repo");
@@ -64,9 +67,9 @@ test("scan: the terminal prints the dates, the replacements and the exact ready 
   assert.match(out, /^ {2}openai\/gpt-5-pro {2}shuts down 2026-12-11 \(10 days\) {2}at src\/agent\.py:2$/m);
   assert.match(out, /^ {6}vendor replacement: gpt-6\.1-terra, list price \$1 \/ \$5 per Mtok in\/out \(was \$0\.25 \/ \$2\)$/m);
   assert.match(out, /^ {6}vendor page: https:\/\/developers\.openai\.com\/api\/docs\/deprecations$/m);
-  for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(out.split("\n").includes("  " + runLine(b)), b);
+  for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(out.split("\n").some((l) => l.startsWith("  npx ") && movesTo(l, b)), b);
   assert.ok(out.split("\n").includes("  openai/gpt-5-mini, openai/gpt-5-mini:batch -> openai/gpt-6.1-terra"));
-  assert.ok(out.split("\n").includes("  " + exampleLine("openai/gpt-6.1-sol")));
+  assert.ok(out.split("\n").some((l) => /^  npx github:grain64-labs\/clearbar run --example --baseline openai\/o3 --candidates openai\/gpt-6\.1-sol,auto --fake$/.test(l)), out);
   assert.match(out, /claude-3-5-haiku-typo-9 {2}at config\/models\.yaml:4/);
   assert.match(out, /utm_source=scan/);
   assert.ok(!/utm_source=action/.test(out));
@@ -105,7 +108,7 @@ test("scan: the github format writes the job summary with the same ready line (u
   const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
   assert.match(summary, /^## clearbar scan$/m);
   assert.match(summary, /`openai\/gpt-5-pro` \| `src\/agent\.py:2` \| \*\*expires 2026-12-11 \(10 days\)\*\* · vendor replacement: `gpt-6\.1-sol \(reasoning\.mode: pro, Responses API\)` \(\$2 \/ \$10 per Mtok in\/out\) · \[vendor page\]/);
-  for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(summary.split("\n").includes(runLine(b)), b);
+  for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(summary.split("\n").some((l) => movesTo(l, b)), b);
   assert.match(summary, /utm_source=action/);
   assert.ok(!summary.includes("utm_source=scan"));
   assert.equal(readFileSync(env.GITHUB_OUTPUT, "utf8"), "pinned=6\nretired=4\nunlisted=1\nbeaten=1\n");
@@ -166,8 +169,9 @@ test("scan --format github: an id with a vendor replacement shows only the repla
   await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01" }, { out: () => {}, env });
   const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
   assert.match(summary, /^## clearbar scan$/m);
-  assert.ok(!summary.includes("--baseline openai/gpt-5 "), "the retiring id is never a baseline");
-  assert.ok(summary.split("\n").includes(runLine("openai/gpt-6.1-sol")));
+  // CHE-610: before 2026-12-11 the retiring id still answers, so it is the bar and the replacement a candidate.
+  assert.ok(summary.split("\n").includes(moveLine("openai/gpt-5", "openai/gpt-6.1-sol")));
+  assert.ok(!summary.split("\n").includes(runLine("openai/gpt-6.1-sol")), "the replacement is not the bar before the date");
   assert.match(summary.split("\n").find((l) => l.startsWith("| `openai/gpt-5`")), /Test `openai\/gpt-6\.1-sol` against cheaper models on your own rows: the command under \*Before you move\* below/);
 });
 

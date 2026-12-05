@@ -9,6 +9,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { runLine } from "../src/scan.mjs";
 
+// CHE-610 (M13.1 item 1): before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
+const movesTo = (line, b) => line.includes("run --data pairs.csv --prompt prompt.txt --baseline ") && line.endsWith(` --candidates ${b},auto`);
+
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const ACTION_DIR = dirname(here("../package.json"));
 const yml = readFileSync(join(ACTION_DIR, "action.yml"), "utf8");
@@ -47,7 +50,7 @@ test("action.yml: a composite action with model-price-guard's inputs and outputs
 test("the Action prints the same ready line as clearbar scan, with utm_source=action links", () => {
   const r = run();
   assert.equal(r.status, 0, r.stderr);
-  for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(r.summary.split("\n").includes(runLine(b)), b);
+  for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) assert.ok(r.summary.split("\n").some((l) => movesTo(l, b)), b);
   assert.match(r.summary, /### Before you move: is a cheaper model good enough for your task\?/);
   assert.match(r.summary, /utm_source=action/);
   assert.ok(!r.summary.includes("gpt-5-nano"), "node_modules and markdown are skipped");

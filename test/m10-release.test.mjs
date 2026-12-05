@@ -10,6 +10,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { scan, runLine, logsLine } from "../src/scan.mjs";
 
+// CHE-610 (M13.1 item 1): before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
+const movesTo = (line, b) => line.includes("run --data pairs.csv --prompt prompt.txt --baseline ") && line.endsWith(` --candidates ${b},auto`);
+
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const REPO = here("./fixtures/scan-repo");
 const GUARD = here("./fixtures/guard-v1.json");
@@ -28,7 +31,7 @@ test("scan terminal: for each replacement the --logs line comes first, the pairs
   assert.equal(r.status, 0, r.stderr);
   const lines = r.stdout.split("\n");
   for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) {
-    const logs = lines.indexOf("  " + logsLine(b)), pairs = lines.indexOf("  " + runLine(b));
+    const logs = lines.indexOf("  " + logsLine(b)), pairs = lines.findIndex((l, i) => i > logs && movesTo(l, b));
     assert.ok(logs > 0, "logs line for " + b);
     assert.ok(pairs > logs, "pairs line after the logs line for " + b);
     assert.ok(pairs - logs <= 2, "the two lines belong to the same replacement: " + b);
@@ -57,7 +60,7 @@ test("scan github summary and json: logs line first, then the pairs line; json c
   await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01" }, { out: () => {}, env });
   const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8").split("\n");
   for (const b of ["openai/gpt-6.1-sol", "openai/gpt-6.1-sol-pro", "openai/gpt-6.1-terra"]) {
-    const logs = summary.indexOf(logsLine(b)), pairs = summary.indexOf(runLine(b));
+    const logs = summary.indexOf(logsLine(b)), pairs = summary.findIndex((l) => movesTo(l, b));
     assert.ok(logs > 0 && pairs > logs, b);
   }
   const out = [];

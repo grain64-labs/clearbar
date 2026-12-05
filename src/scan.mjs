@@ -11,15 +11,37 @@ export const NPX = "npx github:grain64-labs/clearbar";
 const REPO = "https://github.com/grain64-labs/clearbar";
 
 /** The ready command: the one line scan prints, the Action prints and every deadline page shows. */
-export const runLine = (baseline) => `${NPX} run --data pairs.csv --prompt prompt.txt --baseline ${baseline} --candidates auto`;
+export const runLine = (baseline, candidates = "auto") => `${NPX} run --data pairs.csv --prompt prompt.txt --baseline ${baseline} --candidates ${candidates}`;
+/** CHE-610 (M13.1 item 1): before its shutdown date the pinned id still answers, so it is the bar and the replacement is a
+ *  candidate next to the cheaper ones: one run tests the replacement against what you run today and finds anything cheaper. */
+export const moveLine = (current, replacement) => runLine(current, `${replacement},auto`);
 /** M10 (ROADMAP M10 ACCEPT, CHE-532 item 1): the line printed first. Your production log is the rows: the model you log
  *  today stays the baseline (its replies are the reference, it is not called again) and the replacement plus cheaper
  *  models are the candidates. No labelling to start. With no replacement (a current id), the candidates are auto. */
 export const logsLine = (replacement) => `${NPX} run --logs export.jsonl --candidates ${replacement ? replacement + ",auto" : "auto"} --bill 500/mo`;
 /** A group's logs line: the logged model must still answer on OpenRouter, so an id past its date gets none. */
 export const groupLogsLine = (g) => g.live === false ? null : logsLine(g.why === "replacement" ? g.baseline : null);
+/** The pairs lines of a group: one per pinned id that still answers (that id is the bar, the replacement a candidate); once
+ *  every id is past its date, the replacement is the bar. */
+export const groupRunLines = (g) => g.why === "replacement" && g.current && g.current.length ? g.current.map((id) => moveLine(id, g.baseline)) : [runLine(g.baseline)];
+export const groupExampleLine = (g) => g.why === "replacement" && g.current && g.current.length ? exampleLine(g.current[0], `${g.baseline},auto`) : exampleLine(g.baseline);
+const short = (id) => String(id).split("/").pop();
+/** CHE-610 (M13.1 item 3): the stored replacement verdicts (/guard/v1.json replacement_verdicts, the same lines the deadline
+ *  page lists) for one expiring row, with the page link. "no public verdict yet" when none is stored. */
+export function replacementSummary(guard, r, utm = "scan") {
+  const rv = guard.replacement_verdicts && r.replacementId && guard.replacement_verdicts[r.replacementId];
+  if (!rv || !rv.length) return null;
+  const p = (guard.deadline_pages || []).find((x) => x.date === r.exp && x.replacements.includes(r.replacementId));
+  const url = p ? `${p.url}?utm_source=${utm}&utm_campaign=${p.vendor}-${p.date}` : null;
+  const wins = rv.filter((t) => t.kind === "switch");
+  const n = rv.length;
+  const text = wins.length
+    ? `vs its replacement ${short(r.replacementId)}, a cheaper model passed on ${wins.length} of ${n} public task${n === 1 ? "" : "s"} (${wins.map((t) => `${short(t.model)}, ${Math.round(t.saving_pct * 100)}% less on ${t.title.replace(/ \(.*\)$/, "")}`).join("; ")})`
+    : `vs its replacement ${short(r.replacementId)}, no cheaper model passed on ${n === 1 ? "the 1 public task" : `any of ${n} public tasks`}`;
+  return { text, url };
+}
 /** The same run, simulated on the bundled example rows: no key, no file of your own, no spend. */
-export const exampleLine = (baseline) => `${NPX} run --example --baseline ${baseline} --fake`;
+export const exampleLine = (baseline, candidates = null) => `${NPX} run --example --baseline ${baseline}${candidates ? ` --candidates ${candidates}` : ""} --fake`;
 export const scanLine = () => `${NPX} scan`;
 /** The switch Action: the same verdict every month in the user's CI, a pull request when a cheaper model clears. */
 // CHE-580: pinned to this release's own tag (VERSION), so the CLI, the README and every site page name one version.
@@ -206,7 +228,7 @@ export function judge(guard, found, { today, task = "" }) {
     if (!groups.has(baseline)) groups.set(baseline, { baseline, ids: [], why, exp: row.exp, live: false });
     const g = groups.get(baseline);
     g.ids.push(row.id);
-    if (!(row.days < 0)) g.live = true;
+    if (!(row.days < 0)) { g.live = true; if (why === "replacement" && row.days > 0) { const id = row.id.replace(/:batch$/, ""); g.current ??= []; if (!g.current.includes(id)) g.current.push(id); } }
     if (row.exp && (!g.exp || row.exp < g.exp)) g.exp = row.exp;
   };
   for (const r of rows) if (r.status === "expiring" && r.replacementId && models.has(r.replacementId)) add(r.replacementId, r, "replacement");
@@ -265,6 +287,9 @@ export function textReport(j, { guard, files, today }) {
       L.push(`  ${r.id}  ${when(r)}  at ${at(r.where)}`);
       if (r.replacement) L.push(`      vendor replacement: ${r.replacement}${r.replacementId && r.replacementId.split("/")[1] !== r.replacement ? ` (OpenRouter id ${r.replacementId})` : ""}${r.replacementPrice ? `, list price ${priceTxt(r.replacementPrice)} (was $${g6(r.price.in)} / $${g6(r.price.out)})` : ""}`);
       else L.push(`      vendor replacement: not on file; check the vendor's page`);
+      const rs = r.replacementId && !r.beaten && !r.verdict ? replacementSummary(guard, r) : null;
+      if (rs) L.push(`      ${rs.text}${rs.url ? `: ${rs.url}` : ""}`);
+      else if (r.replacementId && !r.beaten && !r.verdict) L.push(`      vs its replacement: no public verdict yet`);
       if (r.sourceUrl) L.push(`      vendor page: ${r.sourceUrl}`);
       else L.push(`      date not confirmed on a vendor page`);
     }
@@ -287,13 +312,15 @@ export function textReport(j, { guard, files, today }) {
     for (const g of shownGroups) {
       L.push("", moving ? `  ${g.ids.join(", ")} -> ${g.baseline}` : `  ${g.baseline}`);
       const ll = groupLogsLine(g);
-      if (ll) L.push(`  from your production logs (no labels needed; your logged model stays the baseline):`, `  ${ll}`, `  or from rows you wrote (input,expected):`);
-      L.push(`  ${runLine(g.baseline)}`);
+      if (ll) L.push(`  from your production logs (no labels needed; your logged model stays the baseline):`, `  ${ll}`);
+      if (ll && !(g.current && g.current.length)) L.push(`  or from rows you wrote (input,expected):`);
+      if (g.current && g.current.length) L.push(`  or from rows you wrote (input,expected). Test ${short(g.baseline)} against what you run today, while it still answers:`);
+      for (const line of groupRunLines(g)) L.push(`  ${line}`);
     }
     if (shownGroups.length < j.groups.length) L.push("", `  The same line for the other ${j.groups.length - shownGroups.length}: ${j.groups.slice(3).map((g) => g.baseline).join(", ")}`);
     if (j.orphans.length) L.push("", `  ${j.orphans.join(", ")}: no vendor replacement on the price list; put the model you will move to after --baseline.`);
     L.push("", `export.jsonl: your logged calls (OpenAI chat logs, a Langfuse or Helicone export). pairs.csv: input,expected columns, 50 to 300 of your real rows. prompt.txt: your system prompt.`);
-    L.push(`No rows yet? Try it simulated on bundled example rows (no key, no spend):`, `  ${exampleLine(j.groups[0].baseline)}`);
+    L.push(`No rows yet? Try it simulated on bundled example rows (no key, no spend):`, `  ${groupExampleLine(j.groups[0])}`);
   } else if (j.orphans.length || ret.length) {
     L.push("", `Pick the model you will move to and test cheaper ones on your own rows:`, `  ${runLine("<the model you will move to>")}`);
   }
@@ -337,9 +364,11 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
         // no replacement on file never becomes a baseline (it will stop answering).
         const g = j.groups.find((x) => x.ids.includes(r.id) && x.baseline !== r.id);
         const base = r.status === "expiring" ? null : r.id;
-        ev = g ? `no published verdict covers it. Test \`${g.baseline}\` against cheaper models on your own rows: the command under *Before you move* below`
-          : base ? `no published verdict covers it. Is a cheaper model good enough for *your* task? [\`${runLine(base)}\`](${REPO}?utm_source=action&utm_campaign=guard)`
-          : `no published verdict covers it. Put the model you will move to after \`--baseline\` in \`${runLine("<model>")}\``;
+        const rs = g && r.status === "expiring" ? replacementSummary(guard, r, "action") : null;
+        ev = rs ? `${rs.text}${rs.url ? ` · [the ${r.exp} page](${rs.url})` : ""}. Test it on your own rows: the command under *Before you move* below`
+          : g ? `no public verdict yet. Test \`${g.baseline}\` against cheaper models on your own rows: the command under *Before you move* below`
+          : base ? `no public verdict yet. Is a cheaper model good enough for *your* task? [\`${runLine(base)}\`](${REPO}?utm_source=action&utm_campaign=guard)`
+          : `no public verdict yet. Put the model you will move to after \`--baseline\` in \`${runLine("<model>")}\``;
       }
       L.push(`| \`${r.id}\` | ${where} | ${status} | ${priceTxt(r.price)} | ${ev} |`);
     }
@@ -350,10 +379,12 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
     for (const g of j.groups) {
       L.push(`${g.ids.map((i) => "`" + i + "`").join(", ")} → \`${g.baseline}\``, "");
       const ll = groupLogsLine(g);
-      if (ll) L.push("From your production logs (OpenAI chat logs, a Langfuse or Helicone export; no labels needed, your logged model stays the baseline):", "", "```", ll, "```", "", "Or from rows you wrote (input,expected):", "");
-      L.push("```", runLine(g.baseline), "```", "");
+      const cur = g.current && g.current.length;
+      if (ll) L.push("From your production logs (OpenAI chat logs, a Langfuse or Helicone export; no labels needed, your logged model stays the baseline):", "", "```", ll, "```", "");
+      L.push(cur ? `${ll ? "Or from" : "From"} rows you wrote (input,expected). Test \`${short(g.baseline)}\` against what you run today, while it still answers:` : `${ll ? "Or from" : "From"} rows you wrote (input,expected):`, "");
+      L.push("```", ...groupRunLines(g), "```", "");
     }
-    L.push(`No rows yet? \`${exampleLine(j.groups[0].baseline)}\` runs it simulated on bundled example rows (no key, no spend).`);
+    L.push(`No rows yet? \`${groupExampleLine(j.groups[0])}\` runs it simulated on bundled example rows (no key, no spend).`);
     L.push("", `**Every month, as a pull request:** add \`uses: ${ACTION_USES}\` to a workflow; it runs this verdict on your rows with your key and opens a pull request that swaps the id when a cheaper model passes. [The workflow file](${REPO}?utm_source=action&utm_campaign=switch#the-switch-action)`);
   }
   L.push("", "### Cheapest model that passed, per public verdict", "", "| Task | Verdict | Cheapest passing | Cost per successful task | vs baseline |", "|---|---|---|---|---|");
@@ -374,7 +405,7 @@ export function jsonReport(j, { guard, files, today }) {
   return JSON.stringify({
     schema: "clearbar.scan.v1", today, guard_data: guard.price_list.date, files, counts: j.counts,
     ids: j.rows.map((r) => ({ id: r.id, status: r.status, shutdown: r.exp, days_left: r.days, replacement: r.replacement, replacement_id: r.replacementId, source_url: r.sourceUrl, where: r.where })),
-    commands: j.groups.map((g) => ({ ids: g.ids, baseline: g.baseline, logs: groupLogsLine(g), run: runLine(g.baseline), try: exampleLine(g.baseline) })),
+    commands: j.groups.map((g) => ({ ids: g.ids, baseline: g.baseline, logs: groupLogsLine(g), run: groupRunLines(g)[0], runs: groupRunLines(g), try: groupExampleLine(g) })),
   }, null, 2);
 }
 

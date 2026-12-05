@@ -8,6 +8,9 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
+// CHE-610 (M13.1 item 1): before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
+const movesTo = (line, b) => line.includes("run --data pairs.csv --prompt prompt.txt --baseline ") && line.endsWith(` --candidates ${b},auto`);
+
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const GUARD = here("./fixtures/guard-v1-2026-12-04.json");
 const BIN = here("../bin/clearbar.mjs");
@@ -39,7 +42,7 @@ test("m13: a gpt-4o-mini repo gets the date, the replacement, the logs line firs
   assert.match(out, /openai\/gpt-4o-mini\s+shuts down 2027-01-14 \(41 days\)/);
   assert.ok(out.includes("openai/gpt-4o-mini -> openai/gpt-6-luna"), out);
   const logs = out.indexOf("run --logs export.jsonl --candidates openai/gpt-6-luna,auto");
-  const pairs = out.indexOf("run --data pairs.csv --prompt prompt.txt --baseline openai/gpt-6-luna --candidates auto");
+  const pairs = out.indexOf("run --data pairs.csv --prompt prompt.txt --baseline openai/gpt-4o-mini --candidates openai/gpt-6-luna,auto");
   const page = out.indexOf(`The 2027-01-14 page (every retiring id, the vendor's page, the grep line): ${PAGE}?utm_source=scan&utm_campaign=openai-2027-01-14`);
   assert.ok(logs > -1 && pairs > -1 && page > -1, out);
   assert.ok(logs < pairs && pairs < page, "logs line, then pairs line, then the page link");
