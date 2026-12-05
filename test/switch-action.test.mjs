@@ -81,6 +81,7 @@ async function runAction(inputs, { mode = "ok", seedFiles = {}, ws: reuse = null
     PATH: process.env.PATH, HOME: t, GITHUB_ACTION_PATH: ACTION, GITHUB_WORKSPACE: ws, RUNNER_TEMP: temp,
     GITHUB_OUTPUT: files.out, GITHUB_STEP_SUMMARY: files.summary, GITHUB_REPOSITORY: "sample-org/reviews-app",
     GITHUB_SERVER_URL: "https://github.com", GITHUB_RUN_ID: "1234567890", GITHUB_API_URL: api.url,
+    GITHUB_WORKFLOW_REF: "sample-org/reviews-app/.github/workflows/clearbar.yml@refs/heads/main",
     CLEARBAR_FAKE_OFFLINE: "1", CLEARBAR_FAKE_NOW: "2026-12-01T06:00:00.000Z", GIT_CONFIG_NOSYSTEM: "1",
   };
   if (event) {
@@ -100,7 +101,7 @@ async function runAction(inputs, { mode = "ok", seedFiles = {}, ws: reuse = null
   const r1 = await sh(s1, { ...base, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, CB_BASELINE: o0.baseline, CB_CANDIDATES: inp.candidates, CB_BAR: inp.bar, CB_MARGIN: inp.margin, CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_MAX_SPEND: inp["max-spend"], CB_FAKE: inp.fake, CB_KEY: inp["openrouter-api-key"] }, ws);
   const o1 = Object.fromEntries(readFileSync(files.out, "utf8").trim().split("\n").filter(Boolean).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
   const r2 = r1.status === 0 && o1.result
-    ? await sh(s2, { ...base, OPENROUTER_API_KEY: OR_KEY, CB_DIR: o1.dir, CB_RESULT: o1.result, CB_PATHS: inp.paths, CB_OPEN_PR: inp["open-pr"], CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, GITHUB_TOKEN: inp["github-token"] }, ws)
+    ? await sh(s2, { ...base, OPENROUTER_API_KEY: OR_KEY, CB_DIR: o1.dir, CB_RESULT: o1.result, CB_PATHS: inp.paths, CB_OPEN_PR: inp["open-pr"], CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, CB_BASELINE_INPUT: inp.baseline, GITHUB_TOKEN: inp["github-token"] }, ws)
     : { status: null, stdout: "", stderr: "" };
   api.server.close();
   const outputs = Object.fromEntries(readFileSync(files.out, "utf8").trim().split("\n").filter(Boolean).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
@@ -124,7 +125,8 @@ function everyFile(dir, acc = []) {
 const DATA = { data: "evals/reviews.csv", prompt: "evals/prompt.txt", baseline: "openai/gpt-6.1-sol", bill: "500/mo" };
 
 test("a candidate clears: the Action opens the pull request with this exact body and diff, from a pushed branch", async () => {
-  const a = await runAction(DATA);
+  // The sample workflow's own inputs: no baseline: line (CHE-616: GITHUB_WORKFLOW_REF is set, as GitHub always does).
+  const a = await runAction({ ...DATA, baseline: "" });
   assert.equal(a.r1.status, 0, a.r1.stderr);
   assert.equal(a.r2.status, 0, a.r2.stderr);
   assert.equal(a.outputs.verdict, "switch");
@@ -148,7 +150,9 @@ test("a candidate clears: the Action opens the pull request with this exact body
   assert.equal(g(a.ws, "status", "--porcelain").stdout, "", "the checkout is clean afterwards");
   assert.ok(diff);
   assert.doesNotMatch(pushed, /\.github\/workflows\//, "GitHub refuses a push that changes workflow files with the workflow's own token, so the branch never touches them");
-  assert.match(post.body.body.split("### What this pull request changes\n\n")[1].split("\n")[0], /After you merge, set `baseline: [^`]+` in `\.github\/workflows\/clearbar\.yml:23` by hand/, "the first change line says to move the workflow's baseline");
+  // CHE-612: the sample workflow has no baseline: line, so there is nothing to edit by hand after the merge.
+  assert.match(post.body.body.split("### What this pull request changes\n\n")[1].split("\n")[0], /^- `app\/classify\.py:5`/);
+  assert.doesNotMatch(post.body.body, /After you merge, set `baseline:/);
   assert.match(post.body.body, /batch_backfill|gpt-6\.1-sol:nitro/, "the :nitro variant is listed for a hand change");
   assert.doesNotMatch(pushed, /\+.*gpt-6\.1-sol:nitro/, "the variant is not rewritten");
   assert.match(a.summary, /Pull request: https:\/\/github\.com\/sample-org\/reviews-app\/pull\/7/);
@@ -256,8 +260,14 @@ function commitPush(ws, msg) {
   g(ws, "push", "-q", "origin", "main");
 }
 
+// A workflow that sets baseline: (the sample leaves it out since CHE-612): the buyer whose code pins several ids.
+const WF = ".github/workflows/clearbar.yml";
+const PINNED_WF = readFileSync(join(SAMPLE, WF), "utf8").replace(/( *)prompt: evals\/prompt\.txt\n/, "$&$1baseline: openai/gpt-6.1-sol\n");
+const PINNED_LINE = PINNED_WF.split("\n").findIndex((l) => /^\s*baseline: /.test(l)) + 1;
+
 test("item 1: switch, merge, run again: the second run makes no model call, exits 0 and names the line to change", async () => {
-  const first = await runAction(DATA);
+  assert.ok(PINNED_LINE > 0);
+  const first = await runAction(DATA, { seedFiles: { [WF]: PINNED_WF } });
   const post = first.calls.find((c) => c.method === "POST");
   const pick = first.outputs.pick;
   g(first.ws, "fetch", "-q", "origin");
@@ -272,7 +282,9 @@ test("item 1: switch, merge, run again: the second run makes no model call, exit
   assert.equal(merged.calls.length, 0);
   assert.match(merged.summary, new RegExp(`Already switched to \`${pick.replace(/[./]/g, "\\$&")}\``));
   assert.match(merged.summary, /pinned in `app\/classify\.py:5`, `config\/llm\.yaml:3`/);
-  assert.match(merged.summary, new RegExp(`Set \`baseline: ${pick.replace(/[./]/g, "\\$&")}\` in \`\\.github/workflows/clearbar\\.yml\` \\(line 23\\)`));
+  assert.match(merged.summary, new RegExp(`Set \`baseline: ${pick.replace(/[./]/g, "\\$&")}\` in \`\\.github/workflows/clearbar\\.yml\` \\(line ${PINNED_LINE}\\)`));
+  // CHE-612 item 2: the skip is also an annotation on the run page, not only a line in a summary nobody opens.
+  assert.match(merged.r0.stdout, new RegExp(`^::warning file=\\.github/workflows/clearbar\\.yml,line=${PINNED_LINE},title=Clearbar re-check skipped::clearbar: openai/gpt-6\\.1-sol is no longer pinned`, "m"));
   assert.match(merged.summary, /No model was called and nothing was spent/);
   assert.doesNotMatch(merged.summary, /environment variable or a secret/);
   // Once the workflow names the new id, the monthly re-check runs again from it.
@@ -346,4 +358,77 @@ test("item 3: the agreement summary gives the CLI's count of decisions, not ever
   assert.match(s, /10 decisions settle openai\/gpt-6-luna\. 55 more would also score the others \(optional\)\./);
   assert.match(s, /mark the rows labelled \*decision needed\* \(listed first: the 10 that settle openai\/gpt-6-luna\)/);
   assert.doesNotMatch(s, /65 rows/);
+});
+
+// ---- CHE-612 (Critique M11 pass 2) ----
+test("CHE-612 item 2: the sample (no baseline:) switches, is merged, and the next run tests from the new id, exit 0", async () => {
+  assert.doesNotMatch(readFileSync(join(SAMPLE, WF), "utf8"), /^\s*baseline:/m, "the sample workflow leaves baseline: out");
+  const NOBASE = { ...DATA, baseline: "" };
+  const first = await runAction(NOBASE);
+  assert.equal(first.outputs.baseline, "openai/gpt-6.1-sol");
+  assert.equal(first.outputs.verdict, "switch", first.summary);
+  const post = first.calls.find((c) => c.method === "POST");
+  assert.doesNotMatch(post.body.body, /set `baseline:/, "nothing to edit by hand after the merge");
+  const pick = first.outputs.pick;
+  g(first.ws, "fetch", "-q", "origin");
+  const before = sha(first.ws);
+  g(first.ws, "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-edit", `origin/${post.body.head}`);
+  g(first.ws, "push", "-q", "origin", "main");
+  assert.match(readFileSync(join(first.ws, "config/llm.yaml"), "utf8"), /openai\/gpt-6\.1-sol:nitro/, "the variant stays behind");
+  const after = await runAction(NOBASE, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
+  assert.equal(after.r0.status, 0, after.r0.stdout + after.r0.stderr);
+  assert.equal(after.outputs.go, "true");
+  assert.equal(after.outputs.baseline, pick, "the next run tests from the merged id");
+  assert.match(after.r0.stdout, /Variants or dated forms of other ids are not counted: config\/llm\.yaml:6/);
+  assert.equal(after.verdictRan, true);
+  assert.equal(after.r1.status, 0, after.r1.stderr);
+  // The scheduled run a month later does the same, with no push range to read.
+  const monthly = await runAction(NOBASE, { ws: first, event: { name: "schedule", payload: {} } });
+  assert.equal(monthly.r0.status, 0, monthly.r0.stderr);
+  assert.equal(monthly.outputs.baseline, pick);
+});
+
+test("CHE-612 item 2: the default-baseline count and the 'Already switched' check read a variant the same way", async () => {
+  const { pinnedIds, baseId } = await import("../src/precheck.mjs");
+  assert.equal(baseId("openai/gpt-6.1-sol:nitro"), "openai/gpt-6.1-sol");
+  assert.equal(baseId("openai/gpt-4o-2024-08-06"), "openai/gpt-4o");
+  assert.equal(baseId("anthropic/claude-haiku-5.5"), "anthropic/claude-haiku-5.5");
+  const t = mkdtempSync(join(tmpdir(), "cb-pins-"));
+  mkdirSync(join(t, "config"));
+  writeFileSync(join(t, "config/llm.yaml"), "a:\n  model: anthropic/claude-haiku-5.5\nb:\n  model: openai/gpt-6.1-sol:nitro\n");
+  const ids = pinnedIds(t, ["."], []);
+  const sol = ids.find((x) => x.id === "openai/gpt-6.1-sol");
+  assert.deepEqual(sol.exact, []);
+  assert.deepEqual(sol.variants, ["config/llm.yaml:4"]);
+  assert.deepEqual(ids.find((x) => x.id === "anthropic/claude-haiku-5.5").exact, ["config/llm.yaml:2"]);
+});
+
+test("CHE-612 item 1: the sample workflow is a complete file (name, on with three triggers, permissions, jobs) and the README shows it verbatim", async () => {
+  const { parseYaml } = await import("../src/yaml.mjs");
+  const { workflowSample } = await import("../src/workflow-sample.mjs");
+  const { VERSION } = await import("../src/version.mjs");
+  const text = workflowSample();
+  const y = parseYaml(text);
+  assert.equal(y.name, "clearbar");
+  assert.ok(y.on && typeof y.on === "object", "a non-empty on:");
+  assert.deepEqual(Object.keys(y.on).sort(), ["push", "schedule", "workflow_dispatch"]);
+  assert.equal(y.on.schedule[0].cron, "0 6 1 * *");
+  assert.deepEqual(y.permissions, { contents: "write", "pull-requests": "write" });
+  assert.equal(y.jobs.verdict.steps[1].uses, `grain64-labs/clearbar/switch@${VERSION}`);
+  assert.equal(readFileSync(join(SAMPLE, WF), "utf8"), text, "the sample repo pins the release tag");
+  const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+  assert.ok(readme.includes("```yaml\n" + text + "```"), "the README's workflow block is the sample file, word for word");
+});
+
+// ---- CHE-616 (Critic on v32): GitHub always sets GITHUB_WORKFLOW_REF ----
+test("CHE-616: the PR names the workflow's baseline: line to edit only when the workflow sets baseline", async () => {
+  const unset = await runAction({ ...DATA, baseline: "" });
+  assert.equal(unset.outputs.verdict, "switch", unset.summary);
+  const body0 = unset.calls.find((c) => c.method === "POST").body.body;
+  assert.doesNotMatch(body0, /After you merge, set `baseline:/, "no baseline: line, nothing to edit by hand");
+  assert.doesNotMatch(body0, /\.github\/workflows\/clearbar\.yml/);
+  const set = await runAction(DATA);
+  assert.equal(set.outputs.verdict, "switch", set.summary);
+  const body1 = set.calls.find((c) => c.method === "POST").body.body;
+  assert.match(body1.split("### What this pull request changes\n\n")[1].split("\n")[0], new RegExp(`^- \\*\\*After you merge, set \`baseline: ${set.outputs.pick.replace(/[.]/g, "\\.")}\` in \`\\.github/workflows/clearbar\\.yml\` by hand\\.`));
 });

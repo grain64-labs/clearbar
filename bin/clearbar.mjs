@@ -131,7 +131,7 @@ export const FLAGS = {
   demo: ["dataset", "bill", "volume", "report"],
   run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report"],
   rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
-  switch: ["result", "repo", "out", "paths", "exclude", "open-pr", "base", "bill", "volume"],
+  switch: ["result", "repo", "out", "paths", "exclude", "open-pr", "base", "bill", "volume", "workflow-baseline"],
   precheck: ["baseline", "repo", "out", "paths", "exclude", "logs"],
   share: ["with-inputs", "delete", "token"],
   verdict: ["promptfoo", "example", "baseline", "candidates", "bar", "margin", "bill", "volume", "title", "json", "report"],

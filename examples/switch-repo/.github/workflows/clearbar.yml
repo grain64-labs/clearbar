@@ -1,13 +1,12 @@
-# Once a month (and on demand, and when a pinned model id changes): is a cheaper model as good on our rows?
-# When one is, Clearbar opens a pull request that swaps the id. When none is, the job summary says so.
+# .github/workflows/clearbar.yml
 name: clearbar
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 6 1 * *"
+    - cron: "0 6 1 * *" # the 1st of each month, 06:00 UTC
   push:
     branches: [main]
-    paths: ["app/**", "config/**", "evals/**"]
+    paths: ["app/**", "config/**", "evals/**"] # where your model id and your rows live
 permissions:
   contents: write
   pull-requests: write
@@ -16,10 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v31
+      - uses: grain64-labs/clearbar/switch@v32
         with:
-          data: evals/reviews.csv
+          data: evals/reviews.csv # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
           prompt: evals/prompt.txt
-          baseline: openai/gpt-6.1-sol
-          bill: 500/mo
+          # No baseline: line: it tests from the one OpenRouter id your code pins, so after you merge
+          # a switch, the next month tests from the new model with no edit here.
+          bill: 500/mo # optional: the saving in dollars
           openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}

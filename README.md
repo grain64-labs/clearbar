@@ -88,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v31
+      - uses: grain64-labs/clearbar@v32
         with:
           fail-within: 30 # fail the job while a pinned id shuts down within 30 days (or already has)
 ```
@@ -211,18 +211,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v31
+      - uses: grain64-labs/clearbar/switch@v32
         with:
-          data: evals/reviews.csv     # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
+          data: evals/reviews.csv # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
           prompt: evals/prompt.txt
-          baseline: openai/gpt-6.1-sol
-          bill: 500/mo                # optional: the saving in dollars
+          # No baseline: line: it tests from the one OpenRouter id your code pins, so after you merge
+          # a switch, the next month tests from the new model with no edit here.
+          bill: 500/mo # optional: the saving in dollars
           openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
 ```
 
 - **Rows or logs.** `data` and `prompt` take rows with the answer you expect. `logs` takes a chat-log export instead (OpenAI, Langfuse or Helicone); with `labels` (the decisions file you save from the report and commit) it gives the full verdict. Without `labels` a log run gives agreement only and never opens a pull request: agreement with your current model is not proof that a model is as good.
 - **The other inputs:** `candidates` (default `auto`), `bar` (0.9), `margin` (0.05), `volume`, `max-spend` (dollars of your OpenRouter credit per run, default 2), `paths` (where to look for the pinned id, default the whole repository), `open-pr` (`false` for the summary and the patch only), `fake` (`true` for a simulated run: no key, no model call, no spend).
-- **Where it swaps.** It finds the pinned id with the same code as `clearbar scan` and changes exactly those strings. Your rows, your prompt and files in `.github/workflows/` are never changed: GitHub does not let a workflow's own token push changes to workflow files, so the pull request's first line says which `baseline:` line to set by hand after you merge. Until you do, the next run sees that your code already pins another model, makes no model call and says which line to change. Variants such as `:nitro` or a dated id are listed under "Found but not changed".
+- **Leave `baseline:` out.** Without it, every run tests from the one OpenRouter id your code pins, so after you merge a switch the next month tests from the new model with no edit. A variant such as `:nitro` or a dated form of another id is not counted as a second id. Set `baseline:` only when your code pins several ids; then, after you merge a switch, set it to the new id by hand (the pull request's first line names the line, as GitHub does not let a workflow's own token change files in `.github/workflows/`). Until you do, runs make no model call, and the run page shows a warning that names the line.
+- **Where it swaps.** It finds the pinned id with the same code as `clearbar scan` and changes exactly those strings. Your rows, your prompt and files in `.github/workflows/` are never changed. Variants such as `:nitro` or a dated id are listed under "Found but not changed".
 - **One setting.** Most repositories do not let Actions open pull requests until you tick **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. Until then the Action still pushes the branch, and the job summary says which setting to tick and gives a one-click link that opens the pull request. The patch, the pull request text and the full report are always in the run's `clearbar-verdict` artifact.
 - **What a run costs.** Your OpenRouter credit, at your rows and the current prices. The sample below, 100 rows and 7 models, is 700 calls: about $0.06 at the 2026-11-05 prices (an estimate from the rows' length, not a measured run). `max-spend` caps every run (default $2). A skipped run costs nothing.
 - **The key.** It is passed to the verdict step only and removed before the step that pushes and calls GitHub. `test/switch-action.test.mjs` runs the Action's own steps with a canary OpenRouter key and a canary GitHub token, and finds neither in the output, the summary, the pull request, the patch or the artifact.
@@ -241,7 +243,6 @@ The pull request it opens is titled **Switch openai/gpt-6.1-sol to anthropic/cla
 > **On a $500/month bill for this task:** $24.93 a month, saving **$475.07 a month**.
 >
 > **What this pull request changes**
-> - **After you merge, set `baseline: anthropic/claude-haiku-5.5` in `.github/workflows/clearbar.yml:23` by hand.** GitHub does not let a workflow's own token change workflow files, and the next run must test from the model you use then.
 > - `app/classify.py:5`: `openai/gpt-6.1-sol` → `anthropic/claude-haiku-5.5`
 > - `config/llm.yaml:3`: `openai/gpt-6.1-sol` → `anthropic/claude-haiku-5.5`
 >

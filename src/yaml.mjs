@@ -109,7 +109,19 @@ function parseMap(p, ind) {
 
 function stripComment(s) {
   s = s.trim();
-  if (s.startsWith('"') || s.startsWith("'") || s.startsWith("[") || s.startsWith("{")) return s;
+  // A quoted value may carry a comment after its closing quote: `cron: "0 6 1 * *" # monthly`.
+  if (s.startsWith('"') || s.startsWith("'")) {
+    const q = s[0];
+    let k = 1;
+    while (k < s.length) {
+      if (q === '"' && s[k] === "\\") { k += 2; continue; }
+      if (s[k] === q) { if (q === "'" && s[k + 1] === "'") { k += 2; continue; } break; }
+      k++;
+    }
+    const rest = s.slice(k + 1);
+    return k < s.length && /^\s+#/.test(rest) ? s.slice(0, k + 1) : s;
+  }
+  if (s.startsWith("[") || s.startsWith("{")) return s;
   const k = s.search(/\s#/);
   return k === -1 ? s : s.slice(0, k).trim();
 }
@@ -153,7 +165,8 @@ function scalar(p, t) {
   if (t.startsWith("[") || t.startsWith("{")) {
     const f = { s: t, k: 0 };
     const v = flow(p, f);
-    if (f.s.slice(f.k).trim() !== "") fail(p, "text after a flow collection");
+    const after = f.s.slice(f.k);
+    if (after.trim() !== "" && !/^\s+#/.test(after)) fail(p, "text after a flow collection");
     return v;
   }
   return plain(t);

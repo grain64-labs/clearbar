@@ -8,7 +8,6 @@
 
 ### What this pull request changes
 
-- **After you merge, set `baseline: deepseek/deepseek-v4.1-flash` in `.github/workflows/clearbar.yml:23` by hand.** GitHub does not let a workflow's own token change workflow files, and the next run must test from the model you use then.
 - `app/classify.py:5`: `openai/gpt-6.1-sol` → `deepseek/deepseek-v4.1-flash`
 - `config/llm.yaml:3`: `openai/gpt-6.1-sol` → `deepseek/deepseek-v4.1-flash`
 

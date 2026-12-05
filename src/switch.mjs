@@ -148,7 +148,7 @@ function meta(result, simulated, env, kind = "pr") {
 }
 
 /** The pull request: { title, body }. */
-export function prText(result, sum, d, pins, { simulated = false, env = {} } = {}) {
+export function prText(result, sum, d, pins, { simulated = false, env = {}, baselineSet = false } = {}) {
   const b = sum.base, p = result.models.find((m) => m.model === d.pick);
   const L = [];
   const title = d.action === "move" ? `Move off ${result.baseline} (no longer on OpenRouter) to ${d.pick}` : `Switch ${result.baseline} to ${d.pick}: ${pc(result.verdict.saving_pct)} less per successful task`;
@@ -163,7 +163,8 @@ export function prText(result, sum, d, pins, { simulated = false, env = {} } = {
   L.push("### What this pull request changes", "");
   // CHE-602 item 1: the workflow's own `baseline:` cannot be changed by the Action; its first line says to move it.
   const wf = pins.find((x) => x.skip && WORKFLOW.test(x.file) && x.from.toLowerCase() === result.baseline.toLowerCase());
-  const wfRef = /\/(\.github\/workflows\/[^@]+)@/.exec(env.GITHUB_WORKFLOW_REF || "");
+  // CHE-616: GitHub always sets GITHUB_WORKFLOW_REF, so name the running workflow only when its `baseline` input was set.
+  const wfRef = baselineSet ? /\/(\.github\/workflows\/[^@]+)@/.exec(env.GITHUB_WORKFLOW_REF || "") : null;
   const wfAt = wf ? `${wf.file}:${wf.line}` : wfRef ? wfRef[1] : null;
   if (wfAt) L.push(`- **After you merge, set \`baseline: ${d.pick}\` in \`${wfAt}\` by hand.** GitHub does not let a workflow's own token change workflow files, and the next run must test from the model you use then.`);
   const done = pins.filter((x) => x.to), left = pins.filter((x) => x.skip && x !== wf);
@@ -283,7 +284,7 @@ export async function switchCommand(args, { env = {}, cwd = process.cwd(), out =
     if (edits.size) {
       const diff = spawnSync("git", ["diff", "--no-color", "--", ...[...edits.keys()].map((f) => relative(repo, f))], { cwd: repo, encoding: "utf8" });
       writeFileSync(join(outDir, "clearbar-switch.patch"), diff.status === 0 ? diff.stdout : "");
-      text = prText(result, sum, d, pins, { simulated, env });
+      text = prText(result, sum, d, pins, { simulated, env, baselineSet: !!(args["workflow-baseline"] && args["workflow-baseline"] !== true) });
       writeFileSync(join(outDir, "pr-body.md"), `# ${text.title}\n\n${text.body}`);
       if (args["open-pr"] === true || String(args["open-pr"]).toLowerCase() === "true") {
         const branch = `clearbar/switch-${slug(tail(result.baseline))}-to-${slug(tail(d.pick))}`;

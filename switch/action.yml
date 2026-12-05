@@ -23,7 +23,7 @@ inputs:
     required: false
     default: ""
   baseline:
-    description: The OpenRouter model id you use today (with data, by default the one OpenRouter id your code pins; with logs, the model behind most calls). Runs stop at no cost while the code no longer pins it.
+    description: The OpenRouter model id you use today (with data, by default the one OpenRouter id your code pins; with logs, the model behind most calls). Leave it out so that after a merged switch the next run tests from the new id; when set, runs stop at no cost while the code no longer pins it.
     required: false
     default: ""
   candidates:
@@ -179,6 +179,7 @@ runs:
         CB_PROMPT: ${{ inputs.prompt }}
         CB_LOGS: ${{ inputs.logs }}
         CB_LABELS: ${{ inputs.labels }}
+        CB_BASELINE_INPUT: ${{ inputs.baseline }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
       run: |
         # 2. When a candidate clears: swap the pinned id, then branch, push and open the pull request. Else the summary only.
@@ -188,6 +189,8 @@ runs:
         args=(switch --result "$CB_RESULT" --repo "${GITHUB_WORKSPACE:-$PWD}" --out "$CB_DIR" --paths "${CB_PATHS:-.}" --open-pr "${CB_OPEN_PR:-true}" --exclude "${CB_DATA:-} ${CB_PROMPT:-} ${CB_LOGS:-} ${CB_LABELS:-}")
         if [ -n "${CB_BILL:-}" ]; then args+=(--bill "$CB_BILL"); fi
         if [ -n "${CB_VOLUME:-}" ]; then args+=(--volume "$CB_VOLUME"); fi
+        # Only a workflow that sets baseline: has a line to edit by hand after the merge.
+        if [ -n "${CB_BASELINE_INPUT:-}" ]; then args+=(--workflow-baseline "$CB_BASELINE_INPUT"); fi
         node "$GITHUB_ACTION_PATH/../bin/clearbar.mjs" "${args[@]}"
     - if: always() && steps.verdict.outputs.dir != ''
       uses: actions/upload-artifact@v4
