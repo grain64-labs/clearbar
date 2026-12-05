@@ -4,7 +4,7 @@
 
 **Pass rate:** 99.0%, 95% interval 94.5% to 99.8% (your bar 90.0%; `openai/gpt-6.1-sol` 97.0%).
 
-**On a $500/month bill for this task:** $11.73 a month, saving **$488.27 a month**.
+**At 1,500,000 tasks a month:** $511.50 becomes $12.00, saving **$499.50 a month**.
 
 ### What this pull request changes
 
@@ -43,4 +43,6 @@ The full report (every failed row, every model) is the `clearbar-verdict` artifa
 > **Simulated run (`fake: true`).** No model was called and nothing was spent: the numbers show the method, not a real model. Do not merge this one.
 
 ---
-Opened by the [Clearbar](https://clearbar.grain64.com/docs?utm_source=action&utm_campaign=switch) Action in your own workflow, with your own OpenRouter key; it runs again on its schedule. Review the failed rows above before you merge.
+Opened by the [Clearbar](https://clearbar.grain64.com/docs?utm_source=action&utm_campaign=switch) Action in your own workflow, with your own OpenRouter key. Merging it starts no new run: the next one, on its schedule, tests from `deepseek/deepseek-v4.1-flash`. Review the failed rows above before you merge.
+
+<!-- Clearbar-Switch: openai/gpt-6.1-sol -> deepseek/deepseek-v4.1-flash -->

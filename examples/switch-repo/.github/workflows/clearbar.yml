@@ -15,11 +15,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v32
+      - uses: grain64-labs/clearbar/switch@v33
         with:
           data: evals/reviews.csv # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
           prompt: evals/prompt.txt
           # No baseline: line: it tests from the one OpenRouter id your code pins, so after you merge
           # a switch, the next month tests from the new model with no edit here.
-          bill: 500/mo # optional: the saving in dollars
+          volume: 1.5m/mo # optional: tasks a month, for the saving in dollars (stays true after a switch)
           openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}

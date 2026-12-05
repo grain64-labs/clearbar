@@ -1,4 +1,5 @@
-// CHE-602 (M11 pass 1 items 1-2): the switch Action's first step, before any model call. Offline: no key, no
+// CHE-602 (M11 pass 1 items 1-2): the switch Action's first step, before any model call.
+//  (CHE-618: also the push that merges a Clearbar switch, read from its Clearbar-Switch: trailer.) Offline: no key, no
 // network but `git fetch` of the pushed range's parent. It decides whether a run is worth the buyer's money:
 //  - on a push, only when the push changed a model id or the rows (else 0 calls, exit 0, one summary line);
 //  - only when the configured baseline is still pinned in the app. After the first switch is merged, the workflow's
@@ -63,18 +64,46 @@ export function pushChanges(repo, env, rows, baseline) {
   if (!git(repo, ["cat-file", "-e", `${before}^{commit}`]).ok) git(repo, ["fetch", "-q", "--no-tags", "--depth=1", "origin", before]);
   const d = git(repo, ["diff", "--no-color", "--unified=0", "--no-renames", before, after]);
   if (!d.ok) return { relevant: null };
-  const files = [], resolveTok = slugResolver();
+  const files = [], resolveTok = slugResolver(), ids = new Set();
   const bare = baseline ? baseline.split("/").pop().toLowerCase() : null;
   let idLine = null;
   for (const line of d.out.split("\n")) {
     const f = /^diff --git a\/(.+?) b\//.exec(line);
     if (f) { files.push(f[1]); continue; }
     if (!/^[+-]/.test(line) || /^(\+\+\+|---) /.test(line)) continue;
-    const hit = [...line.slice(1).matchAll(/[A-Za-z0-9][A-Za-z0-9._:/-]*/g)].some((m) => resolveTok(m[0]) || (bare && m[0].toLowerCase().startsWith(bare)));
+    let hit = false;
+    for (const m of line.slice(1).matchAll(/[A-Za-z0-9][A-Za-z0-9._:/-]*/g)) {
+      const r = resolveTok(m[0]);
+      if (r) { hit = true; ids.add(baseId(r.id)); } else if (bare && m[0].toLowerCase().startsWith(bare)) { hit = true; ids.add(baseId(baseline)); }
+    }
     if (hit && !idLine) idLine = files[files.length - 1];
   }
   const rowsHit = files.find((f) => rows.includes(f));
-  return { relevant: !!(rowsHit || idLine), files, because: rowsHit ? `your rows (${code(rowsHit)})` : idLine ? `a model id (${code(idLine)})` : null };
+  return { relevant: !!(rowsHit || idLine), files, ids: [...ids], rowsHit: !!rowsHit, trailers: switchTrailers(repo, ev, before, after),
+    because: rowsHit ? `your rows (${code(rowsHit)})` : idLine ? `a model id (${code(idLine)})` : null };
+}
+
+/**
+ * CHE-618 (M11 pass 3 item 1): the `Clearbar-Switch: <from> -> <to>` trailers in the pushed commits. The switch commit
+ * carries one, and the pull request body carries it as an HTML comment, so a merge commit, a squash (commit or PR text)
+ * and a rebase all keep it. Read from the push event's commits (a depth-1 checkout has no history), else `git log`.
+ */
+export const TRAILER = "Clearbar-Switch";
+const TRAILER_RE = /^(?:<!--\s*)?Clearbar-Switch:\s*(\S+)\s*->\s*(\S+?)\s*(?:-->)?\s*$/gim;
+export function switchTrailers(repo, ev, before, after) {
+  const msgs = [...(Array.isArray(ev.commits) ? ev.commits : []), ev.head_commit].filter(Boolean).map((c) => String(c.message || ""));
+  const l = git(repo, ["log", "--format=%B", `${before}..${after}`]);
+  if (l.ok) msgs.push(l.out);
+  const out = [];
+  for (const m of msgs.join("\n").matchAll(TRAILER_RE)) if (!out.some((t) => t.from === m[1] && t.to === m[2])) out.push({ from: m[1], to: m[2] });
+  return out;
+}
+
+/** True when every model id the push changed is the from or the to of a Clearbar switch in it, and the rows are untouched. */
+export function onlySwitch(p) {
+  if (!p.relevant || p.rowsHit || !p.trailers || !p.trailers.length || !p.ids.length) return false;
+  const known = new Set(p.trailers.flatMap((t) => [baseId(t.from), baseId(t.to)]));
+  return p.ids.every((id) => known.has(id));
 }
 
 /** args: { baseline, repo, out, paths, exclude, logs }. Returns { go, baseline, verdict, summary }. */
@@ -86,6 +115,7 @@ export function precheck(args, { env = {}, cwd = process.cwd(), out = (s) => pro
   const logs = args.logs && args.logs !== true ? String(args.logs) : "";
   let baseline = args.baseline && args.baseline !== true ? String(args.baseline).trim() : "";
   const notes = [];
+  let switched = null;
 
   const finish = (go, verdict, lines) => {
     const summary = lines.length ? [HEAD, "", ...lines].join("\n") + "\n" : "";
@@ -111,7 +141,16 @@ export function precheck(args, { env = {}, cwd = process.cwd(), out = (s) => pro
       ]);
     }
     if (p.relevant === null) notes.push("(The pushed range could not be read, so this run went ahead.)");
+    if (onlySwitch(p)) switched = p.trailers[p.trailers.length - 1];
   }
+  // The push that merges a Clearbar pull request: the swap was tested in the run that opened it. The new id is tested on
+  // the next schedule or a manual run, not minutes after the merge (that would be an unasked charge and a chain of PRs).
+  const switchSkip = () => finish(false, "skipped", [
+    `**Nothing to re-check: this push is the Clearbar switch you merged** (${code(switched.from)} → ${code(switched.to)}). No model was called and nothing was spent.`,
+    "",
+    `The next run tests from ${code(switched.to)}: on its schedule, or now from the Actions tab (Run workflow). A push that changes a pinned id by hand, or your rows, still runs the verdict.`,
+  ]);
+  if (switched && !baseline) return switchSkip();
 
   // 2. With data and no baseline: the one OpenRouter id the app pins. A variant or dated form left behind by a merged
   // switch (`openai/gpt-6.1-sol:nitro` beside the new id) is not a second id: the switch lists it, it never changes it.
@@ -155,6 +194,7 @@ export function precheck(args, { env = {}, cwd = process.cwd(), out = (s) => pro
       }
     }
   }
+  if (switched) return switchSkip();
   if (notes.length) out(notes.join("\n"));
   return finish(true, "", []);
 }

@@ -122,7 +122,7 @@ function everyFile(dir, acc = []) {
   return acc;
 }
 
-const DATA = { data: "evals/reviews.csv", prompt: "evals/prompt.txt", baseline: "openai/gpt-6.1-sol", bill: "500/mo" };
+const DATA = { data: "evals/reviews.csv", prompt: "evals/prompt.txt", baseline: "openai/gpt-6.1-sol", volume: "1.5m/mo" };
 
 test("a candidate clears: the Action opens the pull request with this exact body and diff, from a pushed branch", async () => {
   // The sample workflow's own inputs: no baseline: line (CHE-616: GITHUB_WORKFLOW_REF is set, as GitHub always does).
@@ -375,17 +375,19 @@ test("CHE-612 item 2: the sample (no baseline:) switches, is merged, and the nex
   g(first.ws, "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-edit", `origin/${post.body.head}`);
   g(first.ws, "push", "-q", "origin", "main");
   assert.match(readFileSync(join(first.ws, "config/llm.yaml"), "utf8"), /openai\/gpt-6\.1-sol:nitro/, "the variant stays behind");
+  // CHE-618: the merge push itself is skipped (no paid run, no second PR); the scheduled run tests from the new id.
   const after = await runAction(NOBASE, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
   assert.equal(after.r0.status, 0, after.r0.stdout + after.r0.stderr);
-  assert.equal(after.outputs.go, "true");
-  assert.equal(after.outputs.baseline, pick, "the next run tests from the merged id");
-  assert.match(after.r0.stdout, /Variants or dated forms of other ids are not counted: config\/llm\.yaml:6/);
-  assert.equal(after.verdictRan, true);
-  assert.equal(after.r1.status, 0, after.r1.stderr);
-  // The scheduled run a month later does the same, with no push range to read.
+  assert.equal(after.outputs.go, "false");
+  assert.equal(after.verdictRan, false);
+  // The scheduled run a month later tests from the merged id, with no push range to read.
   const monthly = await runAction(NOBASE, { ws: first, event: { name: "schedule", payload: {} } });
   assert.equal(monthly.r0.status, 0, monthly.r0.stderr);
-  assert.equal(monthly.outputs.baseline, pick);
+  assert.equal(monthly.outputs.go, "true");
+  assert.equal(monthly.outputs.baseline, pick, "the next run tests from the merged id");
+  assert.match(monthly.r0.stdout, /Variants or dated forms of other ids are not counted: config\/llm\.yaml:6/);
+  assert.equal(monthly.verdictRan, true);
+  assert.equal(monthly.r1.status, 0, monthly.r1.stderr);
 });
 
 test("CHE-612 item 2: the default-baseline count and the 'Already switched' check read a variant the same way", async () => {
@@ -431,4 +433,117 @@ test("CHE-616: the PR names the workflow's baseline: line to edit only when the 
   assert.equal(set.outputs.verdict, "switch", set.summary);
   const body1 = set.calls.find((c) => c.method === "POST").body.body;
   assert.match(body1.split("### What this pull request changes\n\n")[1].split("\n")[0], new RegExp(`^- \\*\\*After you merge, set \`baseline: ${set.outputs.pick.replace(/[.]/g, "\\.")}\` in \`\\.github/workflows/clearbar\\.yml\` by hand\\.`));
+});
+
+// ---- CHE-618 (Critique M11 pass 3) ----
+const NOBASE = { ...DATA, baseline: "" };
+const esc = (x) => x.replace(/[./]/g, "\\$&");
+async function switchedAndMerged(inputs = NOBASE, how = "merge") {
+  const first = await runAction(inputs);
+  assert.equal(first.outputs.verdict, "switch", first.summary);
+  const post = first.calls.find((c) => c.method === "POST");
+  g(first.ws, "fetch", "-q", "origin");
+  const before = sha(first.ws);
+  const id = (...a) => g(first.ws, "-c", "user.name=t", "-c", "user.email=t@t", ...a);
+  if (how === "merge") id("merge", "-q", "--no-ff", "--no-edit", `origin/${post.body.head}`);
+  else {
+    // A squash merge that uses the pull request's title and text as the commit message (a GitHub setting).
+    id("merge", "-q", "--squash", `origin/${post.body.head}`);
+    id("commit", "-q", "-m", post.body.title, "-m", post.body.body);
+  }
+  g(first.ws, "push", "-q", "origin", "main");
+  return { first, post, before, pick: first.outputs.pick };
+}
+
+test("CHE-618 item 1: the push that merges the Clearbar PR makes no model call and opens no second PR; the schedule tests the new id", async () => {
+  for (const how of ["merge", "squash"]) {
+    const { first, post, before, pick } = await switchedAndMerged(NOBASE, how);
+    if (how === "merge") assert.match(g(first.ws, "log", "-1", "--format=%B", `origin/${post.body.head}`).stdout, new RegExp(`^Clearbar-Switch: openai/gpt-6\\.1-sol -> ${esc(pick)}$`, "m"), "the switch commit carries the trailer");
+    assert.match(post.body.body, new RegExp(`<!-- Clearbar-Switch: openai/gpt-6\\.1-sol -> ${esc(pick)} -->\\n$`));
+    assert.match(post.body.body, /Merging it starts no new run/);
+    const merged = await runAction(NOBASE, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
+    assert.equal(merged.r0.status, 0, merged.r0.stderr);
+    assert.equal(merged.outputs.go, "false", how);
+    assert.equal(merged.outputs.verdict, "skipped");
+    assert.equal(merged.verdictRan, false, "no verdict step: 0 calls, nothing spent");
+    assert.equal(merged.calls.length, 0, "no GitHub call, so no second pull request");
+    assert.match(merged.summary, new RegExp(`Nothing to re-check: this push is the Clearbar switch you merged\\*\\* \\(\`openai/gpt-6\\.1-sol\` → \`${esc(pick)}\`\\)\\. No model was called and nothing was spent\\.`));
+    assert.match(merged.summary, new RegExp(`The next run tests from \`${esc(pick)}\`: on its schedule, or now from the Actions tab`));
+    // A manual run (workflow_dispatch) tests from the new id at once.
+    const manual = await runAction(NOBASE, { ws: first, event: { name: "workflow_dispatch", payload: {} } });
+    assert.equal(manual.outputs.go, "true");
+    assert.equal(manual.outputs.baseline, pick);
+  }
+});
+
+test("CHE-618 item 1: the push event's commit messages are enough (a depth-1 checkout has no history)", async () => {
+  const { switchTrailers, onlySwitch } = await import("../src/precheck.mjs");
+  const t = mkdtempSync(join(tmpdir(), "cb-trailer-"));
+  const ev = { commits: [{ message: "Switch a to b\n\nOpened by the Clearbar Action.\n\nClearbar-Switch: openai/gpt-6.1-sol -> anthropic/claude-haiku-5.5" }, { message: "Merge pull request #7" }] };
+  const tr = switchTrailers(t, ev, "a".repeat(40), "b".repeat(40));
+  assert.deepEqual(tr, [{ from: "openai/gpt-6.1-sol", to: "anthropic/claude-haiku-5.5" }]);
+  const p = { relevant: true, rowsHit: false, trailers: tr, ids: ["openai/gpt-6.1-sol", "anthropic/claude-haiku-5.5"] };
+  assert.equal(onlySwitch(p), true);
+  assert.equal(onlySwitch({ ...p, rowsHit: true }), false, "the rows changed too: run");
+  assert.equal(onlySwitch({ ...p, ids: [...p.ids, "mistralai/ministral-3b-2512"] }), false, "another id changed by hand in the same push: run");
+  assert.equal(onlySwitch({ ...p, trailers: [] }), false, "no trailer: a hand edit, run");
+});
+
+test("CHE-618 item 1: a hand edit of a pinned id still runs the verdict", async () => {
+  const first = await runAction(NOBASE, { event: { name: "schedule", payload: {} } });
+  const before = sha(first.ws);
+  const f = join(first.ws, "app/classify.py");
+  writeFileSync(f, readFileSync(f, "utf8").replace("openai/gpt-6.1-sol", "openai/gpt-6-luna"));
+  const c = join(first.ws, "config/llm.yaml");
+  writeFileSync(c, readFileSync(c, "utf8").replace("model: openai/gpt-6.1-sol\n", "model: openai/gpt-6-luna\n"));
+  commitPush(first.ws, "use luna");
+  const hand = await runAction(NOBASE, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
+  assert.equal(hand.outputs.go, "true", hand.summary);
+  assert.equal(hand.outputs.baseline, "openai/gpt-6-luna");
+  assert.equal(hand.verdictRan, true);
+});
+
+test("CHE-618 item 1: with baseline: set, the merge push still names the line to change (Already switched)", async () => {
+  const PIN = { ...DATA };
+  const first = await runAction(PIN, { seedFiles: { [WF]: PINNED_WF } });
+  const post = first.calls.find((c) => c.method === "POST");
+  g(first.ws, "fetch", "-q", "origin");
+  const before = sha(first.ws);
+  g(first.ws, "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-ff", "--no-edit", `origin/${post.body.head}`);
+  g(first.ws, "push", "-q", "origin", "main");
+  const merged = await runAction(PIN, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
+  assert.equal(merged.verdictRan, false);
+  assert.match(merged.summary, /Already switched to/);
+  assert.match(merged.r0.stdout, /::warning file=\.github\/workflows\/clearbar\.yml/);
+});
+
+test("CHE-618 item 2: the sample's saving stays true in the month after a merge (volume, not bill)", async () => {
+  const sample = readFileSync(join(SAMPLE, WF), "utf8");
+  assert.doesNotMatch(sample, /^\s*bill:/m, "the sample uses volume:, which does not change with the model");
+  assert.match(sample, /^\s*volume: 1\.5m\/mo/m);
+  for (const f of [join(ROOT, "README.md")]) assert.doesNotMatch(readFileSync(f, "utf8").split("## The switch Action")[1] || "", /^\s*bill: 500\/mo/m);
+  const { first, pick } = await switchedAndMerged({ ...NOBASE, candidates: "anthropic/claude-haiku-5.5" });
+  // The month after: the new model is the baseline; force a cheaper candidate so a second verdict is due.
+  const second = await runAction({ ...NOBASE, candidates: "auto" }, { ws: first, event: { name: "schedule", payload: {} } });
+  assert.equal(second.outputs.baseline, pick);
+  const res = JSON.parse(readFileSync(join(second.dir, "clearbar-result.json"), "utf8"));
+  const base = res.models.find((m) => m.is_baseline);
+  if (second.outputs.verdict === "switch") {
+    const p = res.models.find((m) => m.model === second.outputs.pick);
+    const r2 = (x) => Math.round(x * 100) / 100;
+    const body = second.calls.find((c) => c.method === "POST").body.body;
+    const m = /\*\*At 1,500,000 tasks a month:\*\* \$([\d,.]+) becomes \$([\d,.]+), saving \*\*\$([\d,.]+) a month\*\*/.exec(body);
+    assert.ok(m, body.slice(0, 900));
+    const num = (x) => Number(x.replace(/,/g, ""));
+    assert.equal(num(m[1]), r2(base.cost_per_success * 1.5e6), "the bill is the new baseline's, at the current cost");
+    assert.ok(Math.abs(num(m[3]) - r2(base.cost_per_success * 1.5e6 * (1 - p.cost_per_success / base.cost_per_success))) <= 0.01, "saving = bill x (1 - new/old)");
+  } else assert.fail(`expected a second switch verdict to check, got ${second.outputs.verdict}`);
+});
+
+test("CHE-618 item 2: with bill:, the PR says the bill after the merge and how to keep the next saving true", async () => {
+  const a = await runAction({ ...NOBASE, volume: "", bill: "500/mo" });
+  const body = a.calls.find((c) => c.method === "POST").body.body;
+  const m = /\*\*On a \$500\/month bill for this task:\*\* \$([\d.]+) a month/.exec(body);
+  assert.ok(m);
+  assert.match(body, new RegExp(`After you merge, this task's bill is about \\$${m[1].replace(".", "\\.")} a month, so the workflow's \`bill:\` no longer fits: set \`volume:\``));
 });

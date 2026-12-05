@@ -39,11 +39,11 @@ inputs:
     required: false
     default: "0.05"
   bill:
-    description: What this task costs you a month today, e.g. 500/mo, for the saving in dollars.
+    description: What this task costs you a month today with the model you use now, e.g. 500/mo, for the saving in dollars. After a merged switch that bill is lower, so prefer volume, which stays true.
     required: false
     default: ""
   volume:
-    description: Tasks a month, e.g. 50k/mo, for the saving in dollars.
+    description: Tasks a month, e.g. 50k/mo, for the saving in dollars. It does not change with the model, so the saving stays true after a switch.
     required: false
     default: ""
   max-spend:
@@ -95,7 +95,8 @@ runs:
         CB_LOGS: ${{ inputs.logs }}
         CB_LABELS: ${{ inputs.labels }}
       run: |
-        # 0. Before any model call, no key here: a push that changed no model id and not the rows, or a baseline the app
+        # 0. Before any model call, no key here: a push that changed no model id and not the rows, the push that merges a
+        # Clearbar switch (its Clearbar-Switch: trailer; the new id is tested on the next schedule), or a baseline the app
         # no longer pins (the switch was merged, the workflow's baseline was not), ends the job at no cost.
         set -euo pipefail
         unset OPENROUTER_API_KEY

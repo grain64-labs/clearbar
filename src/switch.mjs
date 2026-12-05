@@ -13,6 +13,9 @@ import { decisionsLine } from "./agreement.mjs";
 
 export class SwitchError extends Error {}
 
+/** CHE-618: the line the precheck reads to tell the merge of a Clearbar switch from a hand edit of a pinned id. */
+export const switchTrailer = (from, to, html = false) => (html ? `<!-- Clearbar-Switch: ${from} -> ${to} -->` : `Clearbar-Switch: ${from} -> ${to}`);
+
 const DOCS = "https://clearbar.grain64.com/docs?utm_source=action&utm_campaign=switch";
 const BOT = { name: "github-actions[bot]", email: "41898282+github-actions[bot]@users.noreply.github.com" };
 
@@ -123,11 +126,14 @@ export function plainWhy(f) {
   return why + tries;
 }
 
-function moneyLines(sum) {
+function moneyLines(sum, d = null) {
   const L = [];
   if (sum.bill) L.push(`**On a ${dollars(sum.bill.bill_usd)}/month bill for this task:** ${money(sum.bill.pick_usd)} a month, saving **${money(sum.bill.saving_usd)} a month**.`);
+  // CHE-618 (M11 pass 3 item 2): a bill is the bill of today's model; after the merge it is the new model's, and the
+  // workflow's `bill:` would overstate every later saving. volume (tasks a month) does not change with the model.
+  if (sum.bill && d && d.pick && !sum.monthly) L.push(`After you merge, this task's bill is about ${money(sum.bill.pick_usd)} a month, so the workflow's \`bill:\` no longer fits: set \`volume:\` (tasks a month) in its place, which stays true after a switch, or set \`bill:\` to the new figure.`);
   if (sum.monthly && sum.monthly.pick_usd != null) L.push(`**At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month:** ${money(sum.monthly.baseline_usd)} becomes ${money(sum.monthly.pick_usd)}, saving **${money(sum.monthly.saving_usd)} a month**.`);
-  if (!L.length) L.push("Add `bill: 500/mo` (what this task costs you a month) to the workflow to see the saving in dollars.");
+  if (!L.length) L.push("Add `volume: 50k/mo` (how many times a month this task runs) to the workflow to see the saving in dollars.");
   return L;
 }
 
@@ -159,7 +165,7 @@ export function prText(result, sum, d, pins, { simulated = false, env = {}, base
   }
   L.push("", `**Paired test:** ${pairedLine(p, result)}.`, "");
   L.push(`**Pass rate:** ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (your bar ${pc(result.threshold)}; \`${result.baseline}\` ${pc(b.pass_rate)}).${p.wilson_lo < result.threshold ? " The interval reaches below your bar: more rows would make the call firm." : ""}`, "");
-  if (d.action === "switch") L.push(...moneyLines(sum), "");
+  if (d.action === "switch") L.push(...moneyLines(sum, d), "");
   L.push("### What this pull request changes", "");
   // CHE-602 item 1: the workflow's own `baseline:` cannot be changed by the Action; its first line says to move it.
   const wf = pins.find((x) => x.skip && WORKFLOW.test(x.file) && x.from.toLowerCase() === result.baseline.toLowerCase());
@@ -174,7 +180,9 @@ export function prText(result, sum, d, pins, { simulated = false, env = {}, base
   L.push("### Every model tried", "", ...modelTable(result), "");
   for (const u of sum.unsettled.slice(0, 3)) L.push(`Not settled: ${u.text}`, "");
   L.push(...meta(result, simulated, env), "");
-  L.push("---", `Opened by the [Clearbar](${DOCS}) Action in your own workflow, with your own OpenRouter key; it runs again on its schedule. Review the failed rows above before you merge.`);
+  L.push("---", `Opened by the [Clearbar](${DOCS}) Action in your own workflow, with your own OpenRouter key. Merging it starts no new run: the next one, on its schedule, tests from \`${d.pick}\`. Review the failed rows above before you merge.`);
+  // CHE-618: the push that merges this is recognised by this line (kept by a squash that uses the PR text).
+  L.push("", switchTrailer(result.baseline, d.pick, true));
   return { title, body: L.join("\n") + "\n" };
 }
 
@@ -225,7 +233,7 @@ async function gh(env, method, path, body, fetchImpl) {
 }
 
 /** Commit on a branch, push, open (or update) the pull request. Returns { url, updated } or { fallback: [lines] }. */
-export async function openPr({ repo, edits, title, body, base, env, fetchImpl = fetch, branch }) {
+export async function openPr({ repo, edits, title, body, base, env, fetchImpl = fetch, branch, trailer = null }) {
   const genv = { ...process.env, GIT_TERMINAL_PROMPT: "0" };
   delete genv.OPENROUTER_API_KEY;
   const start = base || git(repo, ["rev-parse", "--abbrev-ref", "HEAD"], genv).out;
@@ -234,7 +242,7 @@ export async function openPr({ repo, edits, title, body, base, env, fetchImpl = 
   const patchNote = "The change is also in `clearbar-switch.patch` in the `clearbar-verdict` artifact: `git apply clearbar-switch.patch`.";
   let step = git(repo, ["checkout", "-B", branch], genv);
   if (step.ok) step = git(repo, ["add", "--", ...[...edits.keys()].map((f) => relative(repo, f))], genv);
-  if (step.ok) step = git(repo, ["commit", "-m", title, "-m", "Opened by the Clearbar Action from a paired verdict on your rows. The pull request has the numbers and the failed rows."], genv);
+  if (step.ok) step = git(repo, ["commit", "-m", title, "-m", "Opened by the Clearbar Action from a paired verdict on your rows. The pull request has the numbers and the failed rows.", ...(trailer ? ["-m", trailer] : [])], genv);
   if (!step.ok) return { fallback: [`**The pull request could not be prepared** (git: ${step.err.split("\n")[0]}).`, patchNote] };
   const push = git(repo, ["push", "--force", "origin", `HEAD:refs/heads/${branch}`], genv);
   git(repo, ["checkout", "-", "--quiet"], genv);
@@ -288,7 +296,7 @@ export async function switchCommand(args, { env = {}, cwd = process.cwd(), out =
       writeFileSync(join(outDir, "pr-body.md"), `# ${text.title}\n\n${text.body}`);
       if (args["open-pr"] === true || String(args["open-pr"]).toLowerCase() === "true") {
         const branch = `clearbar/switch-${slug(tail(result.baseline))}-to-${slug(tail(d.pick))}`;
-        pr = await openPr({ repo, edits, title: text.title, body: text.body, base: args.base && args.base !== true ? String(args.base) : null, env, fetchImpl, branch });
+        pr = await openPr({ repo, edits, title: text.title, body: text.body, base: args.base && args.base !== true ? String(args.base) : null, env, fetchImpl, branch, trailer: switchTrailer(result.baseline, d.pick) });
         // The working tree goes back to how the checkout left it; the change lives on the branch (and in the patch).
         spawnSync("git", ["checkout", "--", ...[...edits.keys()].map((f) => relative(repo, f))], { cwd: repo });
       }
