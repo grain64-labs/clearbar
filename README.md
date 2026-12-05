@@ -88,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v33
+      - uses: grain64-labs/clearbar@v34
         with:
           fail-within: 30 # fail the job while a pinned id shuts down within 30 days (or already has)
 ```
@@ -211,7 +211,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v33
+      - uses: grain64-labs/clearbar/switch@v34
         with:
           data: evals/reviews.csv # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
           prompt: evals/prompt.txt
@@ -223,7 +223,7 @@ jobs:
 
 - **Rows or logs.** `data` and `prompt` take rows with the answer you expect. `logs` takes a chat-log export instead (OpenAI, Langfuse or Helicone); with `labels` (the decisions file you save from the report and commit) it gives the full verdict. Without `labels` a log run gives agreement only and never opens a pull request: agreement with your current model is not proof that a model is as good.
 - **The saving in dollars.** `volume` is how many times a month the task runs; the saving is that volume times the drop in cost per successful task. It does not change with the model, so the next pull request after a merge is still right. `bill` (what the task costs a month today) works too, but it is the bill of the model you use now: after you merge a switch, set it to the new bill (the pull request gives the figure) or the next saving is overstated.
-- **After you merge.** The push that merges a Clearbar pull request makes no model call and ends green: the switch commit carries a `Clearbar-Switch: <from> -> <to>` line, and a push whose only id change is that switch is skipped. The new model is tested on the next schedule, or when you run the workflow by hand. A push that changes a pinned id by hand, or your rows, still runs the verdict.
+- **After you merge.** The push that merges a Clearbar pull request makes no model call and ends green: the switch commit carries a `Clearbar-Switch: <from> -> <to>` line, and a push whose only id change is that switch is skipped. The new model is tested on the next schedule, or when you run the workflow by hand. A push that changes a pinned id by hand, or your rows, still runs the verdict. If your repository's squash merge default message (Settings > General > Pull Requests) is "Pull request title", merge with Clearbar's title unchanged: an edited title drops the switch's `Clearbar-Switch:` line, so that push runs the verdict and spends calls, and its summary names this setting.
 - **The other inputs:** `candidates` (default `auto`), `bar` (0.9), `margin` (0.05), `bill`, `max-spend` (dollars of your OpenRouter credit per run, default 2), `paths` (where to look for the pinned id, default the whole repository), `open-pr` (`false` for the summary and the patch only), `fake` (`true` for a simulated run: no key, no model call, no spend).
 - **Leave `baseline:` out.** Without it, every run tests from the one OpenRouter id your code pins, so after you merge a switch the next month tests from the new model with no edit. A variant such as `:nitro` or a dated form of another id is not counted as a second id. Set `baseline:` only when your code pins several ids; then, after you merge a switch, set it to the new id by hand (the pull request's first line names the line, as GitHub does not let a workflow's own token change files in `.github/workflows/`). Until you do, runs make no model call, and the run page shows a warning that names the line.
 - **Where it swaps.** It finds the pinned id with the same code as `clearbar scan` and changes exactly those strings. Your rows, your prompt and files in `.github/workflows/` are never changed. Variants such as `:nitro` or a dated id are listed under "Found but not changed".

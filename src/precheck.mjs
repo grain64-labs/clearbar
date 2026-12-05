@@ -79,7 +79,8 @@ export function pushChanges(repo, env, rows, baseline) {
     if (hit && !idLine) idLine = files[files.length - 1];
   }
   const rowsHit = files.find((f) => rows.includes(f));
-  return { relevant: !!(rowsHit || idLine), files, ids: [...ids], rowsHit: !!rowsHit, trailers: switchTrailers(repo, ev, before, after),
+  const hm = git(repo, ["log", "-1", "--format=%s", after]);
+  return { relevant: !!(rowsHit || idLine), files, ids: [...ids], rowsHit: !!rowsHit, trailers: switchTrailers(repo, ev, before, after), ev, headMessage: hm.ok ? hm.out.trim() : "",
     because: rowsHit ? `your rows (${code(rowsHit)})` : idLine ? `a model id (${code(idLine)})` : null };
 }
 
@@ -95,9 +96,27 @@ export function switchTrailers(repo, ev, before, after) {
   const l = git(repo, ["log", "--format=%B", `${before}..${after}`]);
   if (l.ok) msgs.push(l.out);
   const out = [];
-  for (const m of msgs.join("\n").matchAll(TRAILER_RE)) if (!out.some((t) => t.from === m[1] && t.to === m[2])) out.push({ from: m[1], to: m[2] });
+  const add = (from, to) => { if (!out.some((t) => t.from === from && t.to === to)) out.push({ from, to }); };
+  for (const m of msgs.join("\n").matchAll(TRAILER_RE)) add(m[1], m[2]);
+  // CHE-622: a repository whose squash merge default message is "Pull request title" keeps only the PR's title line
+  // ("Switch <from> to <to>: 38.0% less per successful task (#12)"). That title is Clearbar's own wording, so it stands in
+  // for the trailer; onlySwitch still requires the diff's ids to be exactly that switch's and the rows untouched.
+  if (!out.length) for (const m of msgs.join("\n").matchAll(TITLE_RE)) add(m[1] || m[3], m[2] || m[4]);
   return out;
 }
+const TITLE_RE = /^(?:Switch (\S+) to (\S+): \d+(?:\.\d+)?% less per successful task|Move off (\S+) \(no longer on OpenRouter\) to (\S+?))(?: \(#\d+\))?\s*$/gm;
+
+/**
+ * CHE-622: a push that changed exactly two model ids, rows untouched, with no Clearbar-Switch: line and a squash-merge
+ * head commit ("... (#12)"), looks like a merged Clearbar pull request whose trailer the repository's squash setting
+ * dropped. The run goes ahead (it may be a hand edit), and the summary names the setting so the next merge costs nothing.
+ */
+export function squashDropped(p, ev) {
+  if (!p.relevant || p.rowsHit || (p.trailers && p.trailers.length) || !p.ids || p.ids.length !== 2) return false;
+  const head = String((ev && ev.head_commit && ev.head_commit.message) || p.headMessage || "").split("\n")[0];
+  return /\(#\d+\)\s*$/.test(head);
+}
+export const SQUASH_NOTE = "**If this push merged a Clearbar pull request, it ran because your repository's squash merge keeps only the pull request title**, which drops the `Clearbar-Switch:` line that lets that push skip. In Settings > General > Pull Requests, set the squash merge default message to \"Pull request title and description\" (or \"Default message\"), and the next merge of a Clearbar switch calls no model.";
 
 /** True when every model id the push changed is the from or the to of a Clearbar switch in it, and the rows are untouched. */
 export function onlySwitch(p) {
@@ -115,9 +134,15 @@ export function precheck(args, { env = {}, cwd = process.cwd(), out = (s) => pro
   const logs = args.logs && args.logs !== true ? String(args.logs) : "";
   let baseline = args.baseline && args.baseline !== true ? String(args.baseline).trim() : "";
   const notes = [];
-  let switched = null;
+  let switched = null, squashNote = false;
 
   const finish = (go, verdict, lines) => {
+    if (go && squashNote) {
+      // Before the verdict's own summary, and as a notice on the run page: the run goes ahead, the reader learns why.
+      if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, SQUASH_NOTE + "\n\n");
+      out(`::notice title=Clearbar: squash merge dropped the Clearbar-Switch line::If this push merged a Clearbar pull request, set Settings > General > Pull Requests > squash merge default message to "Pull request title and description" so the next merge calls no model.`);
+      out(SQUASH_NOTE);
+    }
     const summary = lines.length ? [HEAD, "", ...lines].join("\n") + "\n" : "";
     if (summary) {
       mkdirSync(outDir, { recursive: true });
@@ -142,6 +167,7 @@ export function precheck(args, { env = {}, cwd = process.cwd(), out = (s) => pro
     }
     if (p.relevant === null) notes.push("(The pushed range could not be read, so this run went ahead.)");
     if (onlySwitch(p)) switched = p.trailers[p.trailers.length - 1];
+    else if (squashDropped(p, p.ev)) squashNote = true;
   }
   // The push that merges a Clearbar pull request: the swap was tested in the run that opened it. The new id is tested on
   // the next schedule or a manual run, not minutes after the merge (that would be an unasked charge and a chain of PRs).

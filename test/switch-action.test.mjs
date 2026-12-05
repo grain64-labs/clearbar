@@ -446,10 +446,14 @@ async function switchedAndMerged(inputs = NOBASE, how = "merge") {
   const before = sha(first.ws);
   const id = (...a) => g(first.ws, "-c", "user.name=t", "-c", "user.email=t@t", ...a);
   if (how === "merge") id("merge", "-q", "--no-ff", "--no-edit", `origin/${post.body.head}`);
-  else {
+  else if (how === "squash") {
     // A squash merge that uses the pull request's title and text as the commit message (a GitHub setting).
     id("merge", "-q", "--squash", `origin/${post.body.head}`);
     id("commit", "-q", "-m", post.body.title, "-m", post.body.body);
+  } else {
+    // CHE-622: squash default message "Pull request title": the title line and the PR number only, no trailer.
+    id("merge", "-q", "--squash", `origin/${post.body.head}`);
+    id("commit", "-q", "-m", `${how === "title-edited" ? "Cheaper model for reviews" : post.body.title} (#12)`);
   }
   g(first.ws, "push", "-q", "origin", "main");
   return { first, post, before, pick: first.outputs.pick };
@@ -546,4 +550,47 @@ test("CHE-618 item 2: with bill:, the PR says the bill after the merge and how t
   const m = /\*\*On a \$500\/month bill for this task:\*\* \$([\d.]+) a month/.exec(body);
   assert.ok(m);
   assert.match(body, new RegExp(`After you merge, this task's bill is about \\$${m[1].replace(".", "\\.")} a month, so the workflow's \`bill:\` no longer fits: set \`volume:\``));
+});
+
+// ---- CHE-622: the squash setting "Pull request title" drops the Clearbar-Switch: line ----
+test("CHE-622: a title-only squash merge of the Clearbar PR still skips green with 0 calls", async () => {
+  const { first, before, pick } = await switchedAndMerged(NOBASE, "title");
+  const msg = g(first.ws, "log", "-1", "--format=%B").stdout;
+  assert.doesNotMatch(msg, /Clearbar-Switch/, "the fixture's commit has no trailer");
+  assert.match(msg, /^Switch openai\/gpt-6\.1-sol to .+ less per successful task \(#12\)\n*$/);
+  const merged = await runAction(NOBASE, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws), head_commit: { message: msg } } } });
+  assert.equal(merged.r0.status, 0, merged.r0.stderr);
+  assert.equal(merged.outputs.go, "false", merged.summary);
+  assert.equal(merged.verdictRan, false, "0 calls, nothing spent");
+  assert.equal(merged.calls.length, 0, "no second pull request");
+  assert.match(merged.summary, new RegExp(`this push is the Clearbar switch you merged\\*\\* \\(\`openai/gpt-6\\.1-sol\` → \`${esc(pick)}\`\\)`));
+});
+
+test("CHE-622: a title-only squash with the title edited runs, and the summary names the squash setting", async () => {
+  const { first, before } = await switchedAndMerged(NOBASE, "title-edited");
+  const merged = await runAction(NOBASE, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
+  assert.equal(merged.outputs.go, "true", "cannot tell it from a hand edit: the run goes ahead");
+  assert.equal(merged.verdictRan, true);
+  assert.match(merged.summary, /squash merge keeps only the pull request title/);
+  assert.match(merged.summary, /Settings > General > Pull Requests, set the squash merge default message to "Pull request title and description"/);
+  assert.match(merged.r0.stdout, /::notice title=Clearbar: squash merge dropped the Clearbar-Switch line::/);
+});
+
+test("CHE-622: the title stands in for the trailer only when no trailer is there, and a hand edit gets no squash note", async () => {
+  const { switchTrailers, onlySwitch, squashDropped } = await import("../src/precheck.mjs");
+  const t = mkdtempSync(join(tmpdir(), "cb-title-"));
+  const A = "a".repeat(40), B = "b".repeat(40);
+  const tr = switchTrailers(t, { head_commit: { message: "Switch openai/gpt-6.1-sol to anthropic/claude-haiku-5.5: 41.2% less per successful task (#12)" } }, A, B);
+  assert.deepEqual(tr, [{ from: "openai/gpt-6.1-sol", to: "anthropic/claude-haiku-5.5" }]);
+  const mv = switchTrailers(t, { head_commit: { message: "Move off openai/gpt-4o-old (no longer on OpenRouter) to openai/gpt-6-luna (#3)" } }, A, B);
+  assert.deepEqual(mv, [{ from: "openai/gpt-4o-old", to: "openai/gpt-6-luna" }]);
+  assert.deepEqual(switchTrailers(t, { head_commit: { message: "Switch to a cheaper model (#4)" } }, A, B), [], "a free-form title is not Clearbar's");
+  const p = { relevant: true, rowsHit: false, trailers: tr, ids: ["openai/gpt-6.1-sol", "anthropic/claude-haiku-5.5"] };
+  assert.equal(onlySwitch(p), true);
+  assert.equal(onlySwitch({ ...p, ids: [...p.ids, "mistralai/ministral-3b-2512"] }), false, "a third id: run");
+  const none = { ...p, trailers: [] };
+  assert.equal(squashDropped(none, { head_commit: { message: "Cheaper model (#12)" } }), true);
+  assert.equal(squashDropped(none, { head_commit: { message: "use luna" } }), false, "a direct push: no note");
+  assert.equal(squashDropped({ ...none, rowsHit: true }, { head_commit: { message: "x (#1)" } }), false, "rows changed: no note");
+  assert.equal(squashDropped({ ...none, ids: ["openai/gpt-6-luna"] }, { head_commit: { message: "x (#1)" } }), false, "one id: no note");
 });
