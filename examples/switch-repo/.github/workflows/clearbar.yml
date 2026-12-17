@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v34
+      - uses: grain64-labs/clearbar/switch@v36
         with:
           data: evals/reviews.csv # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
           prompt: evals/prompt.txt

@@ -4,11 +4,11 @@
 import { pricesOf } from "./price-note.mjs";
 import { settleNote } from "../lib/stats.mjs";
 
-export const DOCS_URL = "https://clearbar.grain64.com/docs";
-/** M12 (CHE-588): the line every verdict ends with, the share command for the file the run wrote. */
+export const DOCS_URL = "https://grain64.com/clearbar/docs/";
+/** M12: the line every verdict ends with, the share command for the file the run wrote. */
 export const shareLine = (file = "clearbar-result.json") => `Share with your team: clearbar share${file && file !== "clearbar-result.json" ? " " + file : ""}`;
 /** M12: the paid offer the HTML reports link to (waitlist only, no payment taken). */
-export const TEAM_WATCH_URL = "https://clearbar.grain64.com/pricing/?utm_source=report#team-watch";
+export const TEAM_WATCH_URL = "https://grain64.com/clearbar/pricing/?utm_source=report#team-watch";
 
 export function parseVolume(v) {
   if (v == null || v === "") return null;
@@ -54,7 +54,7 @@ export function summarize(result, { volume = null, bill = null } = {}) {
     const after = r2(bill * (pick.cost_per_success / base.cost_per_success));
     onBill = { bill_usd: r2(bill), pick_usd: after, saving_usd: r2(bill - after) };
   }
-  // CHE-559 part 0: a baseline that has left the OpenRouter list cannot be kept. With no cheaper match, the verdict names
+  // a baseline that has left the OpenRouter list cannot be kept. With no cheaper match, the verdict names
   // the cheapest candidate that passes instead: first one shown to be as good (paired) and at the bar, else one at the bar.
   let gone = null;
   if (!pick && result.baseline_price_source === "last_listed") {
@@ -81,9 +81,9 @@ export function goneLines(result, sum) {
 }
 
 export const pc = (x) => (x * 100).toFixed(1) + "%";
-// CHE-575 (M10.3 item 3): never fewer than 3 significant digits ($0.0000072 used to print as $0.000007).
+// never fewer than 3 significant digits ($0.0000072 used to print as $0.000007).
 export const usd = (x) => (x == null ? "-" : "$" + (x > 0 && x < 0.0001 ? Number(x.toPrecision(3)).toString() : x < 0.01 ? x.toFixed(6) : x.toFixed(x < 10 ? 4 : 2)));
-/** CHE-575 (M10.3 item 3): the logs path (agreement run, then rescore) shows dollars per 1,000 tasks throughout, so the
+/** the logs path (agreement run, then rescore) shows dollars per 1,000 tasks throughout, so the
  *  same model keeps the same scale between the two steps. A pairs run keeps dollars per successful task. */
 export function costUnit(result) {
   const k = result && result.mode === "labelled" ? 1000 : 1;
@@ -91,7 +91,7 @@ export function costUnit(result) {
     ? { k, col: "$/1k success", th: "$ per 1,000 successes", per: "per 1,000 successful tasks", Label: "Cost per 1,000 successful tasks", fmt: (x, m) => usd(m && m.successes && m.cost_total != null ? (m.cost_total / m.successes) * 1000 : x == null ? null : x * 1000) }
     : { k, col: "$/success", th: "$ per success", per: "per successful task", Label: "Cost per successful task", fmt: usd };
 }
-/** CHE-575 (M10.3 item 2): the one line a verdict without --bill or --volume ends with. */
+/** the one line a verdict without --bill or --volume ends with. */
 export const BILL_HINT = "Add --bill 500/mo (what this task costs you a month) to see the saving in dollars.";
 export const money = (x) => "$" + x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Whole dollars without cents ($500), otherwise money(). */

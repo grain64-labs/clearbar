@@ -8,13 +8,13 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-// CHE-610 (M13.1 item 1): before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
+// before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
 const movesTo = (line, b) => line.includes("run --data pairs.csv --prompt prompt.txt --baseline ") && line.endsWith(` --candidates ${b},auto`);
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
 const GUARD = here("./fixtures/guard-v1-2026-12-04.json");
 const BIN = here("../bin/clearbar.mjs");
-const PAGE = "https://clearbar.grain64.com/guard/openai-2027-01-14/";
+const PAGE = "https://grain64.com/clearbar/guard/openai-2027-01-14/";
 
 const dirs = [];
 after(() => { for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
@@ -62,8 +62,8 @@ test("m13: a clean repo still learns the next wave", () => {
 test("m13: the README names the 2027-01-14 wave and links its page", () => {
   const md = readFileSync(here("../README.md"), "utf8");
   assert.ok(md.includes("2027-01-14"));
-  // M15 (CHE-632): a README link a crawler follows is the clean canonical, no query string.
+  // M15: a README link a crawler follows is the clean canonical, no query string.
   assert.ok(md.includes(`${PAGE}\n`), "deadline page linked with its canonical URL");
-  for (const id of ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "gpt-4.1-mini"]) assert.ok(md.includes(`(https://clearbar.grain64.com/switch/${id}/)`), `switch page ${id} linked`);
+  for (const id of ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "gpt-4.1-mini"]) assert.ok(md.includes(`(https://grain64.com/clearbar/switch/${id}/)`), `switch page ${id} linked`);
   assert.ok(md.indexOf("gpt-4o-mini") < md.indexOf("gpt-4.1"), "gpt-4o-mini named first");
 });

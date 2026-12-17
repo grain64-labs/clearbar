@@ -1,4 +1,4 @@
-// R CHE-515 pass 1 (CHE-532): unknown flags fail loudly, --fail-within fails a build before a shutdown,
+// Unknown flags fail loudly, --fail-within fails a build before a shutdown,
 // --version names the release tag, and the guard fetch identifies itself as a scan run (and nothing more).
 import test from "node:test";
 import assert from "node:assert/strict";

@@ -88,7 +88,7 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       to be as good, swaps the baseline id where your code pins it and writes pr-body.md, summary.md
       and clearbar-switch.patch. --open-pr (the GitHub Action) commits on a branch, pushes, and opens
       the pull request with GITHUB_TOKEN. Nothing clears: the summary only, no change.
-      Action: uses: grain64-labs/clearbar/switch@${VERSION}   (https://clearbar.grain64.com/docs#action)
+      Action: uses: grain64-labs/clearbar/switch@${VERSION}   (https://grain64.com/clearbar/docs/#action)
       --repo      the repository folder (default here)     --out   where the files go (default here)
       --paths     folders or files to scan for the pin      --exclude  files never rewritten
       --bill            for the monthly saving              --base  the branch the PR targets
@@ -106,7 +106,7 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
   Finished calls are kept in ./.clearbar/ so a re-run never pays twice.
   Writes clearbar-report.html and clearbar-result.json in the current folder.
 
-  Docs: https://clearbar.grain64.com/docs`;
+  Docs: https://grain64.com/clearbar/docs/`;
 
 export function parseArgs(argv) {
   const args = { _: [] };
@@ -123,7 +123,7 @@ export function parseArgs(argv) {
   return args;
 }
 
-// R CHE-515 item 3: a flag a command does not know is an error (exit 2) with the nearest known flag, never ignored:
+// a flag a command does not know is an error (exit 2) with the nearest known flag, never ignored:
 // a CI script built on "scan --json" must not parse the text report quietly.
 const COMMON = ["help", "version"];
 export const FLAGS = {

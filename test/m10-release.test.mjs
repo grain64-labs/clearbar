@@ -1,4 +1,4 @@
-// M10 part 7 (CHE-536): scan prints the --logs line first (ROADMAP M10 ACCEPT, CHE-532 item 1); the plan's runnable
+// M10 part 7: scan prints the --logs line first (ROADMAP M10 ACCEPT); the plan's runnable
 // proof works from an empty folder (run --logs --example, rescore --example, verdict --promptfoo --example);
 // --candidates takes named ids plus auto. No network, no key, no model call.
 import test from "node:test";
@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { scan, runLine, logsLine } from "../src/scan.mjs";
 
-// CHE-610 (M13.1 item 1): before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
+// before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
 const movesTo = (line, b) => line.includes("run --data pairs.csv --prompt prompt.txt --baseline ") && line.endsWith(` --candidates ${b},auto`);
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -113,7 +113,7 @@ test("--candidates <id>,auto: the named model first, then the auto picks, no rep
   assert.ok(cands.length > 1);
 });
 
-// CHE-539 item 2: a log under the rows a match needs says so in terminal, report and JSON, and headlines no saving.
+// a log under the rows a match needs says so in terminal, report and JSON, and headlines no saving.
 for (const n of [1, 49]) {
   test(`run --logs with ${n} row${n === 1 ? "" : "s"}: TOO FEW ROWS in terminal, report and JSON; no "% less"`, (t) => {
     const dir = temp(t);

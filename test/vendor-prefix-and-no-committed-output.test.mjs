@@ -1,4 +1,4 @@
-// QA CHE-546 regression tests (written by QA; each fails until the Builder fixes the finding on the QA findings card).
+// Regression tests: an unlisted logged id with a vendor prefix is not suggested twice-prefixed, and the tree holds no committed run output.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

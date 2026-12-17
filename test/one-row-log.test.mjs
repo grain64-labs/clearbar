@@ -1,4 +1,4 @@
-// CHE-584 (QA on v26): a log with one usable row says "1 logged conversation" (singular everywhere), and when no row
+// A log with one usable row says "1 logged conversation" (singular everywhere), and when no row
 // needs a decision the run never tells the buyer to decide rows; rescore then needs no decisions file.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ const BIN = resolve(dirname(fileURLToPath(import.meta.url)), "../bin/clearbar.mj
 const row = { id: "o1", type: "GENERATION", traceId: "t1", model: "openai/gpt-6.1-terra", input: [{ role: "system", content: "Route the ticket." }, { role: "user", content: "Sync fails with error 502" }], output: "bug", inputUsage: 48, outputUsage: 180 };
 
 test("a one-row log: singular wording, no decide/rescore instruction, and rescore runs without --labels", () => {
-  const root = mkdtempSync(join(tmpdir(), "cb-584-"));
+  const root = mkdtempSync(join(tmpdir(), "cb-onerow-"));
   writeFileSync(join(root, "one.jsonl"), JSON.stringify(row) + "\n");
   const env = { PATH: process.env.PATH, HOME: root, CLEARBAR_FAKE_OFFLINE: "1", CLEARBAR_DOWNLOADS: join(root, "none") };
   const cli = (...a) => spawnSync(process.execPath, [BIN, ...a], { cwd: root, env, encoding: "utf8", timeout: 60000 });
@@ -53,7 +53,7 @@ test("rows to decide keep the decide/rescore step; at or over the minimum with n
 });
 
 test("rescore still asks for --labels when a row needs a decision", () => {
-  const root = mkdtempSync(join(tmpdir(), "cb-584-"));
+  const root = mkdtempSync(join(tmpdir(), "cb-onerow-"));
   const env = { PATH: process.env.PATH, HOME: root, CLEARBAR_FAKE_OFFLINE: "1", CLEARBAR_DOWNLOADS: join(root, "none") };
   const cli = (...a) => spawnSync(process.execPath, [BIN, ...a], { cwd: root, env, encoding: "utf8", timeout: 60000 });
   assert.equal(cli("run", "--logs", "--example", "--fake").status, 0);

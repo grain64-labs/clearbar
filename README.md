@@ -2,6 +2,8 @@
 
 **Find the cheapest model that is safe to switch to, on your own data, with your own key.**
 
+Verdicts, shutdown dates and the method: https://grain64.com/clearbar/
+
 Per-token price tells you little: retries and bad outputs change what a finished task costs. Clearbar runs your baseline and cheaper candidate models on the same rows and tells you, with a paired test, whether the cheaper one is **not worse than what you ship today**, and what a successful task costs with retries counted.
 
 A real result (public data, run on 2026-11-04; yours will differ, which is the point of running it). The costs are what OpenRouter billed for each call (its `usage.cost`), retries included. The list prices stored with the result were read on 2026-11-05, about five hours after the run ended; they are only used to re-check the verdict when prices change.
@@ -21,7 +23,7 @@ Task: classification into 77 intents. Data: BANKING77 (PolyAI/banking77), test s
 | openai/gpt-6.1-terra | 126/150 | 84.0% (77.3%-89.0%) | $0.000727 | 42.9% less | yes (it lost 3 rows the baseline won, won 0 it lost) |
 | mistralai/mistral-large-4-0 | 95/150 | 63.3% (55.4%-70.6%) | $0.002274 | 78.8% more | not shown to match (it lost 34 rows the baseline won, won 2 it lost) |
 
-Seven models are cheaper than GPT-6.1 Terra, and none of them passes the paired test: on the same rows, none is shown to be within 5 points of the baseline. GPT-6.1 Terra passes it (3 rows lost, 0 won) at $0.000727 per successful task instead of $0.001272: 43% less. On a $500/month bill for this task, that is $214.23 a month saved. The cheapest model on the list would have cost you accuracy. Failures, method and the full table: https://clearbar.grain64.com/verdicts/banking77-intent/
+Seven models are cheaper than GPT-6.1 Terra, and none of them passes the paired test: on the same rows, none is shown to be within 5 points of the baseline. GPT-6.1 Terra passes it (3 rows lost, 0 won) at $0.000727 per successful task instead of $0.001272: 43% less. On a $500/month bill for this task, that is $214.23 a month saved. The cheapest model on the list would have cost you accuracy. Failures, method and the full table: https://grain64.com/clearbar/verdicts/banking77-intent/
 
 Prices move monthly. Check the table's date before you act on it.
 
@@ -55,13 +57,15 @@ VERDICT: switch to openai/gpt-6.1-terra.
   Open: openai/gpt-6-luna got 8 rows wrong that openai/gpt-6.1-sol got right and 2 the other way; 150 rows are too few to call that within 5 points. If the pattern holds, 1,800 more rows would settle it.
 ```
 
-`--bill 2000/mo` restates the saving against your own bill. `clearbar demo --dataset sentiment` prints the other stored verdict: 300 Amazon reviews, where nearly every model passes and Mistral Small is 94% cheaper (https://clearbar.grain64.com/verdicts/amazon-sentiment/).
+`--bill 2000/mo` restates the saving against your own bill. `clearbar demo --dataset sentiment` prints the other stored verdict: 300 Amazon reviews, where nearly every model passes and Mistral Small is 94% cheaper (https://grain64.com/clearbar/verdicts/amazon-sentiment/).
+
+All stored results, one row per task and model with cost per successful task and the date of the run, are also a dataset: https://huggingface.co/datasets/grain64-labs/clearbar-llm-cost-per-success (CC BY 4.0).
 
 ## Is a model you pin shutting down? `clearbar scan`
 
-OpenAI retires gpt-4o-mini, gpt-4o, gpt-4.1 and gpt-4.1-mini on 2027-01-14 (replacement gpt-6-luna): https://clearbar.grain64.com/guard/openai-2027-01-14/
+OpenAI retires gpt-4o-mini, gpt-4o, gpt-4.1 and gpt-4.1-mini on 2027-01-14 (replacement gpt-6-luna): https://grain64.com/clearbar/guard/openai-2027-01-14/
 
-Which model cheaper than gpt-6-luna still passes, per retiring id, from stored paired verdicts on public tasks: [gpt-4o-mini](https://clearbar.grain64.com/switch/gpt-4o-mini/) · [gpt-4o](https://clearbar.grain64.com/switch/gpt-4o/) · [gpt-4.1](https://clearbar.grain64.com/switch/gpt-4.1/) · [gpt-4.1-mini](https://clearbar.grain64.com/switch/gpt-4.1-mini/) · [all retiring models](https://clearbar.grain64.com/switch/)
+Which model cheaper than gpt-6-luna still passes, per retiring id, from stored paired verdicts on public tasks: [gpt-4o-mini](https://grain64.com/clearbar/switch/gpt-4o-mini/) · [gpt-4o](https://grain64.com/clearbar/switch/gpt-4o/) · [gpt-4.1](https://grain64.com/clearbar/switch/gpt-4.1/) · [gpt-4.1-mini](https://grain64.com/clearbar/switch/gpt-4.1-mini/) · [all retiring models](https://grain64.com/clearbar/switch/)
 
 ```bash
 npx github:grain64-labs/clearbar scan
@@ -90,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v34
+      - uses: grain64-labs/clearbar@v36
         with:
           fail-within: 30 # fail the job while a pinned id shuts down within 30 days (or already has)
 ```
@@ -213,7 +217,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v34
+      - uses: grain64-labs/clearbar/switch@v36
         with:
           data: evals/reviews.csv # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
           prompt: evals/prompt.txt
@@ -307,7 +311,7 @@ No key and no network. It covers the Wilson interval and the paired test against
 ## What is free and what is hosted
 
 - **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, the CSV, JSONL and promptfoo importers, the OpenAI, Langfuse and Helicone log importers, the promptfoo results reader, and the scan and switch Actions (they run in your own GitHub workflow). Model calls go from your machine or your runner to OpenRouter with your key.
-- **Hosted, no account needed to read:** the public verdict library at https://clearbar.grain64.com/verdicts/ and the method at https://clearbar.grain64.com/docs.
+- **Hosted, no account needed to read:** the public verdict library at https://grain64.com/clearbar/verdicts/ and the method at https://grain64.com/clearbar/docs/.
 - **Hosted, when you ask for it:** a shared verdict page from `clearbar share`, which you can delete. Team Watch (monthly re-checks for a team) is a waitlist: no payment is taken.
 
 ## License

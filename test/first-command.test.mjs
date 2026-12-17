@@ -1,4 +1,4 @@
-// R CHE-510 pass 1 item 1: the first improvised command a stranger types works, or prints the one line to type. Never "unexpected error".
+// The first improvised command a stranger types works, or prints the one line to type. Never "unexpected error".
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

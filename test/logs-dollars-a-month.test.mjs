@@ -1,4 +1,4 @@
-// CHE-575 (M10 pass 3): the logs path says the saving in dollars a month (item 2) and keeps one cost unit, dollars per
+// The logs path says the saving in dollars a month (item 2) and keeps one cost unit, dollars per
 // 1,000 tasks, from the agreement run to the rescore, with 3 significant digits (item 3).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ const BIN = resolve(here, "../bin/clearbar.mjs");
 const LOGS = resolve(here, "../examples/logs-200.jsonl");
 
 function setup(...extra) {
-  const root = mkdtempSync(join(tmpdir(), "cb-575-"));
+  const root = mkdtempSync(join(tmpdir(), "cb-dollars-"));
   const dir = join(root, "run"), dl = join(root, "Downloads");
   mkdirSync(dir); mkdirSync(dl);
   const env = { PATH: process.env.PATH, HOME: root, CLEARBAR_FAKE_OFFLINE: "1", CLEARBAR_DOWNLOADS: dl };

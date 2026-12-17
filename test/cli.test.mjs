@@ -79,7 +79,7 @@ test("100-row CSV, simulated: verdict, report, result; cost to the micro-dollar;
   assert.match(r.stdout, /At 50,000 tasks a month: /);
   const res = JSON.parse(readFileSync(join(dir, "clearbar-result.json"), "utf8"));
   const page = readFileSync(join(dir, "clearbar-report.html"), "utf8");
-  assert.match(page, /verdict by <a href="https:\/\/clearbar\.grain64\.com\/docs\?utm_source=report">Clearbar<\/a>/);
+  assert.match(page, /verdict by <a href="https:\/\/grain64\.com\/clearbar\/docs\/\?utm_source=report">Clearbar<\/a>/);
   assert.match(page, /Simulated run/);
   assert.ok(!/<script|src="http|href="http[^"]*\.css/.test(page), "the report must be self-contained");
   assert.equal(res.models.length, 7);

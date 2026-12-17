@@ -1,5 +1,5 @@
-// QA regression (CHE-469): a paired "not worse" call must not rest on the p = 0 shortcut.
-// Fixed in CHE-472 (Tango's score test computes p for every case); these now gate.
+// Regression: a paired "not worse" call must not rest on the p = 0 shortcut.
+// Fixed (Tango's score test computes p for every case); these now gate.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pairedNonInferiority } from "../lib/stats.mjs";

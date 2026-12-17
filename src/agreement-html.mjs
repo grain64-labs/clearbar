@@ -10,7 +10,7 @@ import { pc, usd, DOCS_URL, TEAM_WATCH_URL } from "./verdict.mjs";
 /** A row's summary opens with the user message's first 60 characters, so rows can be scanned before opening. */
 export const snippet = (s, n = 60) => { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s ? (s.length > n ? s.slice(0, n - 1) + "…" : s) : "(no user message)"; };
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-// CHE-584: the run's next step in the report's own words ("below", not "in the report"); no command when none applies.
+// the run's next step in the report's own words ("below", not "in the report"); no command when none applies.
 const nextHtml = (s) => esc(s.text.replace("in the report", "below")) + (s.command ? ` <code>${esc(s.command)}</code>.` : "");
 
 const CSS = `
@@ -36,7 +36,7 @@ html.has-bar .bar{position:static;flex:none;margin:0;padding:10px max(20px,calc(
 
 // The decisions script: no network. It builds the labels file the rescore reads, stamped with the run (ran_at) so the
 // rescore can find the right file in the downloads folder, and keeps the choices per run in this browser's localStorage
-// so a reload or a reopen the next day restores them (CHE-570, M10.2 item 1).
+// so a reload or a reopen the next day restores them.
 const SCRIPT = `(function(){
 var RUN=document.body.dataset.run||"";var KEY="clearbar-decisions:"+RUN;
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){return null;}}

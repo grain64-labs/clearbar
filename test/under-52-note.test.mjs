@@ -1,4 +1,4 @@
-// QA CHE-514 item 2: under 52 rows the result must not promise a verdict with fewer rows ("6 more rows would settle it")
+// under 52 rows the result must not promise a verdict with fewer rows ("6 more rows would settle it")
 // while the same output says the test needs 52 or more. One rule in the engine: no match call, and no settle note, below 52.
 import test from "node:test";
 import assert from "node:assert/strict";

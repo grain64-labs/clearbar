@@ -1,4 +1,4 @@
-// M10 pass 1 item 3 (CHE-544): when the logged model has a shutdown date in the guard data, the default free-text
+// M10 pass 1 item 3: when the logged model has a shutdown date in the guard data, the default free-text
 // judge is the vendor replacement, so a run after the date still grades its free-text rows.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -55,7 +55,7 @@ test("CLI: same log, no shutdown date known: the logged model stays the judge", 
   assert.ok(existsSync(join(dir, "clearbar-result.json")));
 });
 
-// Found by the Builder (CHE-544): after the shutdown the logged model leaves the OpenRouter list; log mode never calls
+// Found while building: after the shutdown the logged model leaves the OpenRouter list; log mode never calls
 // it, so the guard data's last price is enough and the run goes on.
 const GONE = "openai/gpt-5";
 const goneGuard = { schema: "clearbar.guard.v1", models: [{ id: GONE, name: "GPT-5", in: 1.25, out: 10, exp: "2026-01-01", shutdown: "2026-01-01", replacement: "gpt-6.1-sol", replacement_id: REPL }], verdicts: [], tasks: [], price_list: { date: "2026-11-30" } };

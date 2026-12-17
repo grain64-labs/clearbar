@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { scan, runLine, moveLine, exampleLine } from "../src/scan.mjs";
 import { VERSION } from "../src/version.mjs";
 
-// CHE-610 (M13.1 item 1): before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
+// before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
 const movesTo = (line, b) => line.includes("run --data pairs.csv --prompt prompt.txt --baseline ") && line.endsWith(` --candidates ${b},auto`);
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -142,7 +142,7 @@ test("scan: a bare two-character id like \"o3\" is found (the deadline page's gr
   assert.ok(keys.some((k) => /(^|\/)o3$/.test(k)), "o3 found: " + keys.join(","));
 });
 
-test("scan: a bare vendor-less id counts only in model context, never as a code identifier (QA CHE-520)", async () => {
+test("scan: a bare vendor-less id counts only in model context, never as a code identifier", async () => {
   const { listFiles, findIds, makeResolver } = await import("../src/scan.mjs");
   const guard = JSON.parse(readFileSync(GUARD, "utf8"));
   const ids = (files) => {
@@ -162,20 +162,20 @@ test("scan: a bare vendor-less id counts only in model context, never as a code 
   assert.deepEqual(ids({ "a.py": "# moved off openai/o3 last week\n" }), { "openai/o3": ["a.py:1"] });
 });
 
-test("scan --format github: an id with a vendor replacement shows only the replacement's command (QA CHE-520)", async () => {
+test("scan --format github: an id with a vendor replacement shows only the replacement's command", async () => {
   const dir = mkdtempSync(join(tmpdir(), "scan-gh5-"));
   writeFileSync(join(dir, "app.py"), 'MODEL = "openai/gpt-5"\n');
   const env = { GITHUB_WORKSPACE: dir, GITHUB_STEP_SUMMARY: join(dir, "summary.md") };
   await scan({ _: ["scan"], format: "github", guard: GUARD, today: "2026-12-01" }, { out: () => {}, env });
   const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
   assert.match(summary, /^## clearbar scan$/m);
-  // CHE-610: before 2026-12-11 the retiring id still answers, so it is the bar and the replacement a candidate.
+  // before 2026-12-11 the retiring id still answers, so it is the bar and the replacement a candidate.
   assert.ok(summary.split("\n").includes(moveLine("openai/gpt-5", "openai/gpt-6.1-sol")));
   assert.ok(!summary.split("\n").includes(runLine("openai/gpt-6.1-sol")), "the replacement is not the bar before the date");
   assert.match(summary.split("\n").find((l) => l.startsWith("| `openai/gpt-5`")), /Test `openai\/gpt-6\.1-sol` against cheaper models on your own rows: the command under \*Before you move\* below/);
 });
 
-test("scan --format github: one scanned file reads singular, with and without ids (QA CHE-524)", async () => {
+test("scan --format github: one scanned file reads singular, with and without ids", async () => {
   for (const [body, re] of [['MODEL = "openai/gpt-5"\n', /1 pinned model id in 1 scanned file /], ["x = 1\n", /No pinned model ids found in 1 scanned file\./]]) {
     const dir = mkdtempSync(join(tmpdir(), "scan-gh1-"));
     writeFileSync(join(dir, "a.py"), body);
@@ -187,7 +187,7 @@ test("scan --format github: one scanned file reads singular, with and without id
   }
 });
 
-test("scan points to the switch Action in the terminal and the job summary (CHE-559)", async () => {
+test("scan points to the switch Action in the terminal and the job summary", async () => {
   const r = cli(SCAN);
   assert.equal(r.status, 0, r.stderr);
   assert.ok(r.stdout.includes(`uses: grain64-labs/clearbar/switch@${VERSION} (one workflow file: https://github.com/grain64-labs/clearbar?utm_source=scan&utm_campaign=switch#the-switch-action)`), r.stdout);
@@ -197,4 +197,32 @@ test("scan points to the switch Action in the terminal and the job summary (CHE-
   const summary = readFileSync(env.GITHUB_STEP_SUMMARY, "utf8");
   assert.ok(summary.includes("**Every month, as a pull request:** add `uses: grain64-labs/clearbar/switch@" + VERSION + "`"), summary);
   assert.match(summary, /utm_source=action&utm_campaign=switch#the-switch-action/);
+});
+
+test("scan: a dated row whose vendor page names no replacement prints 'no other model named' with the note, never 'none named'", () => {
+  const g = JSON.parse(readFileSync(GUARD, "utf8"));
+  const note = "Microsoft lists Phi-4 for retirement on 2027-01-17 and names the same model on Foundry Managed Compute as its replacement, a hosting change, not another model. The 2026-12-31 date is OpenRouter's.";
+  g.models.push({ id: "microsoft/phi-4", name: "Phi 4", exp: "2026-12-31", no_replacement: true, source_url: "https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/model-lifecycle-retirement", note, price: { in: 0.000000065, out: 0.00000014 } });
+  const dir = mkdtempSync(join(tmpdir(), "scan-nr-"));
+  try {
+    writeFileSync(join(dir, "app.py"), 'MODEL = "microsoft/phi-4"\n');
+    const guardFile = join(dir, "guard.json");
+    writeFileSync(guardFile, JSON.stringify(g));
+    const out = cli(["scan", dir, "--guard", guardFile, "--today", "2026-12-01"]).stdout;
+    assert.match(out, /^ {6}vendor replacement: no other model named\. Microsoft lists Phi-4 for retirement on 2027-01-17 and names the same model on Foundry Managed Compute as its replacement/m);
+    assert.ok(!out.includes("none named"));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("scan: inclusionai ids are pinned ids too (two of them carry a shutdown date)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "scan-ia-"));
+  try {
+    writeFileSync(join(dir, "app.py"), 'MODEL = "inclusionai/ling-3.0-flash-vl"\n');
+    const g = JSON.parse(readFileSync(GUARD, "utf8"));
+    g.models.push({ id: "inclusionai/ling-3.0-flash-vl", name: "Ling 3.0 Flash VL", exp: "2026-12-15", no_replacement: true, source_url: "https://openrouter.ai/inclusionai/ling-3.0-flash-vl", note: "No vendor deprecation page found; OpenRouter's model page gives the date and names no replacement. The 2026-12-15 date is OpenRouter's.", price: { in: 0.00000006, out: 0.00000018 } });
+    const gf = join(dir, "guard.json"); writeFileSync(gf, JSON.stringify(g));
+    const out = cli(["scan", dir, "--guard", gf, "--today", "2026-12-01"]).stdout;
+    assert.match(out, /^ {2}inclusionai\/ling-3\.0-flash-vl {2}shuts down 2026-12-15/m);
+    assert.match(out, /vendor replacement: no other model named\. No vendor deprecation page found; OpenRouter's model page gives the date and names no replacement\./);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

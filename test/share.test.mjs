@@ -1,4 +1,4 @@
-// M12 (CHE-588) part 2: clearbar share, on a fake HTTP transport. What leaves the machine: figures and replies, no input
+// M12 part 2: clearbar share, on a fake HTTP transport. What leaves the machine: figures and replies, no input
 // or expected answer unless --with-inputs, never the key (canary through OPENROUTER_API_KEY, checked in the request,
 // stdout, stderr and every file). Delete with the printed or saved token. Every verdict ends with the share line.
 import test from "node:test";
@@ -47,7 +47,7 @@ function fakeFetch() {
   return { fn, calls };
 }
 
-test("share: a switch verdict ends with the share line; an agreement run says decide and rescore first (CHE-603 item 2)", () => {
+test("share: a switch verdict ends with the share line; an agreement run says decide and rescore first", () => {
   assert.equal(pairsRun.status, 0, pairsRun.stderr);
   assert.equal(pairsRun.stdout.trim().split("\n").pop(), "Share with your team: clearbar share");
   const last = logsRun.stdout.trim().split("\n").pop();

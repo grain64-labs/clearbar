@@ -1,4 +1,4 @@
-// M9 pass 3 item 1: one candidate rule. A list shaped like the one the Critic saw on 2026-12-01: `auto` must pick
+// M9 pass 3 item 1: one candidate rule. A list shaped like the one seen on 2026-12-01: `auto` must pick
 // cheap current text models and the published winners, and never a re-listed vision model or a domain variant.
 import { test } from "node:test";
 import assert from "node:assert/strict";

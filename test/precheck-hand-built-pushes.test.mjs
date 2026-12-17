@@ -1,4 +1,4 @@
-// QA CHE-619 (independent probe of CHE-618 item 1): the precheck on pushes built by hand, no Action steps, no key, no network.
+// The precheck on pushes built by hand, no Action steps, no key, no network.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, mkdirSync, readFileSync } from "node:fs";
@@ -31,15 +31,15 @@ function push({ edit = [], rows = false, commits = [], baseline = "" }) {
   return precheck({ baseline, repo: d, out: join(d, ".out"), exclude: "evals/rows.csv" }, { env: { GITHUB_EVENT_NAME: "push", GITHUB_EVENT_PATH: ev, GITHUB_SHA: after }, cwd: d, out: () => {} });
 }
 
-test("QA CHE-619: a switch in a squash commit whose body came from the PR text (CRLF, HTML comment) is skipped", () => {
+test("a switch in a squash commit whose body came from the PR text (CRLF, HTML comment) is skipped", () => {
   const r = push({ edit: [[A, B]], commits: [{ message: `Switch (#7)\r\n\r\ntext\r\n\r\n<!-- Clearbar-Switch: ${A} -> ${B} -->\r\n` }] });
   assert.equal(r.go, false);
   assert.match(r.summary, /this push is the Clearbar switch you merged/);
 });
-test("QA CHE-619: the trailer does not excuse a hand edit to a third id, a variant edit or a rows edit in the same push", () => {
+test("the trailer does not excuse a hand edit to a third id, a variant edit or a rows edit in the same push", () => {
   assert.equal(push({ edit: [[A, C]], commits: [{ message: trailer(A, B) }] }).go, true);
   assert.equal(push({ edit: [[A, B]], rows: true, commits: [{ message: trailer(A, B) }] }).go, true);
 });
-test("QA CHE-619: a push with no trailer anywhere (a squash that used the PR title only) runs: the documented limit", () => {
+test("a push with no trailer anywhere (a squash that used the PR title only) runs: the documented limit", () => {
   assert.equal(push({ edit: [[A, B]], commits: [{ message: "Switch gpt to haiku (#7)" }] }).go, true);
 });

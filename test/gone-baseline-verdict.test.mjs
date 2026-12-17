@@ -1,4 +1,4 @@
-// CHE-559 part 0 (open finding from CHE-552/555): a labelled verdict must never say "keep <model>" for a baseline that
+// A labelled verdict must never say "keep <model>" for a baseline that
 // has left the OpenRouter list. It says the model is gone and names the cheapest candidate that passes instead.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ const env = { PATH: process.env.PATH, HOME: process.env.HOME, CLEARBAR_FAKE_OFFL
 const cli = (dir, ...a) => spawnSync(process.execPath, [BIN, ...a], { cwd: dir, env, encoding: "utf8", timeout: 60000 });
 
 test("off-list baseline that is cheaper than every candidate: the labelled verdict names the gone model and the cheapest passing candidate, never keep", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cb-559-"));
+  const dir = mkdtempSync(join(tmpdir(), "cb-gone-"));
   // The gone model's last listed price is tiny, so no candidate is cheaper: before the fix this printed "VERDICT: keep x/gone-model".
   const guard = { schema: "clearbar.guard.v1", price_list: { date: "2026-11-30", count: 2 }, tasks: [], verdicts: [], retired: [], models: [{ id: "openai/gpt-6-luna", name: "luna", in: 0.1, out: 0.4 }], retired_models: [{ id: "x/gone-model", name: "Gone", in: 0.0001, out: 0.0001, last_listed: "2026-11-22" }] };
   writeFileSync(join(dir, "guard.json"), JSON.stringify(guard));

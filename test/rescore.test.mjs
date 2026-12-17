@@ -71,7 +71,7 @@ test("labelledResult: flips move the paired result as expected; undecided requir
   assert.equal(partial.result, undefined, "no verdict while a required row is undecided");
 
   assert.throws(() => labelledResult(ag, { decisions: { 1: { reference_right: "no" } } }), /reference_right/);
-  // A model the run did not try is skipped and named (CHE-538), not a hard stop; the row's decision still counts.
+  // A model the run did not try is skipped and named, not a hard stop; the row's decision still counts.
   const ghost = labelledResult(ag, { decisions: { 1: { reference_right: false, right: ["ghost", "cand"] } } });
   assert.deepEqual(ghost.otherModels, ["ghost"]);
   assert.deepEqual(ghost.missing, ["2", "3", "4"]);
@@ -115,7 +115,7 @@ test("CLI: rescore refuses until every required row is decided, then gives a lab
   assert.match(readFileSync(join(dir, "clearbar-labelled-report.html"), "utf8"), /Mode: labelled\./);
 });
 
-// M10 pass 1 item 2 (CHE-544): only the lead's differing rows are required. Deciding just those gives a verdict for the
+// M10 pass 1 item 2: only the lead's differing rows are required. Deciding just those gives a verdict for the
 // lead; every candidate with an undecided differing row is listed as "not decided: agreement only" and not scored.
 test("CLI: rescore with only the lead's rows decided scores the lead and lists the others as agreement only", () => {
   const dir = mkdtempSync(join(tmpdir(), "cb-rescore-partial-"));

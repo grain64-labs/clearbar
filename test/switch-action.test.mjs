@@ -125,7 +125,7 @@ function everyFile(dir, acc = []) {
 const DATA = { data: "evals/reviews.csv", prompt: "evals/prompt.txt", baseline: "openai/gpt-6.1-sol", volume: "1.5m/mo" };
 
 test("a candidate clears: the Action opens the pull request with this exact body and diff, from a pushed branch", async () => {
-  // The sample workflow's own inputs: no baseline: line (CHE-616: GITHUB_WORKFLOW_REF is set, as GitHub always does).
+  // The sample workflow's own inputs: no baseline: line (GITHUB_WORKFLOW_REF is set, as GitHub always does).
   const a = await runAction({ ...DATA, baseline: "" });
   assert.equal(a.r1.status, 0, a.r1.stderr);
   assert.equal(a.r2.status, 0, a.r2.stderr);
@@ -150,7 +150,7 @@ test("a candidate clears: the Action opens the pull request with this exact body
   assert.equal(g(a.ws, "status", "--porcelain").stdout, "", "the checkout is clean afterwards");
   assert.ok(diff);
   assert.doesNotMatch(pushed, /\.github\/workflows\//, "GitHub refuses a push that changes workflow files with the workflow's own token, so the branch never touches them");
-  // CHE-612: the sample workflow has no baseline: line, so there is nothing to edit by hand after the merge.
+  // the sample workflow has no baseline: line, so there is nothing to edit by hand after the merge.
   assert.match(post.body.body.split("### What this pull request changes\n\n")[1].split("\n")[0], /^- `app\/classify\.py:5`/);
   assert.doesNotMatch(post.body.body, /After you merge, set `baseline:/);
   assert.match(post.body.body, /batch_backfill|gpt-6\.1-sol:nitro/, "the :nitro variant is listed for a hand change");
@@ -253,14 +253,14 @@ test("logs with the committed decisions: the labelled verdict opens the pull req
   assert.doesNotMatch(pushed, /logs\/calls\.jsonl|clearbar-labels\.json/, "the log and the decisions file are never rewritten");
 });
 
-// ---- CHE-602 (Critique M11 pass 1) ----
+// ---- switch Action precheck and PR text ----
 const sha = (ws, ref = "HEAD") => g(ws, "rev-parse", ref).stdout.trim();
 function commitPush(ws, msg) {
   g(ws, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", msg);
   g(ws, "push", "-q", "origin", "main");
 }
 
-// A workflow that sets baseline: (the sample leaves it out since CHE-612): the buyer whose code pins several ids.
+// A workflow that sets baseline: (the sample leaves it out since the no-baseline sample): the buyer whose code pins several ids.
 const WF = ".github/workflows/clearbar.yml";
 const PINNED_WF = readFileSync(join(SAMPLE, WF), "utf8").replace(/( *)prompt: evals\/prompt\.txt\n/, "$&$1baseline: openai/gpt-6.1-sol\n");
 const PINNED_LINE = PINNED_WF.split("\n").findIndex((l) => /^\s*baseline: /.test(l)) + 1;
@@ -283,7 +283,7 @@ test("item 1: switch, merge, run again: the second run makes no model call, exit
   assert.match(merged.summary, new RegExp(`Already switched to \`${pick.replace(/[./]/g, "\\$&")}\``));
   assert.match(merged.summary, /pinned in `app\/classify\.py:5`, `config\/llm\.yaml:3`/);
   assert.match(merged.summary, new RegExp(`Set \`baseline: ${pick.replace(/[./]/g, "\\$&")}\` in \`\\.github/workflows/clearbar\\.yml\` \\(line ${PINNED_LINE}\\)`));
-  // CHE-612 item 2: the skip is also an annotation on the run page, not only a line in a summary nobody opens.
+  // the skip is also an annotation on the run page, not only a line in a summary nobody opens.
   assert.match(merged.r0.stdout, new RegExp(`^::warning file=\\.github/workflows/clearbar\\.yml,line=${PINNED_LINE},title=Clearbar re-check skipped::clearbar: openai/gpt-6\\.1-sol is no longer pinned`, "m"));
   assert.match(merged.summary, /No model was called and nothing was spent/);
   assert.doesNotMatch(merged.summary, /environment variable or a secret/);
@@ -360,8 +360,8 @@ test("item 3: the agreement summary gives the CLI's count of decisions, not ever
   assert.doesNotMatch(s, /65 rows/);
 });
 
-// ---- CHE-612 (Critique M11 pass 2) ----
-test("CHE-612 item 2: the sample (no baseline:) switches, is merged, and the next run tests from the new id, exit 0", async () => {
+// ---- sample workflow without a baseline line ----
+test("the sample (no baseline:) switches, is merged, and the next run tests from the new id, exit 0", async () => {
   assert.doesNotMatch(readFileSync(join(SAMPLE, WF), "utf8"), /^\s*baseline:/m, "the sample workflow leaves baseline: out");
   const NOBASE = { ...DATA, baseline: "" };
   const first = await runAction(NOBASE);
@@ -375,7 +375,7 @@ test("CHE-612 item 2: the sample (no baseline:) switches, is merged, and the nex
   g(first.ws, "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-edit", `origin/${post.body.head}`);
   g(first.ws, "push", "-q", "origin", "main");
   assert.match(readFileSync(join(first.ws, "config/llm.yaml"), "utf8"), /openai\/gpt-6\.1-sol:nitro/, "the variant stays behind");
-  // CHE-618: the merge push itself is skipped (no paid run, no second PR); the scheduled run tests from the new id.
+  // the merge push itself is skipped (no paid run, no second PR); the scheduled run tests from the new id.
   const after = await runAction(NOBASE, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
   assert.equal(after.r0.status, 0, after.r0.stdout + after.r0.stderr);
   assert.equal(after.outputs.go, "false");
@@ -390,7 +390,7 @@ test("CHE-612 item 2: the sample (no baseline:) switches, is merged, and the nex
   assert.equal(monthly.r1.status, 0, monthly.r1.stderr);
 });
 
-test("CHE-612 item 2: the default-baseline count and the 'Already switched' check read a variant the same way", async () => {
+test("the default-baseline count and the 'Already switched' check read a variant the same way", async () => {
   const { pinnedIds, baseId } = await import("../src/precheck.mjs");
   assert.equal(baseId("openai/gpt-6.1-sol:nitro"), "openai/gpt-6.1-sol");
   assert.equal(baseId("openai/gpt-4o-2024-08-06"), "openai/gpt-4o");
@@ -405,7 +405,7 @@ test("CHE-612 item 2: the default-baseline count and the 'Already switched' chec
   assert.deepEqual(ids.find((x) => x.id === "anthropic/claude-haiku-5.5").exact, ["config/llm.yaml:2"]);
 });
 
-test("CHE-612 item 1: the sample workflow is a complete file (name, on with three triggers, permissions, jobs) and the README shows it verbatim", async () => {
+test("the sample workflow is a complete file (name, on with three triggers, permissions, jobs) and the README shows it verbatim", async () => {
   const { parseYaml } = await import("../src/yaml.mjs");
   const { workflowSample } = await import("../src/workflow-sample.mjs");
   const { VERSION } = await import("../src/version.mjs");
@@ -422,8 +422,8 @@ test("CHE-612 item 1: the sample workflow is a complete file (name, on with thre
   assert.ok(readme.includes("```yaml\n" + text + "```"), "the README's workflow block is the sample file, word for word");
 });
 
-// ---- CHE-616 (Critic on v32): GitHub always sets GITHUB_WORKFLOW_REF ----
-test("CHE-616: the PR names the workflow's baseline: line to edit only when the workflow sets baseline", async () => {
+// ---- GitHub always sets GITHUB_WORKFLOW_REF ----
+test("the PR names the workflow's baseline: line to edit only when the workflow sets baseline", async () => {
   const unset = await runAction({ ...DATA, baseline: "" });
   assert.equal(unset.outputs.verdict, "switch", unset.summary);
   const body0 = unset.calls.find((c) => c.method === "POST").body.body;
@@ -435,7 +435,7 @@ test("CHE-616: the PR names the workflow's baseline: line to edit only when the 
   assert.match(body1.split("### What this pull request changes\n\n")[1].split("\n")[0], new RegExp(`^- \\*\\*After you merge, set \`baseline: ${set.outputs.pick.replace(/[.]/g, "\\.")}\` in \`\\.github/workflows/clearbar\\.yml\` by hand\\.`));
 });
 
-// ---- CHE-618 (Critique M11 pass 3) ----
+// ---- the merge push of a Clearbar switch ----
 const NOBASE = { ...DATA, baseline: "" };
 const esc = (x) => x.replace(/[./]/g, "\\$&");
 async function switchedAndMerged(inputs = NOBASE, how = "merge") {
@@ -451,7 +451,7 @@ async function switchedAndMerged(inputs = NOBASE, how = "merge") {
     id("merge", "-q", "--squash", `origin/${post.body.head}`);
     id("commit", "-q", "-m", post.body.title, "-m", post.body.body);
   } else {
-    // CHE-622: squash default message "Pull request title": the title line and the PR number only, no trailer.
+    // squash default message "Pull request title": the title line and the PR number only, no trailer.
     id("merge", "-q", "--squash", `origin/${post.body.head}`);
     id("commit", "-q", "-m", `${how === "title-edited" ? "Cheaper model for reviews" : post.body.title} (#12)`);
   }
@@ -459,7 +459,7 @@ async function switchedAndMerged(inputs = NOBASE, how = "merge") {
   return { first, post, before, pick: first.outputs.pick };
 }
 
-test("CHE-618 item 1: the push that merges the Clearbar PR makes no model call and opens no second PR; the schedule tests the new id", async () => {
+test("the push that merges the Clearbar PR makes no model call and opens no second PR; the schedule tests the new id", async () => {
   for (const how of ["merge", "squash"]) {
     const { first, post, before, pick } = await switchedAndMerged(NOBASE, how);
     if (how === "merge") assert.match(g(first.ws, "log", "-1", "--format=%B", `origin/${post.body.head}`).stdout, new RegExp(`^Clearbar-Switch: openai/gpt-6\\.1-sol -> ${esc(pick)}$`, "m"), "the switch commit carries the trailer");
@@ -480,7 +480,7 @@ test("CHE-618 item 1: the push that merges the Clearbar PR makes no model call a
   }
 });
 
-test("CHE-618 item 1: the push event's commit messages are enough (a depth-1 checkout has no history)", async () => {
+test("the push event's commit messages are enough (a depth-1 checkout has no history)", async () => {
   const { switchTrailers, onlySwitch } = await import("../src/precheck.mjs");
   const t = mkdtempSync(join(tmpdir(), "cb-trailer-"));
   const ev = { commits: [{ message: "Switch a to b\n\nOpened by the Clearbar Action.\n\nClearbar-Switch: openai/gpt-6.1-sol -> anthropic/claude-haiku-5.5" }, { message: "Merge pull request #7" }] };
@@ -493,7 +493,7 @@ test("CHE-618 item 1: the push event's commit messages are enough (a depth-1 che
   assert.equal(onlySwitch({ ...p, trailers: [] }), false, "no trailer: a hand edit, run");
 });
 
-test("CHE-618 item 1: a hand edit of a pinned id still runs the verdict", async () => {
+test("a hand edit of a pinned id still runs the verdict", async () => {
   const first = await runAction(NOBASE, { event: { name: "schedule", payload: {} } });
   const before = sha(first.ws);
   const f = join(first.ws, "app/classify.py");
@@ -507,7 +507,7 @@ test("CHE-618 item 1: a hand edit of a pinned id still runs the verdict", async 
   assert.equal(hand.verdictRan, true);
 });
 
-test("CHE-618 item 1: with baseline: set, the merge push still names the line to change (Already switched)", async () => {
+test("with baseline: set, the merge push still names the line to change (Already switched)", async () => {
   const PIN = { ...DATA };
   const first = await runAction(PIN, { seedFiles: { [WF]: PINNED_WF } });
   const post = first.calls.find((c) => c.method === "POST");
@@ -521,7 +521,7 @@ test("CHE-618 item 1: with baseline: set, the merge push still names the line to
   assert.match(merged.r0.stdout, /::warning file=\.github\/workflows\/clearbar\.yml/);
 });
 
-test("CHE-618 item 2: the sample's saving stays true in the month after a merge (volume, not bill)", async () => {
+test("the sample's saving stays true in the month after a merge (volume, not bill)", async () => {
   const sample = readFileSync(join(SAMPLE, WF), "utf8");
   assert.doesNotMatch(sample, /^\s*bill:/m, "the sample uses volume:, which does not change with the model");
   assert.match(sample, /^\s*volume: 1\.5m\/mo/m);
@@ -544,7 +544,7 @@ test("CHE-618 item 2: the sample's saving stays true in the month after a merge 
   } else assert.fail(`expected a second switch verdict to check, got ${second.outputs.verdict}`);
 });
 
-test("CHE-618 item 2: with bill:, the PR says the bill after the merge and how to keep the next saving true", async () => {
+test("with bill:, the PR says the bill after the merge and how to keep the next saving true", async () => {
   const a = await runAction({ ...NOBASE, volume: "", bill: "500/mo" });
   const body = a.calls.find((c) => c.method === "POST").body.body;
   const m = /\*\*On a \$500\/month bill for this task:\*\* \$([\d.]+) a month/.exec(body);
@@ -552,8 +552,8 @@ test("CHE-618 item 2: with bill:, the PR says the bill after the merge and how t
   assert.match(body, new RegExp(`After you merge, this task's bill is about \\$${m[1].replace(".", "\\.")} a month, so the workflow's \`bill:\` no longer fits: set \`volume:\``));
 });
 
-// ---- CHE-622: the squash setting "Pull request title" drops the Clearbar-Switch: line ----
-test("CHE-622: a title-only squash merge of the Clearbar PR still skips green with 0 calls", async () => {
+// ---- the squash setting "Pull request title" drops the Clearbar-Switch: line ----
+test("a title-only squash merge of the Clearbar PR still skips green with 0 calls", async () => {
   const { first, before, pick } = await switchedAndMerged(NOBASE, "title");
   const msg = g(first.ws, "log", "-1", "--format=%B").stdout;
   assert.doesNotMatch(msg, /Clearbar-Switch/, "the fixture's commit has no trailer");
@@ -566,7 +566,7 @@ test("CHE-622: a title-only squash merge of the Clearbar PR still skips green wi
   assert.match(merged.summary, new RegExp(`this push is the Clearbar switch you merged\\*\\* \\(\`openai/gpt-6\\.1-sol\` → \`${esc(pick)}\`\\)`));
 });
 
-test("CHE-622: a title-only squash with the title edited runs, and the summary names the squash setting", async () => {
+test("a title-only squash with the title edited runs, and the summary names the squash setting", async () => {
   const { first, before } = await switchedAndMerged(NOBASE, "title-edited");
   const merged = await runAction(NOBASE, { ws: first, event: { name: "push", payload: { before, after: sha(first.ws) } } });
   assert.equal(merged.outputs.go, "true", "cannot tell it from a hand edit: the run goes ahead");
@@ -576,7 +576,7 @@ test("CHE-622: a title-only squash with the title edited runs, and the summary n
   assert.match(merged.r0.stdout, /::notice title=Clearbar: squash merge dropped the Clearbar-Switch line::/);
 });
 
-test("CHE-622: the title stands in for the trailer only when no trailer is there, and a hand edit gets no squash note", async () => {
+test("the title stands in for the trailer only when no trailer is there, and a hand edit gets no squash note", async () => {
   const { switchTrailers, onlySwitch, squashDropped } = await import("../src/precheck.mjs");
   const t = mkdtempSync(join(tmpdir(), "cb-title-"));
   const A = "a".repeat(40), B = "b".repeat(40);

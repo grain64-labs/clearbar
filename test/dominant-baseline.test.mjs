@@ -1,4 +1,4 @@
-// M10 pass 1 item 5 (CHE-544): a log with one dominant model picks it as the baseline; the announced call count
+// M10 pass 1 item 5: a log with one dominant model picks it as the baseline; the announced call count
 // matches the progress count; the labelled table says "not shown to match".
 import test from "node:test";
 import assert from "node:assert/strict";

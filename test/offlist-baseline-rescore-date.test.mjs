@@ -1,4 +1,4 @@
-// CHE-552: rescore carries the off-list baseline's last-listed date; a listed baseline keeps "today's price" and no new fields.
+// Rescore carries the off-list baseline's last-listed date; a listed baseline keeps "today's price" and no new fields.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -11,7 +11,7 @@ const BIN = resolve(dirname(fileURLToPath(import.meta.url)), "../bin/clearbar.mj
 const env = { PATH: process.env.PATH, HOME: process.env.HOME, CLEARBAR_FAKE_OFFLINE: "1" };
 const L = ["billing", "shipping", "refund"];
 function setup(model) {
-  const dir = mkdtempSync(join(tmpdir(), "cb-552-"));
+  const dir = mkdtempSync(join(tmpdir(), "cb-offlist-date-"));
   const guard = { schema: "clearbar.guard.v1", price_list: { date: "2026-11-30", count: 1 }, tasks: [], verdicts: [], retired: [], models: [{ id: "openai/gpt-6-luna", name: "luna", in: 0.1, out: 0.4 }], retired_models: [{ id: "x/gone-model", name: "Gone", in: 0.44, out: 2.2, last_listed: "2026-11-22" }] };
   writeFileSync(join(dir, "guard.json"), JSON.stringify(guard));
   writeFileSync(join(dir, "log.jsonl"), Array.from({ length: 60 }, (_, i) => JSON.stringify({ model, messages: [{ role: "user", content: `Ticket ${i} about ${L[i % 3]}` }, { role: "assistant", content: L[i % 3] }], usage: { prompt_tokens: 30, completion_tokens: 2 } })).join("\n") + "\n");

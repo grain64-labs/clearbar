@@ -1,4 +1,4 @@
-// CHE-553 QA finding 1 (fails until fixed): an off-list baseline's note about its last listed price must not replace
+// An off-list baseline's note about its last listed price must not replace
 // the result's own cost_note ("cost = sum of OpenRouter usage.cost over every attempt, retries included"), which says
 // how the candidates' costs are counted. Both must be in the file.
 import test from "node:test";
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const BIN = resolve(dirname(fileURLToPath(import.meta.url)), "../bin/clearbar.mjs");
 
 test("off-list baseline: result JSON keeps the retries-included cost definition next to the last-listed note", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cb-553-"));
+  const dir = mkdtempSync(join(tmpdir(), "cb-costnote-"));
   const guard = { schema: "clearbar.guard.v1", price_list: { date: "2026-11-30", count: 1 }, tasks: [], verdicts: [], retired: [], models: [{ id: "openai/gpt-6-luna", name: "luna", in: 0.1, out: 0.4 }], retired_models: [{ id: "x/gone-model", name: "Gone", in: 0.44, out: 2.2, last_listed: "2026-11-22" }] };
   writeFileSync(join(dir, "guard.json"), JSON.stringify(guard));
   const L = ["billing", "shipping", "refund"];

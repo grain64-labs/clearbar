@@ -1,4 +1,4 @@
-// M12 (CHE-588) part 2: `clearbar share` turns clearbar-result.json (or clearbar-labelled.json) into one link a manager
+// M12 part 2: `clearbar share` turns clearbar-result.json (or clearbar-labelled.json) into one link a manager
 // can open. What leaves the machine is a share document (clearbar.share.v1) built here: the verdict lines as the terminal
 // prints them, the table, the saving, and the failed (or differing) rows' replies. Inputs and expected answers go only
 // with --with-inputs. The key is never read here; a body holding anything shaped like a key is not sent at all
@@ -77,7 +77,7 @@ export function shareDoc(result, { withInputs = false } = {}) {
         rate: m.is_baseline ? "the reference" : `${pc(m.agreement.rate)} (${pc(m.agreement.lower_bound)})`,
         cost: usd(m.cost_per_1k_tasks), tries: m.is_baseline ? "-" : m.attempts_per_task.toFixed(2), same: null,
       })),
-      saving: null, // agreement never prices a saving (M10, Critic change 3)
+      saving: null, // agreement never prices a saving (M10)
       monthly: null,
       bill_arg: bill ? `${bill}/mo` : null,
       rows_kind: "disagreements",

@@ -58,7 +58,8 @@ runs:
         SCAN_FAIL_WITHIN: ${{ inputs.fail-within }}
         SCAN_DATA_URL: ${{ inputs.data-url }}
       run: |
+        # SCAN_TODAY is not an input: it is the tests' clock (empty = the real UTC date).
         # The same scanner as `npx github:grain64-labs/clearbar scan`, run from this action's own checkout (Node 20+ is on GitHub's runners).
         cd "${GITHUB_WORKSPACE:-.}"
         read -r -a targets <<< "${SCAN_PATHS:-.}"
-        node "$GITHUB_ACTION_PATH/bin/clearbar.mjs" scan "${targets[@]}" --format github --guard "$SCAN_DATA_URL" --task "${SCAN_TASK:-}" --fail-on-retired "${SCAN_FAIL_RETIRED:-false}" --fail-on-unlisted "${SCAN_FAIL_UNLISTED:-false}" --fail-within "${SCAN_FAIL_WITHIN:-}"
+        node "$GITHUB_ACTION_PATH/bin/clearbar.mjs" scan "${targets[@]}" --format github --guard "$SCAN_DATA_URL" --task "${SCAN_TASK:-}" --fail-on-retired "${SCAN_FAIL_RETIRED:-false}" --fail-on-unlisted "${SCAN_FAIL_UNLISTED:-false}" --fail-within "${SCAN_FAIL_WITHIN:-}" --today "${SCAN_TODAY:-}"

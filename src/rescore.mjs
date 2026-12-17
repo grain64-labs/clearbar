@@ -35,7 +35,7 @@ export function labelsMatch(labels, result) {
   return ids.length > 0 && ids.every((id) => rowIds.has(id));
 }
 
-/** CHE-570 (M10.2 item 1): the newest clearbar-labels*.json in the downloads folder that matches this run, or null.
+/** the newest clearbar-labels*.json in the downloads folder that matches this run, or null.
  *  Browsers name a second save "clearbar-labels (1).json" or "clearbar-labels-1.json", so every such name counts. */
 export function findDownloadedLabels(result, dir) {
   let names;
@@ -177,7 +177,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   };
   const resultFile = args.result && args.result !== true ? String(args.result) : "clearbar-result.json";
   const result = read("--result", resultFile);
-  // CHE-584: when the leading candidate differs on no row there is nothing to decide, so the run's command has no
+  // when the leading candidate differs on no row there is nothing to decide, so the run's command has no
   // --labels: use a saved decisions file if there is one (optional rows), else score with none.
   if (noLabels && !(result && result.mode === "agreement" && result.decisions_needed === 0)) throw new RescoreError("--labels is missing: the decisions file the report's \"Save decisions\" button downloads.\n  Example: clearbar rescore --labels clearbar-labels.json");
   const labelsArg = noLabels ? "clearbar-labels.json" : String(args.labels);
@@ -194,7 +194,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   } else labels = read("--labels", labelsArg);
   let volume, bill;
   try { volume = parseVolume(args.volume); bill = parseBill(args.bill === true ? null : args.bill); } catch (e) { throw new RescoreError(e.message); }
-  // CHE-575: a bill or volume given to `run --logs` carries over, so the verdict says dollars a month.
+  // a bill or volume given to `run --logs` carries over, so the verdict says dollars a month.
   const kept = (result && result.clearbar) || {};
   if (bill == null && volume == null && (kept.bill_per_month || kept.volume_per_month)) { bill = kept.bill_per_month || null; volume = kept.volume_per_month || null; }
   const r = labelledResult(result, labels);

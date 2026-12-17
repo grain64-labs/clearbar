@@ -1,4 +1,4 @@
-// CHE-549 QA finding 1 (fails until fixed): a baseline priced from the guard's retired_models (last listed price) must say so
+// A baseline priced from the guard's retired_models (last listed price) must say so
 // everywhere the cost is shown: the terminal line, the saved report and the result JSON. Today they all say "today's price"
 // and the header says "prices of <today>", though the baseline's price is from an older list.
 import test from "node:test";
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const BIN = resolve(dirname(fileURLToPath(import.meta.url)), "../bin/clearbar.mjs");
 
 test("off-list baseline: no 'today's price' claim for it; report and JSON name the last-listed date", () => {
-  const dir = mkdtempSync(join(tmpdir(), "cb-549-"));
+  const dir = mkdtempSync(join(tmpdir(), "cb-pricelabel-"));
   const guard = { schema: "clearbar.guard.v1", price_list: { date: "2026-11-30", count: 1 }, tasks: [], verdicts: [], retired: [], models: [{ id: "openai/gpt-6-luna", name: "luna", in: 0.1, out: 0.4 }], retired_models: [{ id: "x/gone-model", name: "Gone", in: 0.44, out: 2.2, last_listed: "2026-11-22" }] };
   writeFileSync(join(dir, "guard.json"), JSON.stringify(guard));
   const L = ["billing", "shipping", "refund"];

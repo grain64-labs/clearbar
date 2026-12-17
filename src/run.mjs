@@ -20,7 +20,7 @@ import { loadGuard, GUARD_URL } from "./scan.mjs";
 import { rescoreBlock } from "./rescore.mjs";
 
 export class UsageError extends Error {}
-/** CHE-602: the baseline is already the cheapest current model (exit 3): nothing to test, which the Action reports as Keep. */
+/** the baseline is already the cheapest current model (exit 3): nothing to test, which the Action reports as Keep. */
 export class NothingCheaperError extends UsageError {}
 
 const num = (v, name, lo, hi) => {
@@ -66,7 +66,7 @@ export function readPrompt(value, cwd, err = () => {}) {
 export async function run(args, { env, out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd(), now } = {}) {
   // M10 part 7: `run --logs --example` is the bundled 200-call chat log, so the proof works from npx in an empty folder.
   // With no --candidates it runs the fixed EXAMPLE_LOGS_CANDIDATES (not today's auto pick), so `rescore --example`'s
-  // bundled decisions name the same models whatever the live list says (CHE-538 item 1).
+  // bundled decisions name the same models whatever the live list says.
   let exampleLogs = false;
   if (args.example && args.logs === true) {
     if ((args.data && args.data !== true) || (args.prompt && args.prompt !== true)) throw new UsageError("--logs brings its own conversations and prompts: drop --data and --prompt");
@@ -79,7 +79,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     args = { ...args, data: fileURLToPath(EXAMPLE.data), prompt: fileURLToPath(EXAMPLE.prompt), title: args.title || "Example rows: product-review sentiment" };
     err("--example: 200 bundled product reviews (positive or negative) and their prompt. Your own rows: --data pairs.csv --prompt prompt.txt");
   }
-  // R CHE-510 item 1: the first improvised command works or says the one line to type. `clearbar run t.csv` takes the
+  // the first improvised command works or says the one line to type. `clearbar run t.csv` takes the
   // path as --data (a second bare word as --prompt); a missing flag names itself and prints the example command.
   // M10: --logs export.jsonl replaces --data, --prompt and (when the log names it) --baseline.
   if (args.logs === true) throw new UsageError("--logs needs your export file: clearbar run --logs export.jsonl --candidates auto --bill 500/mo\n  No export yet? Try the bundled one: clearbar run --logs --example --fake");

@@ -1,4 +1,4 @@
-// CHE-580 (M10 pass 4): usage read from every Langfuse/Helicone shape and said when estimated (item 1); a row the buyer
+// Usage read from every Langfuse/Helicone shape and said when estimated (item 1); a row the buyer
 // marked wrong never shows the rejected answer as EXPECTED (item 2); a logged baseline has no "0 / 0 ms" latency (item 3).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -49,7 +49,7 @@ test("item 1: Helicone reads its columns, else the response body's usage", () =>
 test("item 1: the run says how many rows had usage, and that an estimate is a floor", () => {
   assert.equal(usageLine([{ ref_usage: {} }, { ref_usage: {} }]), "usage read from the log on 2 of 2 rows.");
   assert.equal(usageLine([{ ref_usage: {} }, { ref_usage: null }]), "usage read from the log on 1 of 2 rows; 1 row estimated from text length: reasoning tokens are not visible, so your current model's cost is a floor.");
-  const root = mkdtempSync(join(tmpdir(), "cb-580-"));
+  const root = mkdtempSync(join(tmpdir(), "cb-usage-"));
   const file = join(root, "lf.jsonl");
   const lines = [];
   for (let i = 0; i < 60; i++) lines.push(JSON.stringify(lf({ id: "o" + i, model: "openai/gpt-6.1-terra", input: [msgs[0], { role: "user", content: "ticket " + i }], output: "bug", ...(i < 40 ? { inputUsage: 48, outputUsage: 180 } : {}) })));
@@ -65,7 +65,7 @@ test("item 1: the run says how many rows had usage, and that an estimate is a fl
 });
 
 function labelled({ noLatency = false } = {}) {
-  const root = mkdtempSync(join(tmpdir(), "cb-580-"));
+  const root = mkdtempSync(join(tmpdir(), "cb-usage-"));
   let logs = LOGS;
   if (noLatency) {
     logs = join(root, "no-latency.jsonl");
@@ -133,7 +133,7 @@ test("item 3: a latency the log carries is shown as the log's", () => {
 // Item 5: the README's Action snippets pin this release's own tag, the same VERSION the CLI and the site use.
 import { readFileSync as readPin } from "node:fs";
 import { VERSION as PIN } from "../src/version.mjs";
-test("README pins every grain64-labs/clearbar Action to this release's tag (CHE-580 item 5)", () => {
+test("README pins every grain64-labs/clearbar Action to this release's tag", () => {
   const readme = readPin(new URL("../README.md", import.meta.url), "utf8");
   const pins = [...readme.matchAll(/grain64-labs\/clearbar(?:\/switch)?@(v\d+)/g)].map((m) => m[1]);
   assert.ok(pins.length >= 2, "README shows both Action snippets");

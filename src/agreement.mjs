@@ -1,4 +1,4 @@
-// M10 part 2: what a log run may claim before anyone has labelled a row (ROADMAP M10, Critic change 3).
+// M10 part 2: what a log run may claim before anyone has labelled a row (ROADMAP M10).
 // With the logged reply as the reference, a "pass" only means "gave the same answer as your current model". So the
 // result is rewritten to mode "agreement": per candidate, how often it agrees (paired, with a 95% lower bound) and the
 // rows where it differs. It never says "not worse", never names a switch and never prices a saving on the bill: those
@@ -6,11 +6,11 @@
 import { pricesOf } from "./price-note.mjs";
 import { pc, usd, DOCS_URL } from "./verdict.mjs";
 import { minRowsToMatch } from "../lib/stats.mjs";
-/** CHE-575 (M10.3 item 2): the rescore line the logs path prints, with the bill so the verdict says dollars a month.
+/** the rescore line the logs path prints, with the bill so the verdict says dollars a month.
  *  A bill given to `run --logs --bill` is kept in clearbar-result.json and written in; otherwise a placeholder. */
 export const rescoreCommand = (bill = null, { labels = true } = {}) => `clearbar rescore${labels ? " --labels clearbar-labels.json" : ""} --bill ${bill ? `${Number.isInteger(bill) ? bill : bill.toFixed(2)}/mo` : "<this task's monthly bill>/mo"}`;
 
-/** CHE-584: what the buyer does next, one wording for the terminal and the report. { text, command|null }.
+/** what the buyer does next, one wording for the terminal and the report. { text, command|null }.
  *  Rows to decide: decide, save, rescore. None: say so, and never send the buyer to decide rows; under the row minimum
  *  there is nothing a rescore can change, so the step is a bigger export; at or over it, rescore needs no decisions file. */
 export function nextStep(r, bill = null) {
@@ -22,7 +22,7 @@ export function nextStep(r, bill = null) {
   return { text: `${head}${o ? ` ${o} row${o === 1 ? "" : "s"} where another candidate differs can also be decided in the report (optional).` : ""} For the switch verdict, run:`, command: rescoreCommand(bill, { labels: false }) };
 }
 
-/** CHE-603 (M12.1 item 2): an agreement result is not a verdict a manager can act on, so the CLI does not invite sharing it
+/** an agreement result is not a verdict a manager can act on, so the CLI does not invite sharing it
  *  as is. The share line comes after the step that makes it a verdict: decide and rescore (rescore writes clearbar-labelled.json,
  *  which `clearbar share clearbar-labelled.json` sends), or export more rows when there are too few. */
 export function agreementShareLine(r) {
@@ -33,7 +33,7 @@ export function agreementShareLine(r) {
   return `Rescore, then share: ${share}`;
 }
 
-/** Under the rows a match needs (the labelled path's rule), one line every surface carries, and no saving is headlined (CHE-539 item 2). */
+/** Under the rows a match needs (the labelled path's rule), one line every surface carries, and no saving is headlined. */
 export const tooFewLogRowsLine = (rows, margin = 0.05) => `TOO FEW ROWS: ${rows} logged row${rows === 1 ? "" : "s"}. A switch needs ${minRowsToMatch(margin)} or more even when every answer agrees, so read these numbers as a first look only. Export more logged calls (100 is a good start).`;
 
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
@@ -98,7 +98,7 @@ export function agreementResult(result, { rows, cell }) {
         too_few_rows: lead.agreement.rows < minRowsToMatch(result.margin ?? 0.05) ? tooFewLogRowsLine(lead.agreement.rows, result.margin ?? 0.05) : null,
       }
     : { kind: "agreement", model: null, line: "No candidate finished a row." };
-  // M10 pass 1 item 2 (CHE-544): a decision is required only on rows where the lead differs (the cheapest candidate
+  // M10 pass 1 item 2: a decision is required only on rows where the lead differs (the cheapest candidate
   // that meets the bar on agreement, or the closest when none does): its paired test depends on those rows alone.
   // Rows where only another candidate differs are listed and may be decided; rescore scores each other candidate
   // whose differing rows are all decided, and lists the rest as agreement only.

@@ -13,10 +13,10 @@ import { decisionsLine } from "./agreement.mjs";
 
 export class SwitchError extends Error {}
 
-/** CHE-618: the line the precheck reads to tell the merge of a Clearbar switch from a hand edit of a pinned id. */
+/** the line the precheck reads to tell the merge of a Clearbar switch from a hand edit of a pinned id. */
 export const switchTrailer = (from, to, html = false) => (html ? `<!-- Clearbar-Switch: ${from} -> ${to} -->` : `Clearbar-Switch: ${from} -> ${to}`);
 
-const DOCS = "https://clearbar.grain64.com/docs?utm_source=action&utm_campaign=switch";
+const DOCS = "https://grain64.com/clearbar/docs/?utm_source=action&utm_campaign=switch";
 const BOT = { name: "github-actions[bot]", email: "41898282+github-actions[bot]@users.noreply.github.com" };
 
 const vendor = (id) => (id.includes("/") ? id.split("/")[0].toLowerCase() : "");
@@ -110,7 +110,7 @@ function failuresBlock(result, model, max = 5) {
   return L;
 }
 
-/** CHE-602 item 5: a failed row's reason as a reviewer reads it, never the engine's check label ("equals x failed"). */
+/** a failed row's reason as a reviewer reads it, never the engine's check label ("equals x failed"). */
 const quote = (s) => `"${s}"`;
 export function plainWhy(f) {
   const tries = f.attempts > 1 ? ` (after ${f.attempts} tries)` : "";
@@ -129,7 +129,7 @@ export function plainWhy(f) {
 function moneyLines(sum, d = null) {
   const L = [];
   if (sum.bill) L.push(`**On a ${dollars(sum.bill.bill_usd)}/month bill for this task:** ${money(sum.bill.pick_usd)} a month, saving **${money(sum.bill.saving_usd)} a month**.`);
-  // CHE-618 (M11 pass 3 item 2): a bill is the bill of today's model; after the merge it is the new model's, and the
+  // a bill is the bill of today's model; after the merge it is the new model's, and the
   // workflow's `bill:` would overstate every later saving. volume (tasks a month) does not change with the model.
   if (sum.bill && d && d.pick && !sum.monthly) L.push(`After you merge, this task's bill is about ${money(sum.bill.pick_usd)} a month, so the workflow's \`bill:\` no longer fits: set \`volume:\` (tasks a month) in its place, which stays true after a switch, or set \`bill:\` to the new figure.`);
   if (sum.monthly && sum.monthly.pick_usd != null) L.push(`**At ${sum.monthly.volume.toLocaleString("en-US")} tasks a month:** ${money(sum.monthly.baseline_usd)} becomes ${money(sum.monthly.pick_usd)}, saving **${money(sum.monthly.saving_usd)} a month**.`);
@@ -146,7 +146,7 @@ function meta(result, simulated, env, kind = "pr") {
   L.push(`Rows: \`${result.dataset.file || result.dataset.name}\`, ${result.dataset.rows} rows · bar ${pc(result.threshold)} · tolerance ${Math.round((result.margin ?? 0.05) * 1000) / 10} points · retries ${result.retries} · ${result.price_snapshot_at ? pricesOf(result) : "costs as the file wrote them"} · run cost ${usd(result.run_cost_usd)}`);
   if (result.mode === "labelled" && result.mode_note) L.push("", `Scored from your decisions: ${result.mode_note}`);
   const link = runLink(env);
-  // CHE-602 item 5: an agreement run has no failed rows; "Do not merge" only where there is something to merge.
+  // an agreement run has no failed rows; "Do not merge" only where there is something to merge.
   const what = kind === "agreement" ? "every row where a model differs, every model" : "every failed row, every model";
   L.push("", `The full report (${what}) is the \`clearbar-verdict\` artifact of ${link ? `[this run](${link})` : "this run"}.`);
   if (simulated) L.push("", `> **Simulated run (\`fake: true\`).** No model was called and nothing was spent: the numbers show the method, not a real model.${kind === "pr" ? " Do not merge this one." : ""}`);
@@ -167,9 +167,9 @@ export function prText(result, sum, d, pins, { simulated = false, env = {}, base
   L.push(`**Pass rate:** ${pc(p.pass_rate)}, 95% interval ${pc(p.wilson_lo)} to ${pc(p.wilson_hi)} (your bar ${pc(result.threshold)}; \`${result.baseline}\` ${pc(b.pass_rate)}).${p.wilson_lo < result.threshold ? " The interval reaches below your bar: more rows would make the call firm." : ""}`, "");
   if (d.action === "switch") L.push(...moneyLines(sum, d), "");
   L.push("### What this pull request changes", "");
-  // CHE-602 item 1: the workflow's own `baseline:` cannot be changed by the Action; its first line says to move it.
+  // the workflow's own `baseline:` cannot be changed by the Action; its first line says to move it.
   const wf = pins.find((x) => x.skip && WORKFLOW.test(x.file) && x.from.toLowerCase() === result.baseline.toLowerCase());
-  // CHE-616: GitHub always sets GITHUB_WORKFLOW_REF, so name the running workflow only when its `baseline` input was set.
+  // GitHub always sets GITHUB_WORKFLOW_REF, so name the running workflow only when its `baseline` input was set.
   const wfRef = baselineSet ? /\/(\.github\/workflows\/[^@]+)@/.exec(env.GITHUB_WORKFLOW_REF || "") : null;
   const wfAt = wf ? `${wf.file}:${wf.line}` : wfRef ? wfRef[1] : null;
   if (wfAt) L.push(`- **After you merge, set \`baseline: ${d.pick}\` in \`${wfAt}\` by hand.** GitHub does not let a workflow's own token change workflow files, and the next run must test from the model you use then.`);
@@ -181,7 +181,7 @@ export function prText(result, sum, d, pins, { simulated = false, env = {}, base
   for (const u of sum.unsettled.slice(0, 3)) L.push(`Not settled: ${u.text}`, "");
   L.push(...meta(result, simulated, env), "");
   L.push("---", `Opened by the [Clearbar](${DOCS}) Action in your own workflow, with your own OpenRouter key. Merging it starts no new run: the next one, on its schedule, tests from \`${d.pick}\`. Review the failed rows above before you merge.`);
-  // CHE-618: the push that merges this is recognised by this line (kept by a squash that uses the PR text).
+  // the push that merges this is recognised by this line (kept by a squash that uses the PR text).
   L.push("", switchTrailer(result.baseline, d.pick, true));
   return { title, body: L.join("\n") + "\n" };
 }
@@ -191,7 +191,7 @@ export function summaryText(result, sum, d, pins, { simulated = false, env = {},
   const L = ["## Clearbar: is a cheaper model safe to switch to?", ""];
   if (d.action === "none" && d.why === "agreement") {
     const lead = result.decisions_lead || "the leading candidate";
-    // CHE-602 item 3: the CLI's count ("10 decisions settle X; 55 more ... (optional)"), not every differing row.
+    // the CLI's count ("10 decisions settle X; 55 more ... (optional)"), not every differing row.
     const settle = decisionsLine(result);
     L.push(`**Agreement only, no pull request.** From logs, a candidate is called as good only after you decide the rows where its answer differs from \`${result.baseline}\`'s.${settle ? " " + settle : ""}`, "");
     L.push(`Decide them once: download the \`clearbar-verdict\` artifact, open \`clearbar-report.html\`, mark the rows labelled *decision needed* (listed first${result.decisions_needed ? `: the ${result.decisions_needed} that settle ${lead}` : ""}), press **Save decisions**, commit the \`clearbar-labels.json\` it downloads, and set \`labels:\` in this workflow to its path. The next run then gives the verdict and, when a candidate clears, the pull request.`, "");

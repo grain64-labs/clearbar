@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { runLine } from "../src/scan.mjs";
 
-// CHE-610 (M13.1 item 1): before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
+// before the date the pinned id is the bar and the replacement a candidate: the pairs line for replacement b.
 const movesTo = (line, b) => line.includes("run --data pairs.csv --prompt prompt.txt --baseline ") && line.endsWith(` --candidates ${b},auto`);
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));
@@ -32,7 +32,7 @@ function run(inputs = {}) {
   const env = {
     PATH: process.env.PATH, GITHUB_ACTION_PATH: ACTION_DIR, GITHUB_WORKSPACE: REPO,
     GITHUB_STEP_SUMMARY: join(dir, "summary.md"), GITHUB_OUTPUT: join(dir, "out.txt"),
-    SCAN_PATHS: ".", SCAN_TASK: "", SCAN_FAIL_RETIRED: "false", SCAN_FAIL_UNLISTED: "false", SCAN_DATA_URL: GUARD, ...inputs,
+    SCAN_PATHS: ".", SCAN_TASK: "", SCAN_FAIL_RETIRED: "false", SCAN_FAIL_UNLISTED: "false", SCAN_DATA_URL: GUARD, SCAN_TODAY: "2026-12-01", ...inputs,
   };
   writeFileSync(env.GITHUB_STEP_SUMMARY, ""); writeFileSync(env.GITHUB_OUTPUT, "");
   const r = spawnSync("bash", ["-e", "-c", script()], { encoding: "utf8", env });
@@ -58,6 +58,14 @@ test("the Action prints the same ready line as clearbar scan, with utm_source=ac
   assert.match(r.stdout, /::warning file=src\/agent\.py,line=2::openai\/gpt-5-pro/);
 });
 
+test("the Action with a fixed future date: the same scan reads the fixture's dates as past, whatever day the suite runs", () => {
+  const r = run({ SCAN_TODAY: "2027-06-01" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.summary, /retired on 2026-12-11/);
+  assert.ok(!r.summary.split("\n").some((l) => movesTo(l, "openai/gpt-6.1-sol")), "after the shutdown the pairs line has no pinned bar");
+  assert.equal(run({ SCAN_TODAY: "2027-06-01", SCAN_FAIL_RETIRED: "true" }).status, 1);
+});
+
 test("the Action: paths narrow the scan and keep repo-relative locations; fail flags set the exit code", () => {
   const r = run({ SCAN_PATHS: "src" });
   assert.equal(r.status, 0, r.stderr);
@@ -65,7 +73,7 @@ test("the Action: paths narrow the scan and keep repo-relative locations; fail f
   assert.equal(r.outputs.pinned, "3");
   assert.equal(run({ SCAN_FAIL_RETIRED: "true" }).status, 1);
   assert.equal(run({ SCAN_FAIL_UNLISTED: "true" }).status, 1);
-  // CHE-532: fail-within (empty = off); the fixture's gpt-5 shuts down 2026-12-11, so a 9999-day window always holds it.
+  // fail-within (empty = off); the fixture's gpt-5 shuts down 2026-12-11, so a 9999-day window always holds it.
   const fw = run({ SCAN_FAIL_WITHIN: "9999" });
   assert.equal(fw.status, 1);
   assert.match(fw.stdout, /::error::clearbar scan --fail-within 9999: /);

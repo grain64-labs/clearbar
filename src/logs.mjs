@@ -303,7 +303,7 @@ export function pickBaseline(data, ids, flag) {
     if (named.length > 1 && named[0][1] * 2 <= total) throw new InputError(`--logs: the log has replies from ${named.length} models (${named.map(([m, n]) => `${m}: ${n}`).join(", ")}). Add --baseline <OpenRouter id> to pick the one you want to replace; rows from the others are skipped.`);
     baseline = resolveModel(named[0][0], ids);
     if (!baseline) {
-      // CHE-547 finding 2: never "openai/openai/..."; the vendor prefix is a guess only for a bare id, else the nearest listed ids.
+      // never "openai/openai/..."; the vendor prefix is a guess only for a bare id, else the nearest listed ids.
       const got = named[0][0];
       const near = suggest([...ids].map((id) => ({ id })), got);
       const hint = near.length ? `; nearest listed (check it is the same model): ${near.join(", ")}` : got.includes("/") ? "" : `, e.g. --baseline openai/${got}`;

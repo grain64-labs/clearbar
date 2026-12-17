@@ -43,6 +43,6 @@ The full report (every failed row, every model) is the `clearbar-verdict` artifa
 > **Simulated run (`fake: true`).** No model was called and nothing was spent: the numbers show the method, not a real model. Do not merge this one.
 
 ---
-Opened by the [Clearbar](https://clearbar.grain64.com/docs?utm_source=action&utm_campaign=switch) Action in your own workflow, with your own OpenRouter key. Merging it starts no new run: the next one, on its schedule, tests from `deepseek/deepseek-v4.1-flash`. Review the failed rows above before you merge.
+Opened by the [Clearbar](https://grain64.com/clearbar/docs/?utm_source=action&utm_campaign=switch) Action in your own workflow, with your own OpenRouter key. Merging it starts no new run: the next one, on its schedule, tests from `deepseek/deepseek-v4.1-flash`. Review the failed rows above before you merge.
 
 <!-- Clearbar-Switch: openai/gpt-6.1-sol -> deepseek/deepseek-v4.1-flash -->

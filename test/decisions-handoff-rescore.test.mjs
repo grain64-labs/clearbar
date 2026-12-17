@@ -1,4 +1,4 @@
-// CHE-570 (M10 pass 2): the decide-then-rescore handoff survives the downloads folder and a reload, the report names
+// The decide-then-rescore handoff survives the downloads folder and a reload, the report names
 // why the lead was picked, and rescore opens with the mode line and the verdict.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ const LOGS = resolve(here, "../examples/logs-200.jsonl");
 const LABELS = resolve(here, "../examples/logs-200.labels.json");
 
 function setup() {
-  const root = mkdtempSync(join(tmpdir(), "cb-570-"));
+  const root = mkdtempSync(join(tmpdir(), "cb-handoff-"));
   const dir = join(root, "run"), dl = join(root, "Downloads");
   mkdirSync(dir); mkdirSync(dl);
   const env = { PATH: process.env.PATH, HOME: root, CLEARBAR_FAKE_OFFLINE: "1", CLEARBAR_DOWNLOADS: dl };

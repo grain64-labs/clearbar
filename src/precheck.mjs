@@ -1,5 +1,5 @@
-// CHE-602 (M11 pass 1 items 1-2): the switch Action's first step, before any model call.
-//  (CHE-618: also the push that merges a Clearbar switch, read from its Clearbar-Switch: trailer.) Offline: no key, no
+// the switch Action's first step, before any model call.
+//  (also the push that merges a Clearbar switch, read from its Clearbar-Switch: trailer.) Offline: no key, no
 // network but `git fetch` of the pushed range's parent. It decides whether a run is worth the buyer's money:
 //  - on a push, only when the push changed a model id or the rows (else 0 calls, exit 0, one summary line);
 //  - only when the configured baseline is still pinned in the app. After the first switch is merged, the workflow's
@@ -85,7 +85,7 @@ export function pushChanges(repo, env, rows, baseline) {
 }
 
 /**
- * CHE-618 (M11 pass 3 item 1): the `Clearbar-Switch: <from> -> <to>` trailers in the pushed commits. The switch commit
+ * the `Clearbar-Switch: <from> -> <to>` trailers in the pushed commits. The switch commit
  * carries one, and the pull request body carries it as an HTML comment, so a merge commit, a squash (commit or PR text)
  * and a rebase all keep it. Read from the push event's commits (a depth-1 checkout has no history), else `git log`.
  */
@@ -98,7 +98,7 @@ export function switchTrailers(repo, ev, before, after) {
   const out = [];
   const add = (from, to) => { if (!out.some((t) => t.from === from && t.to === to)) out.push({ from, to }); };
   for (const m of msgs.join("\n").matchAll(TRAILER_RE)) add(m[1], m[2]);
-  // CHE-622: a repository whose squash merge default message is "Pull request title" keeps only the PR's title line
+  // a repository whose squash merge default message is "Pull request title" keeps only the PR's title line
   // ("Switch <from> to <to>: 38.0% less per successful task (#12)"). That title is Clearbar's own wording, so it stands in
   // for the trailer; onlySwitch still requires the diff's ids to be exactly that switch's and the rows untouched.
   if (!out.length) for (const m of msgs.join("\n").matchAll(TITLE_RE)) add(m[1] || m[3], m[2] || m[4]);
@@ -107,7 +107,7 @@ export function switchTrailers(repo, ev, before, after) {
 const TITLE_RE = /^(?:Switch (\S+) to (\S+): \d+(?:\.\d+)?% less per successful task|Move off (\S+) \(no longer on OpenRouter\) to (\S+?))(?: \(#\d+\))?\s*$/gm;
 
 /**
- * CHE-622: a push that changed exactly two model ids, rows untouched, with no Clearbar-Switch: line and a squash-merge
+ * a push that changed exactly two model ids, rows untouched, with no Clearbar-Switch: line and a squash-merge
  * head commit ("... (#12)"), looks like a merged Clearbar pull request whose trailer the repository's squash setting
  * dropped. The run goes ahead (it may be a hand edit), and the summary names the setting so the next merge costs nothing.
  */

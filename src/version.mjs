@@ -1,4 +1,4 @@
-// R CHE-515 item 5: the version a user, QA or a bug report names is the release tag (v13, v14 ...), the same tag the
+// the version a user or a bug report names is the release tag (v13, v14 ...), the same tag the
 // README's CI snippet pins. package.json carries it as <release>.0.0; bump it with each release.
 import { readFileSync } from "node:fs";
 

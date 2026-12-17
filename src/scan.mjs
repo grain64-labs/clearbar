@@ -12,10 +12,10 @@ const REPO = "https://github.com/grain64-labs/clearbar";
 
 /** The ready command: the one line scan prints, the Action prints and every deadline page shows. */
 export const runLine = (baseline, candidates = "auto") => `${NPX} run --data pairs.csv --prompt prompt.txt --baseline ${baseline} --candidates ${candidates}`;
-/** CHE-610 (M13.1 item 1): before its shutdown date the pinned id still answers, so it is the bar and the replacement is a
+/** before its shutdown date the pinned id still answers, so it is the bar and the replacement is a
  *  candidate next to the cheaper ones: one run tests the replacement against what you run today and finds anything cheaper. */
 export const moveLine = (current, replacement) => runLine(current, `${replacement},auto`);
-/** M10 (ROADMAP M10 ACCEPT, CHE-532 item 1): the line printed first. Your production log is the rows: the model you log
+/** M10 (ROADMAP M10 ACCEPT): the line printed first. Your production log is the rows: the model you log
  *  today stays the baseline (its replies are the reference, it is not called again) and the replacement plus cheaper
  *  models are the candidates. No labelling to start. With no replacement (a current id), the candidates are auto. */
 export const logsLine = (replacement) => `${NPX} run --logs export.jsonl --candidates ${replacement ? replacement + ",auto" : "auto"} --bill 500/mo`;
@@ -26,7 +26,7 @@ export const groupLogsLine = (g) => g.live === false ? null : logsLine(g.why ===
 export const groupRunLines = (g) => g.why === "replacement" && g.current && g.current.length ? g.current.map((id) => moveLine(id, g.baseline)) : [runLine(g.baseline)];
 export const groupExampleLine = (g) => g.why === "replacement" && g.current && g.current.length ? exampleLine(g.current[0], `${g.baseline},auto`) : exampleLine(g.baseline);
 const short = (id) => String(id).split("/").pop();
-/** CHE-610 (M13.1 item 3): the stored replacement verdicts (/guard/v1.json replacement_verdicts, the same lines the deadline
+/** the stored replacement verdicts (/guard/v1.json replacement_verdicts, the same lines the deadline
  *  page lists) for one expiring row, with the page link. "no public verdict yet" when none is stored. */
 export function replacementSummary(guard, r, utm = "scan") {
   const rv = guard.replacement_verdicts && r.replacementId && guard.replacement_verdicts[r.replacementId];
@@ -44,7 +44,7 @@ export function replacementSummary(guard, r, utm = "scan") {
 export const exampleLine = (baseline, candidates = null) => `${NPX} run --example --baseline ${baseline}${candidates ? ` --candidates ${candidates}` : ""} --fake`;
 export const scanLine = () => `${NPX} scan`;
 /** The switch Action: the same verdict every month in the user's CI, a pull request when a cheaper model clears. */
-// CHE-580: pinned to this release's own tag (VERSION), so the CLI, the README and every site page name one version.
+// pinned to this release's own tag (VERSION), so the CLI, the README and every site page name one version.
 export const ACTION_USES = `grain64-labs/clearbar/switch@${VERSION}`;
 export const actionLine = (utm) => `Every month in CI, with a pull request that swaps the id when a cheaper model passes your rows: uses: ${ACTION_USES} (one workflow file: ${REPO}?utm_source=${utm}&utm_campaign=switch#the-switch-action)`;
 
@@ -79,7 +79,7 @@ export function listFiles(root, targets = ["."]) {
 }
 
 // ---- 2. What counts as a model id ----
-const PROVIDERS = /^(?:openai|anthropic|google|meta-llama|mistralai|deepseek|x-ai|qwen|cohere|amazon|microsoft|nvidia|perplexity|moonshotai|z-ai|minimax|ai21|nousresearch)$/;
+const PROVIDERS = /^(?:openai|anthropic|google|meta-llama|mistralai|deepseek|x-ai|qwen|cohere|amazon|microsoft|nvidia|perplexity|moonshotai|z-ai|minimax|ai21|nousresearch|inclusionai)$/;
 const BARE = /^(?:gpt|o\d|chatgpt|claude|gemini|gemma|llama|mistral|mixtral|ministral|codestral|deepseek|qwen|command|grok|glm|kimi|phi|nova|sonar)[a-z0-9._:-]*$/;
 export const TOKEN = /[A-Za-z0-9][A-Za-z0-9._:/-]*/g;
 const VARIANT = /:(free|extended|online|nitro|floor|thinking|exacto|batch|beta)$/;
@@ -119,7 +119,7 @@ export function makeResolver(guard) {
   };
 }
 
-/** CHE-602: a resolver with no guard data (the switch Action's pre-check is offline): only vendor slugs
+/** a resolver with no guard data (the switch Action's pre-check is offline): only vendor slugs
  *  ("openai/gpt-6.1-sol", any :variant kept) count, since only those are OpenRouter ids. */
 export function slugResolver() {
   return (tok) => {
@@ -193,7 +193,7 @@ export function judge(guard, found, { today, task = "" }) {
   const rows = [];
   for (const key of [...found.keys()].sort()) {
     const e = found.get(key);
-    const row = { id: e.id, where: e.where, status: "listed", exp: null, days: null, replacement: null, replacementId: null, sourceUrl: null, price: null, replacementPrice: null, beaten: null, verdict: null };
+    const row = { id: e.id, where: e.where, status: "listed", exp: null, days: null, replacement: null, replacementId: null, sourceUrl: null, noReplacement: null, price: null, replacementPrice: null, beaten: null, verdict: null };
     if (e.kind === "unknown") {
       row.status = retired.has(e.id) ? "retired" : "unlisted";
       rows.push(row);
@@ -204,6 +204,7 @@ export function judge(guard, found, { today, task = "" }) {
     if (m.exp) {
       row.status = "expiring"; row.exp = m.exp; row.days = daysBetween(today, m.exp);
       row.sourceUrl = m.source_url || null;
+      if (m.no_replacement) row.noReplacement = m.note || "the vendor's page names no replacement model";
       if (m.source_url && m.replacement) {
         row.replacement = m.replacement; row.replacementId = m.replacement_id || null;
         const rm = row.replacementId && models.get(row.replacementId);
@@ -273,7 +274,7 @@ export function textReport(j, { guard, files, today }) {
     L.push("", `Is a cheaper model good enough for your task? From your production logs (no labels needed):`, `  ${logsLine(null)}`, `or on rows you wrote (input,expected):`, `  ${runLine("<the model you use>")}`);
     const w = waveLines(guard, [], today);
     if (w.length) L.push("", ...w);
-    L.push("", `Shutdown dates and how the scan works: https://clearbar.grain64.com/guard/?utm_source=scan`);
+    L.push("", `Shutdown dates and how the scan works: https://grain64.com/clearbar/guard/?utm_source=scan`);
     return L.join("\n");
   }
   const exp = j.rows.filter((r) => r.status === "expiring").sort((a, b) => a.exp.localeCompare(b.exp) || a.id.localeCompare(b.id));
@@ -286,6 +287,7 @@ export function textReport(j, { guard, files, today }) {
     for (const r of exp) {
       L.push(`  ${r.id}  ${when(r)}  at ${at(r.where)}`);
       if (r.replacement) L.push(`      vendor replacement: ${r.replacement}${r.replacementId && r.replacementId.split("/")[1] !== r.replacement ? ` (OpenRouter id ${r.replacementId})` : ""}${r.replacementPrice ? `, list price ${priceTxt(r.replacementPrice)} (was $${g6(r.price.in)} / $${g6(r.price.out)})` : ""}`);
+      else if (r.noReplacement) L.push(`      vendor replacement: no other model named. ${r.noReplacement}`);
       else L.push(`      vendor replacement: not on file; check the vendor's page`);
       const rs = r.replacementId && !r.beaten && !r.verdict ? replacementSummary(guard, r) : null;
       if (rs) L.push(`      ${rs.text}${rs.url ? `: ${rs.url}` : ""}`);
@@ -327,7 +329,7 @@ export function textReport(j, { guard, files, today }) {
   if (j.groups.length) L.push("", actionLine("scan"));
   const w = waveLines(guard, j.rows, today);
   if (w.length) L.push("", ...w);
-  L.push("", `Guide: ${REPO}?utm_source=scan&utm_campaign=scan · all dates: https://clearbar.grain64.com/guard/?utm_source=scan`);
+  L.push("", `Guide: ${REPO}?utm_source=scan&utm_campaign=scan · all dates: https://grain64.com/clearbar/guard/?utm_source=scan`);
   return L.join("\n");
 }
 
@@ -350,6 +352,7 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
       if (r.status === "expiring") {
         status = r.days < 0 ? `**retired on ${r.exp}**` : r.days === 0 ? `**shuts down today (${r.exp})**` : `**expires ${r.exp} (${r.days} day${r.days !== 1 ? "s" : ""})**`;
         if (!r.sourceUrl) status += " · date not confirmed on a vendor page; check the vendor's page";
+        else if (r.noReplacement && !r.replacement) status += ` · vendor names no replacement: ${r.noReplacement} · [vendor page](${r.sourceUrl})`;
         else status += (r.replacement ? ` · vendor replacement: \`${r.replacement}\`${r.replacementPrice ? ` ($${g6(r.replacementPrice.in)} / $${g6(r.replacementPrice.out)} per Mtok in/out)` : ""}` : "") + ` · [vendor page](${r.sourceUrl})`;
       } else if (r.status === "retired") status = "retired";
       let ev;
@@ -396,7 +399,7 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
   L.push("");
   const age = daysBetween(listDate, today);
   if (age > 7) L.push(`> Data of ${listDate} is ${age} days old: the guard's price list is refreshed weekly, so a newer copy may be pending at ${dataUrl}.`, "");
-  L.push(`Verdicts priced ${guard.verdicts_priced_at} on public datasets, retries and failed attempts counted. Re-run one on your own examples: https://clearbar.grain64.com/${UTM}`);
+  L.push(`Verdicts priced ${guard.verdicts_priced_at} on public datasets, retries and failed attempts counted. Re-run one on your own examples: https://grain64.com/clearbar/${UTM}`);
   return L.join("\n") + "\n";
 }
 
@@ -404,13 +407,13 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
 export function jsonReport(j, { guard, files, today }) {
   return JSON.stringify({
     schema: "clearbar.scan.v1", today, guard_data: guard.price_list.date, files, counts: j.counts,
-    ids: j.rows.map((r) => ({ id: r.id, status: r.status, shutdown: r.exp, days_left: r.days, replacement: r.replacement, replacement_id: r.replacementId, source_url: r.sourceUrl, where: r.where })),
+    ids: j.rows.map((r) => ({ id: r.id, status: r.status, shutdown: r.exp, days_left: r.days, replacement: r.replacement, replacement_id: r.replacementId, ...(r.noReplacement ? { vendor_names_no_replacement: true } : {}), source_url: r.sourceUrl, where: r.where })),
     commands: j.groups.map((g) => ({ ids: g.ids, baseline: g.baseline, logs: groupLogsLine(g), run: groupRunLines(g)[0], runs: groupRunLines(g), try: groupExampleLine(g) })),
   }, null, 2);
 }
 
 // ---- 5. The command ----
-// R CHE-515 item 2: the fetch says it is a scan (via=scan from a terminal, via=action from the GitHub Action) and which
+// the fetch says it is a scan (via=scan from a terminal, via=action from the GitHub Action) and which
 // release made it, so the site can count scan runs. Nothing else leaves the machine: no code, path, id or repo name.
 export function guardRequest(src, via = "scan") {
   const u = new URL(src);
@@ -485,7 +488,7 @@ export async function scan(args, { out = (s) => process.stdout.write(s + "\n"), 
     }
   }
   const flag = (k) => args[k] === true || String(args[k] || "").toLowerCase() === "true";
-  // R CHE-515 item 4: --fail-within <days> fails the build while any found id shuts down within that many days (or already has).
+  // --fail-within <days> fails the build while any found id shuts down within that many days (or already has).
   if (within != null) {
     const soon = j.rows.filter((r) => r.status === "expiring" && r.days <= within).sort((a, b) => a.days - b.days || a.id.localeCompare(b.id));
     if (soon.length) {

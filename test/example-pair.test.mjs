@@ -1,4 +1,4 @@
-// CHE-538 item 1: the documented "try it" pair, `run --logs --example --fake` then `rescore --example`, works from an
+// the documented "try it" pair, `run --logs --example --fake` then `rescore --example`, works from an
 // empty folder even when the live OpenRouter list differs from the models the bundled decisions name.
 import test from "node:test";
 import assert from "node:assert/strict";
