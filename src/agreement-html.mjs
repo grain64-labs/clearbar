@@ -1,11 +1,11 @@
-// M10 part 2: clearbar-report.html for a log run with no decisions yet (mode "agreement"). Self-contained.
-// M10 part 4: a small inline script adds a keep/flip choice per row and "Save decisions" (downloads clearbar-labels.json
+// clearbar-report.html for a log run with no decisions yet (mode "agreement"). Self-contained.
+// a small inline script adds a keep/flip choice per row and "Save decisions" (downloads clearbar-labels.json
 // for `clearbar rescore`). With no script the page still reads in full; the choices simply do not show.
 // It says how often each candidate gives the same answer as the logged model and lists the rows where any differs.
 // It never claims a candidate is as good or names a switch: that needs decisions on those rows (mode "labelled").
 import { pricesOf, baselinePriceWords } from "./price-note.mjs";
-import { nextStep, rescoreCommand, agreementShareLine } from "./agreement.mjs";
-import { pc, usd, DOCS_URL, TEAM_WATCH_URL } from "./verdict.mjs";
+import { nextStep, rescoreCommand } from "./agreement.mjs";
+import { pc, usd, DOCS_URL } from "./verdict.mjs";
 
 /** A row's summary opens with the user message's first 60 characters, so rows can be scanned before opening. */
 export const snippet = (s, n = 60) => { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s ? (s.length > n ? s.slice(0, n - 1) + "…" : s) : "(no user message)"; };
@@ -44,7 +44,7 @@ var rows=[].slice.call(document.querySelectorAll("details[data-row]"));
 var need=rows.filter(function(r){return r.dataset.required==="1"}).length;
 rows.forEach(function(r){r.querySelector(".decide").hidden=false;});
 var bar=document.getElementById("bar");bar.hidden=false;
-// M10 pass 1 item 4: the bar sits below a scrolling page, never over a row's controls.
+// the bar sits below a scrolling page, never over a row's controls.
 var sc=document.createElement("div");sc.className="scroll";var m=document.querySelector("main");m.parentNode.insertBefore(sc,m);sc.appendChild(m);document.body.appendChild(bar);document.documentElement.classList.add("has-bar");
 var hp=document.createElement("p");hp.className="meta barhelp-page";hp.innerHTML=bar.querySelector(".barhelp .meta").innerHTML;if(rows[0])rows[0].parentNode.insertBefore(hp,rows[0]);
 function pick(r){var x=r.querySelector("input[type=radio]:checked");return x?x.value:null;}
@@ -118,7 +118,6 @@ ${rows ? `<div class="bar" id="bar" hidden><button type="button" id="openall">Op
 <h2>How this was measured</h2>
 <p>Each logged conversation was sent as-is, up to the logged reply, to every candidate at temperature ${result.temperature}. The logged reply is the reference: a short label is compared after normalising case and punctuation, JSON field by field. An empty reply, or a reply that is not JSON when the reference is JSON, is retried up to ${result.retries} times and every try is paid for and counted. Agreement intervals are Wilson 95% intervals. Cost per 1,000 tasks is the total cost of all tries over the rows run; your current model's cost is its logged token usage ${baselinePriceWords(result)}.</p>
 <p>Agreement is not correctness. Once every row above has a decision, the rescore compares each candidate with your current model on the rows where one was right and the other wrong (a one-sided paired test), and only then says whether a switch holds.</p>
-${shareFile ? `<p class="share"><b>${esc(agreementShareLine(result))}</b>${result.verdict && result.verdict.too_few_rows ? "" : ": one link with the switch verdict, the table and the models' replies on the rows shown (inputs only with --with-inputs; never your key)."} To have it re-checked every month when prices or models change: <a href="${TEAM_WATCH_URL}">Team Watch</a>, $29 per month per team (waitlist only, no payment taken; the CLI stays free).</p>` : ""}
 <footer>report by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
 </main></body></html>
 `;

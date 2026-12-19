@@ -1,4 +1,4 @@
-// M10 part 2: what a log run may claim before anyone has labelled a row (ROADMAP M10).
+// what a log run may claim before anyone has labelled a row.
 // With the logged reply as the reference, a "pass" only means "gave the same answer as your current model". So the
 // result is rewritten to mode "agreement": per candidate, how often it agrees (paired, with a 95% lower bound) and the
 // rows where it differs. It never says "not worse", never names a switch and never prices a saving on the bill: those
@@ -20,17 +20,6 @@ export function nextStep(r, bill = null) {
   if (r.verdict && r.verdict.too_few_rows) return { text: `${head} What this run lacks is rows, not decisions.`, command: null };
   const o = r.decisions_optional;
   return { text: `${head}${o ? ` ${o} row${o === 1 ? "" : "s"} where another candidate differs can also be decided in the report (optional).` : ""} For the switch verdict, run:`, command: rescoreCommand(bill, { labels: false }) };
-}
-
-/** an agreement result is not a verdict a manager can act on, so the CLI does not invite sharing it
- *  as is. The share line comes after the step that makes it a verdict: decide and rescore (rescore writes clearbar-labelled.json,
- *  which `clearbar share clearbar-labelled.json` sends), or export more rows when there are too few. */
-export function agreementShareLine(r) {
-  const share = "clearbar share clearbar-labelled.json";
-  if (r.verdict && r.verdict.too_few_rows) return "Export more logged calls and run again before you share: a first look is not a verdict to forward.";
-  const n = r.decisions_needed || 0;
-  if (n > 0) return `Decide the ${n} row${n === 1 ? "" : "s"} and rescore, then share: ${share}`;
-  return `Rescore, then share: ${share}`;
 }
 
 /** Under the rows a match needs (the labelled path's rule), one line every surface carries, and no saving is headlined. */
@@ -68,7 +57,7 @@ export function agreementResult(result, { rows, cell }) {
   }
   const models = result.models.map((m) => {
     if (m.is_baseline) return { ...m, paired: null, agreement: null, cost_per_1k_tasks: per1k(m) };
-    const differs = (result.failed_rows[m.model] || []).length;
+    const differs = (result.failed_rows?.[m.model] || []).length;
     return {
       ...m,
       // a "success" here is agreement with the logged reply, not a checked right answer
@@ -98,7 +87,7 @@ export function agreementResult(result, { rows, cell }) {
         too_few_rows: lead.agreement.rows < minRowsToMatch(result.margin ?? 0.05) ? tooFewLogRowsLine(lead.agreement.rows, result.margin ?? 0.05) : null,
       }
     : { kind: "agreement", model: null, line: "No candidate finished a row." };
-  // M10 pass 1 item 2: a decision is required only on rows where the lead differs (the cheapest candidate
+  // a decision is required only on rows where the lead differs (the cheapest candidate
   // that meets the bar on agreement, or the closest when none does): its paired test depends on those rows alone.
   // Rows where only another candidate differs are listed and may be decided; rescore scores each other candidate
   // whose differing rows are all decided, and lists the rest as agreement only.
@@ -119,7 +108,7 @@ export function agreementResult(result, { rows, cell }) {
   };
 }
 
-/** "4 decisions settle X; 43 more would also score the others." (M10 pass 1 item 2) */
+/** "4 decisions settle X; 43 more would also score the others." */
 export const decisionsLine = (r) => {
   const n = r.decisions_needed, o = r.decisions_optional;
   if (!r.decisions_lead) return "";
@@ -164,6 +153,5 @@ export function agreementTerminal(result, { simulated = false, files = null, bil
   if (step.command) L.push(`    ${step.command}`);
   if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
   L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);
-  if (files && /\.json$/.test(files.json)) L.push(agreementShareLine(result));
   return L.join("\n");
 }

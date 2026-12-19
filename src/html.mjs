@@ -1,7 +1,7 @@
 // clearbar-report.html: one self-contained file (no script, no external request) a buyer can open, keep
 // or send to a colleague. Every number comes from the engine's result and summarize().
 import { pricesOf } from "./price-note.mjs";
-import { pairedLine, pc, usd, money, dollars, DOCS_URL, goneLines, costUnit, BILL_HINT, shareLine, TEAM_WATCH_URL } from "./verdict.mjs";
+import { pairedLine, pc, usd, money, dollars, DOCS_URL, goneLines, costUnit, BILL_HINT } from "./verdict.mjs";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -21,10 +21,15 @@ details{border:1px solid var(--line);border-radius:6px;margin:8px 0;padding:8px 
 .share{margin-top:28px;padding:10px 12px;border:1px solid var(--line);border-radius:8px}footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);color:var(--mute);font-size:13px}a{color:#1d4ed8}
 @media (max-width:640px){table{font-size:12px}th,td{padding:5px}}`;
 
-/** M10 pass 4 item 3: a logged baseline was never called here: its latency is the log's, or "logged, not measured". */
+/** a logged baseline was never called here: its latency is the log's, or "logged, not measured". */
 export const latencyCell = (m) => m.latency_source === "not_measured" || (m.latency_p50_ms == null && m.latency_source)
   ? "logged, not measured"
   : `${m.latency_p50_ms ?? "-"} / ${m.latency_p95_ms ?? "-"} ms${m.latency_source === "logged" ? '<br><span class="meta">from the log</span>' : ""}`;
+
+// Stored results (the demo) may carry only the shown failures and no failed_rows: fall back to those rows.
+function failedIds(result, model) {
+  return result.failed_rows?.[model] || (result.failures?.[model] || []).map((f) => f.row);
+}
 
 export function html(result, sum, { simulated = false, modeNote = null, billHint = false, shareFile = "clearbar-result.json" } = {}) {
   const b = sum.base, p = sum.pick, u = costUnit(result);
@@ -51,12 +56,14 @@ ${sum.monthly ? `<p>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a mon
   const open = sum.unsettled.length ? `<h2>Not settled yet</h2>${sum.unsettled.map((u) => `<p>${esc(u.text)}</p>`).join("")}` : "";
 
   const fails = sorted.map((m) => {
-    const list = result.failures[m.model] || [];
-    const total = (result.failed_rows[m.model] || []).length;
+    const list = result.failures?.[m.model] || [];
+    const ids = failedIds(result, m.model);
+    // The stored demo keeps only the first failures per model: the count is cells minus successes, never the stored list's length.
+    const total = Math.max(ids.length, (m.cells || 0) - (m.successes || 0));
     if (!total) return `<details><summary><code>${esc(m.model)}</code>: no failed rows</summary></details>`;
     const items = list.map((f) => `<div class="fail"><div class="k">row ${esc(f.row)} · ${esc(f.outcome)}${f.attempts > 1 ? " after " + f.attempts + " tries" : ""}${f.reason ? " · " + esc(f.reason) : ""}</div>
 <div class="k">input</div><pre>${esc(f.input)}</pre><div class="k">expected</div><pre>${esc(f.expected)}</pre><div class="k">got</div><pre>${esc(f.got || "(empty)")}</pre></div>`).join("");
-    const more = total > list.length ? `<p class="meta">Showing ${list.length} of ${total}. All failed row ids: ${esc(result.failed_rows[m.model].join(", "))}</p>` : "";
+    const more = total > list.length ? `<p class="meta">Showing ${list.length} of ${total}.${ids.length === total ? " All failed row ids: " + esc(ids.join(", ")) : ""}</p>` : "";
     return `<details${m === p || m.is_baseline ? " open" : ""}><summary><code>${esc(m.model)}</code>: ${total} failed row${total === 1 ? "" : "s"}</summary>${items}${more}</details>`;
   }).join("\n");
 
@@ -78,7 +85,6 @@ ${fails}
 <h2>How this was decided</h2>
 <p>Each model answered every row with the same prompt at temperature ${result.temperature}. An empty reply, or a reply that is not JSON when the row asks for JSON, is retried up to ${result.retries} times and every try is paid for and counted; a wrong answer is final. A candidate is recommended only if its pass rate meets your bar and a one-sided paired score test (Tango's, on the rows each model got right and the other got wrong, out of all rows both ran) shows it is not worse than the baseline by more than ${Math.round((result.margin ?? 0.05) * 1000) / 10} points (test at the 5% level). Pass-rate intervals are Wilson 95% intervals. Cost per successful task is the total cost of all tries divided by the rows passed; the retry tax is the share of that cost spent on second and later tries. Latency is per row, all tries included.</p>
 ${result.system_prompt ? `<details><summary>The prompt</summary><pre>${esc(result.system_prompt)}</pre></details>` : ""}
-${shareFile ? `<p class="share"><b>${esc(shareLine(shareFile))}</b>: one link with this verdict, the table and the models' replies on the rows shown (inputs only with --with-inputs; never your key). To have it re-checked every month when prices or models change: <a href="${TEAM_WATCH_URL}">Team Watch</a>, $29 per month per team (waitlist only, no payment taken; the CLI stays free).</p>` : ""}
 <footer>verdict by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
 </main></body></html>
 `;

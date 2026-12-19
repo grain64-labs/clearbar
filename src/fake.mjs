@@ -12,10 +12,10 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The fake serves the sentiment verdict's models: every one of them passes, so a --fake run shows a switch.
-export const DEMO_FILE = resolve(here, "../demo/amazon-sentiment.json");
+export const DEMO_FILE = resolve(here, "../demo/amazon-sentiment.jsonl");
 /** The stored verdicts `clearbar demo` can print; the first is the default. */
 export const DEMOS = {
-  banking77: resolve(here, "../demo/banking77-intent.json"),
+  banking77: resolve(here, "../demo/banking77-intent.jsonl"),
   sentiment: DEMO_FILE,
 };
 
@@ -96,7 +96,7 @@ export function makeFakeTransport(rows, models = fakeModels()) {
   for (const r of rows) if (!byInput.has(keyOf(r))) byInput.set(keyOf(r), r);
   const tries = new Map();
   return async ({ model, messages }) => {
-    // M10: the same-answer judge, simulated as an exact comparison of the two replies
+    // the same-answer judge, simulated as an exact comparison of the two replies
     if (/^You compare two replies to the same request\./.test(messages[0].content)) {
       const m = /\n\nReference reply:\n([\s\S]*)\n\nCandidate reply:\n([\s\S]*)$/.exec(messages[1].content);
       const text = m && m[1].trim() === m[2].trim() ? "PASS" : "FAIL";

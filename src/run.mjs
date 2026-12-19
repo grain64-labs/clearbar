@@ -16,11 +16,11 @@ import { agreementResult, agreementTerminal } from "./agreement.mjs";
 import { agreementHtml } from "./agreement-html.mjs";
 import { prepareTextRows, defaultJudge, offListModel } from "./logs-judge.mjs";
 import { offListPriceFields, baselinePriceWords } from "./price-note.mjs";
-import { loadGuard, GUARD_URL } from "./scan.mjs";
+import { loadGuard, GUARD_URL } from "./guard.mjs";
 import { rescoreBlock } from "./rescore.mjs";
 
 export class UsageError extends Error {}
-/** the baseline is already the cheapest current model (exit 3): nothing to test, which the Action reports as Keep. */
+/** the baseline is already the cheapest current model (exit 3): nothing to test, which a CI wrapper can report as Keep. */
 export class NothingCheaperError extends UsageError {}
 
 const num = (v, name, lo, hi) => {
@@ -36,9 +36,9 @@ export function openRouterBase(override) {
   return override.replace(/\/$/, "");
 }
 
-// --example: the bundled rows (200 product reviews, sentiment) and their prompt, so a first run needs no file of your own.
+// --example: the bundled rows (100 product reviews, sentiment) and their prompt, so a first run needs no file of your own.
 export const EXAMPLE = { data: new URL("../examples/pairs.csv", import.meta.url), prompt: new URL("../examples/prompt.txt", import.meta.url), logs: new URL("../examples/logs-200.jsonl", import.meta.url) };
-/** The candidates `run --logs --example` runs when none are named: the models examples/logs-200.labels.json decides on. */
+/** The candidates `run --logs --example` runs when none are named: the models examples/logs-200.labels.jsonl decides on. */
 export const EXAMPLE_LOGS_CANDIDATES = ["deepseek/deepseek-v4.1-flash", "anthropic/claude-haiku-5.5", "openai/gpt-6-luna", "mistralai/mistral-small-2603", "meta-llama/llama-4-maverick", "mistralai/mistral-large-4-0"];
 
 export const EXAMPLE_COMMAND = "npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline openai/gpt-6.1-sol --candidates auto --bill 500/mo";
@@ -64,7 +64,7 @@ export function readPrompt(value, cwd, err = () => {}) {
 }
 
 export async function run(args, { env, out = (s) => process.stdout.write(s + "\n"), err = (s) => process.stderr.write(s + "\n"), cwd = process.cwd(), now } = {}) {
-  // M10 part 7: `run --logs --example` is the bundled 200-call chat log, so the proof works from npx in an empty folder.
+  // `run --logs --example` is the bundled 200-call chat log, so the proof works from npx in an empty folder.
   // With no --candidates it runs the fixed EXAMPLE_LOGS_CANDIDATES (not today's auto pick), so `rescore --example`'s
   // bundled decisions name the same models whatever the live list says.
   let exampleLogs = false;
@@ -77,11 +77,11 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   if (args.example) {
     if ((args.data && args.data !== true) || (args.prompt && args.prompt !== true)) throw new UsageError("--example brings its own rows and prompt: drop --data and --prompt, or drop --example");
     args = { ...args, data: fileURLToPath(EXAMPLE.data), prompt: fileURLToPath(EXAMPLE.prompt), title: args.title || "Example rows: product-review sentiment" };
-    err("--example: 200 bundled product reviews (positive or negative) and their prompt. Your own rows: --data pairs.csv --prompt prompt.txt");
+    err("--example: 100 bundled product reviews (positive or negative) and their prompt. Your own rows: --data pairs.csv --prompt prompt.txt");
   }
   // the first improvised command works or says the one line to type. `clearbar run t.csv` takes the
   // path as --data (a second bare word as --prompt); a missing flag names itself and prints the example command.
-  // M10: --logs export.jsonl replaces --data, --prompt and (when the log names it) --baseline.
+  // --logs export.jsonl replaces --data, --prompt and (when the log names it) --baseline.
   if (args.logs === true) throw new UsageError("--logs needs your export file: clearbar run --logs export.jsonl --candidates auto --bill 500/mo\n  No export yet? Try the bundled one: clearbar run --logs --example --fake");
   const logMode = !!args.logs;
   if (logMode && ((args.data && args.data !== true) || (args.prompt && args.prompt !== true) || args.example)) throw new UsageError("--logs brings its own conversations and prompts: drop --data, --prompt and --example");
@@ -91,7 +91,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   if (!logMode) for (const k of ["data", "prompt", "baseline"]) if (!args[k] || args[k] === true) throw new UsageError(missingLine(k));
   if (args.baseline === true) throw new UsageError(missingLine("baseline"));
   const simulated = !!args.fake;
-  // A simulated run may fix its clock (the Action's golden test): CLEARBAR_FAKE_NOW, never honoured with a key.
+  // A simulated run may fix its clock (a golden test): CLEARBAR_FAKE_NOW, never honoured with a key.
   if (simulated && env.CLEARBAR_FAKE_NOW && !now) { const t = new Date(env.CLEARBAR_FAKE_NOW); if (!Number.isNaN(t.getTime())) now = () => t; }
   const bar = num(args.bar ?? 0.9, "bar", 0, 1);
   const margin = num(args.margin ?? 0.05, "margin", 0.001, 0.5);
@@ -176,7 +176,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     else err(`candidates: the example's fixed set (${exampleSet.join(", ")})`);
   }
   const cand = exampleSet ? exampleSet.join(",") : args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
-  // "auto" alone, a list of ids, or both: "openai/gpt-6.1-sol,auto" (scan's logs line: the replacement plus cheaper ones).
+  // "auto" alone, a list of ids, or both: "openai/gpt-6.1-sol,auto" (a replacement plus cheaper ones).
   const named = cand.split(",").map((s) => s.trim()).filter(Boolean);
   const withAuto = named.includes("auto");
   candidates = named.filter((c) => c !== "auto" && c !== baseline);
@@ -213,13 +213,13 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   mkdirSync(dir, { recursive: true });
   const checkpoint = join(dir, simulated ? "cells-simulated.jsonl" : "cells.jsonl");
   const transport = simulated ? makeFakeTransport(data.rows, models) : makeOpenRouterTransport(key, { base, title: "Clearbar CLI" });
-  // M10 part 3: free-text logged replies need the same-answer judge, checked first without labels; else not judged.
+  // free-text logged replies need the same-answer judge, checked first without labels; else not judged.
   let calibration;
   if (logMode) {
     let judgeModel = args.judge && args.judge !== true ? String(args.judge) : baseline;
     const hasText = data.rows.some((r) => r.ref_kind === "text");
     if (hasText && (!args.judge || args.judge === true)) {
-      // M10 pass 1 item 3: a logged model with a shutdown date does not judge; its vendor replacement does.
+      // a logged model with a shutdown date does not judge; its vendor replacement does.
       await getGuard();
       if (guardErr) err(`note: the shutdown dates (${guardSrc}) could not be read (${guardErr}); ${baseline} judges the free-text rows. --judge <id> picks another.`);
       const dj = defaultJudge(baseline, guard, callable);
@@ -253,7 +253,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     if (tenth > shown) { shown = tenth; err(`  ${m[1]}/${m[2]} ${logMode ? "answers" : "calls"} done${simulated ? "" : ", $" + m[3] + " spent this run"}`); }
   };
   const r = await runResumable({ config, rows: data.rows, apiKey: key, transport, prices, checkpoint, cap, concurrency, log, now, calibration });
-  // M9 pass 3 item 4: a simulated run paid for nothing, so its cache line says only where the calls came from.
+  // a simulated run paid for nothing, so its cache line says only where the calls came from.
   if (r.resumedCells) err(`${r.resumedCells} of ${cachedCells} ${logMode ? "answers" : "calls"} reused from .clearbar/${simulated ? "" : " (paid for earlier, not paid again)"}`);
   if (r.status === "estimate_exceeds_cap") {
     throw new UsageError(`a probe of the first rows puts the whole run at about $${r.estimate_usd ?? "?"}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
@@ -263,12 +263,12 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   if (simulated) result.price_snapshot_at = offline ? fakePriceDate() : listedAt;
   const files = { html: String(args.report || "clearbar-report.html"), json: String(args.json || "clearbar-result.json") };
   if (logMode) {
-    // M10 part 2: with no decisions yet, a log run reports agreement only (no switch, no "as good", no bill saving).
+    // with no decisions yet, a log run reports agreement only (no switch, no "as good", no bill saving).
     const cache = loadCheckpoint(checkpoint);
     const cell = (m, row) => cache.get(cellKey(config, m, row));
     const agreed = agreementResult(result, { rows: data.rows, cell });
     if (offList) Object.assign(agreed, offListPriceFields(offList, guard));
-    // M10 part 4: what `clearbar rescore --labels` needs, so it runs with no cache, no key and no call.
+    // what `clearbar rescore --labels` needs, so it runs with no cache, no key and no call.
     agreed.rescore = rescoreBlock({ config, rows: data.rows, models: [baseline, ...candidates], prices, cell });
     const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, logs: { rows: data.rows.length, usage_read: data.rows.filter((r) => r.ref_usage).length, skipped: data.skipped }, ...(bill ? { bill_per_month: bill } : {}), ...(volume ? { volume_per_month: volume } : {}) } };
     writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");

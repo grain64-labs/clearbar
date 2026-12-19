@@ -1,4 +1,4 @@
-// M10 part 4: `clearbar rescore --labels clearbar-labels.json`. Turns an agreement run (mode "agreement") into a
+// `clearbar rescore --labels clearbar-labels.json`. Turns an agreement run (mode "agreement") into a
 // labelled verdict (mode "labelled") from the buyer's decisions on the rows where answers differed. No key, no model
 // call: everything it needs is in the run's clearbar-result.json (its "rescore" block).
 //
@@ -15,7 +15,7 @@ import { resolve, join, basename } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 /** The decisions for the bundled log (`run --logs --example`), from BANKING77's own labels. */
-export const EXAMPLE_LABELS = fileURLToPath(new URL("../examples/logs-200.labels.json", import.meta.url));
+export const EXAMPLE_LABELS = fileURLToPath(new URL("../examples/logs-200.labels.jsonl", import.meta.url));
 import { buildResult } from "../lib/report.mjs";
 import { summarize, terminal, parseVolume, parseBill, DOCS_URL } from "./verdict.mjs";
 import { html } from "./html.mjs";
@@ -25,7 +25,7 @@ export class RescoreError extends Error {}
 /** Where the report's "Save decisions" lands: the browser's downloads folder (CLEARBAR_DOWNLOADS overrides, for tests). */
 export const downloadsDir = (env = process.env) => env.CLEARBAR_DOWNLOADS || join(homedir(), "Downloads");
 
-/** Does a decisions file belong to this run? Stamped files (report v22+) must carry its ran_at; older ones must name
+/** Does a decisions file belong to this run? Stamped files must carry its ran_at; older ones must name
  *  only rows of this run. */
 export function labelsMatch(labels, result) {
   if (!labels || typeof labels !== "object" || !labels.decisions || typeof labels.decisions !== "object") return false;
@@ -104,7 +104,7 @@ export function relabel(cells, decisions, baseline) {
     else if (d && d.right.includes(c.model)) success = true;
     else if (c.success) success = d ? d.reference_right : true; // same answer as your current model
     else success = false; // differs, and not marked right
-    // M10 pass 4 item 2: on a row the buyer marked wrong, the reason says so (the scorer's "equals <logged answer>
+    // on a row the buyer marked wrong, the reason says so (the scorer's "equals <logged answer>
     // failed" would name the answer they rejected as the expected one).
     let reason = c.reason;
     if (!success && d && !d.reference_right && c.outcome !== "invalid" && c.outcome !== "error" && c.outcome !== "unjudged") {
@@ -114,7 +114,7 @@ export function relabel(cells, decisions, baseline) {
   });
 }
 
-/** M10 pass 4 item 2: a row the buyer marked wrong shows as expected the answer they ticked right, else "not '<logged>'". */
+/** a row the buyer marked wrong shows as expected the answer they ticked right, else "not '<logged>'". */
 export function relabelRows(rows, cells, decisions) {
   return rows.map((r) => {
     const d = decisions.get(r.id);
@@ -134,7 +134,7 @@ export function labelledResult(result, labels) {
   const missing = result.disagreements.filter((d) => d.required && !decisions.has(d.row)).map((d) => d.row);
   if (missing.length) return { missing, unknown, otherModels };
   const { config, prices, rows, cells } = result.rescore;
-  // M10 pass 1 item 2: score each candidate whose differing rows are all decided; the rest stay agreement only.
+  // score each candidate whose differing rows are all decided; the rest stay agreement only.
   const undecidedFor = (m) => result.disagreements.filter((d) => !decisions.has(d.row) && d.answers.some((a) => a.model === m && !a.agrees)).length;
   const notDecided = config.candidates.map((m) => ({ model: m, undecided: undecidedFor(m) })).filter((x) => x.undecided > 0);
   const scored = config.candidates.filter((m) => !notDecided.some((x) => x.model === m));
@@ -207,7 +207,7 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   const sum = summarize(labelled, { volume, bill });
   const simulated = !!(result.clearbar && result.clearbar.simulated);
   const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-labelled-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-labelled.json") };
-  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.json" : labelsFile, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
+  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.jsonl" : labelsFile, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
   writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, billHint: true, shareFile: files.json, modeNote: labelled.mode_note + (labelled.not_scored_line ? ` ${labelled.not_scored_line}.` : "") }));
   out(`MODE: labelled (${labelled.mode_line})\n`);

@@ -1,4 +1,4 @@
-// M10 part 3: free-text rows of a log run. Labels and JSON are compared directly; a longer free-text reply needs a
+// free-text rows of a log run. Labels and JSON are compared directly; a longer free-text reply needs a
 // judge ("same answer as the logged reply?"). The judge (default: the logged model itself) must first pass the
 // label-free check in lib/judge.mjs. If it does not, or there are too few free-text rows to check it, those rows are
 // not judged: they are left out of the run and counted, never scored by a guess.
@@ -29,7 +29,7 @@ export async function prepareTextRows({ rows, judgeModel, transport, cache = new
 }
 
 /**
- * M10 pass 1 item 3: the default judge is the logged model, unless the guard data gives it a shutdown date
+ * the default judge is the logged model, unless the guard data gives it a shutdown date
  * and a replacement on the list. Then the replacement judges, so a late run still grades its free-text rows.
  * guard: a clearbar.guard.v1 object (or null); ids: the OpenRouter ids on the list. Returns { model, why|null }.
  */
@@ -43,13 +43,13 @@ export function defaultJudge(baseline, guard, ids) {
 }
 
 /**
- * M10 pass 1 (found while building): after a shutdown the logged model may leave the OpenRouter list, though log mode
+ * after a shutdown the logged model may leave the OpenRouter list, though log mode
  * never calls it. The guard data keeps its last listed price (in/out per million tokens), which is all a log run needs.
  * Returns a model-list entry for it, or null when the guard data does not know it.
  */
 export function offListModel(name, guard, resolve) {
   if (!guard || !name) return null;
-  // retired_models (build-guard) holds the last listed row of each model gone from the list; `retired` is ids only.
+  // retired_models holds the last listed row of each model gone from the list; `retired` is ids only.
   const all = [...(Array.isArray(guard.models) ? guard.models : []), ...(Array.isArray(guard.retired_models) ? guard.retired_models : []), ...(Array.isArray(guard.retired) ? guard.retired.filter((x) => x && typeof x === "object") : [])];
   const m = all.find((x) => x && (x.id === name || x.c === name)) || all.find((x) => x && x.id && resolve(name, new Set([x.id])) === x.id);
   if (!m || !Number.isFinite(Number(m.in)) || !Number.isFinite(Number(m.out)) || m.in == null || m.out == null) return null;

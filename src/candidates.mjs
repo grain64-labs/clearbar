@@ -1,5 +1,5 @@
-// `--candidates auto`: the one candidate rule, shared by the CLI, the web app's planner (api/src/lib/candidates.js is
-// a generated copy) and the verdict pages' newcomer lists (M9 pass 3 item 1).
+// `--candidates auto`: the one candidate rule, used by `clearbar run`,
+// with data rows or with logs.
 //
 // The rule, printed with every pick so nobody has to guess:
 //   1. The pool: current general text models on the live OpenRouter list that cost less than the baseline. Not in the

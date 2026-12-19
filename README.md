@@ -61,44 +61,6 @@ VERDICT: switch to openai/gpt-6.1-terra.
 
 All stored results, one row per task and model with cost per successful task and the date of the run, are also a dataset: https://huggingface.co/datasets/grain64-labs/clearbar-llm-cost-per-success (CC BY 4.0).
 
-## Is a model you pin shutting down? `clearbar scan`
-
-OpenAI retires gpt-4o-mini, gpt-4o, gpt-4.1 and gpt-4.1-mini on 2027-01-14 (replacement gpt-6-luna): https://grain64.com/clearbar/guard/openai-2027-01-14/
-
-Which model cheaper than gpt-6-luna still passes, per retiring id, from stored paired verdicts on public tasks: [gpt-4o-mini](https://grain64.com/clearbar/switch/gpt-4o-mini/) · [gpt-4o](https://grain64.com/clearbar/switch/gpt-4o/) · [gpt-4.1](https://grain64.com/clearbar/switch/gpt-4.1/) · [gpt-4.1-mini](https://grain64.com/clearbar/switch/gpt-4.1-mini/) · [all retiring models](https://grain64.com/clearbar/switch/)
-
-```bash
-npx github:grain64-labs/clearbar scan
-```
-
-Run it in your repository root. It lists every pinned model id with an announced shutdown: where it is pinned (file and line), the date and the days left, the vendor's replacement and the vendor's page. Then, for each replacement, it prints two commands that test it against cheaper models on your own task. The first needs no labels, only your production logs; the second takes rows you wrote:
-
-```bash
-npx github:grain64-labs/clearbar run --logs export.jsonl --candidates <replacement id>,auto --bill 500/mo
-npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt --baseline <replacement id> --candidates auto
-```
-
-No key, no model call: it reads one public file, https://clearbar.grain64.com/guard/v1.json, and nothing from your repository leaves your machine. `--format json` for scripts; `--fail-within 30` exits 1 while any pinned id shuts down within 30 days, so a weekly job warns you before the date. No rows yet? `npx github:grain64-labs/clearbar run --example --baseline <replacement id> --fake` shows the report on the bundled example rows, simulated, at no cost.
-
-The same scan runs in CI on every pull request and once a week, with the result in the job summary. `fail-within: 30` fails the job a month before a pinned model shuts down:
-
-```yaml
-# .github/workflows/clearbar-scan.yml
-on:
-  pull_request:
-  schedule:
-    - cron: "0 7 * * 1" # Mondays 07:00 UTC
-  workflow_dispatch:
-jobs:
-  guard:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar@v36
-        with:
-          fail-within: 30 # fail the job while a pinned id shuts down within 30 days (or already has)
-```
-
 ## Run it on your own rows
 
 ```bash
@@ -168,121 +130,6 @@ npx github:grain64-labs/clearbar rescore --example
 
 Run the second line in the same folder, after the first: it scores the run the first one wrote. With `--fake`, the example runs the same six candidates at their stored prices, so the bundled decisions match them. With a key it runs those of the six that today's list still carries, at today's prices, and `rescore --example` skips decisions for any that are gone. On your own log, `--candidates auto` picks from today's list.
 
-## Already ran an eval in promptfoo?
-
-```bash
-npx github:grain64-labs/clearbar verdict --promptfoo results.json --baseline <provider id>
-```
-
-It reads the file `promptfoo eval -o results.json` writes and gives the same paired verdict, with no key and no model call. Pass and fail are your own promptfoo asserts; results are paired by test; cost is the cost promptfoo wrote per result. A provider with no cost in the file is left out and named. promptfoo's retries are not in the file, so tries per task show as 1. `verdict --promptfoo --example` uses a bundled file in promptfoo's format, built from a simulated run, not written by promptfoo.
-
-## Share the verdict with your team: `clearbar share`
-
-Every verdict ends with `Share with your team: clearbar share`. Run it in the folder of the run:
-
-```bash
-npx github:grain64-labs/clearbar share                      # clearbar-result.json
-npx github:grain64-labs/clearbar share clearbar-labelled.json   # after a rescore
-```
-
-It prints one link, `https://clearbar.grain64.com/r/<id>`, for your manager or team: the verdict, the mode (labelled or agreement), the table, cost per successful task, the monthly saving at your `--bill`, and the models' replies on the failed rows (or, after a log run, the rows where the leading candidate differs from your current model). The page is not listed and not indexed; anyone with the link can open it.
-
-- **What is sent:** figures and model replies only. Inputs and expected answers are sent only with `--with-inputs`; the server drops them otherwise, whatever a client sends. At most 60 rows.
-- **Never your key:** `share` does not read `OPENROUTER_API_KEY`, and a share holding anything shaped like a key (`sk-or-...`) is not sent; the server refuses one too.
-- **Delete it:** `clearbar share --delete <id> --token <token>`. The token is printed once and kept in `.clearbar/shares.json` (so `--token` can be left out in the same folder). After that the link says the page was deleted.
-
-The shared page also offers Team Watch: a monthly re-check of up to 5 stored datasets when prices or models change, a shared verdict history and the manager report, at $29 per month per team. It is a waitlist today: no payment is taken, and this CLI stays free.
-
-## The switch Action
-
-Add one workflow file. Once a month (and when you run it by hand, and when a file that pins the model changes), it runs the verdict on the rows in your repository with your own OpenRouter key. When a cheaper model is shown to be as good, it opens a pull request that swaps the pinned model id, with the verdict, the monthly saving and the rows the new model failed. When none is, the job summary says so and nothing else happens.
-
-A push runs the verdict only when it changes a line that pins a model id or the rows file; any other push, a run after you merged its pull request, and a run where your model is already the cheapest make no model call and end green.
-
-```yaml
-# .github/workflows/clearbar.yml
-name: clearbar
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: "0 6 1 * *" # the 1st of each month, 06:00 UTC
-  push:
-    branches: [main]
-    paths: ["app/**", "config/**", "evals/**"] # where your model id and your rows live
-permissions:
-  contents: write
-  pull-requests: write
-jobs:
-  verdict:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: grain64-labs/clearbar/switch@v36
-        with:
-          data: evals/reviews.csv # rows with input and expected (.csv, .jsonl or a promptfoo tests file)
-          prompt: evals/prompt.txt
-          # No baseline: line: it tests from the one OpenRouter id your code pins, so after you merge
-          # a switch, the next month tests from the new model with no edit here.
-          volume: 1.5m/mo # optional: tasks a month, for the saving in dollars (stays true after a switch)
-          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
-```
-
-- **Rows or logs.** `data` and `prompt` take rows with the answer you expect. `logs` takes a chat-log export instead (OpenAI, Langfuse or Helicone); with `labels` (the decisions file you save from the report and commit) it gives the full verdict. Without `labels` a log run gives agreement only and never opens a pull request: agreement with your current model is not proof that a model is as good.
-- **The saving in dollars.** `volume` is how many times a month the task runs; the saving is that volume times the drop in cost per successful task. It does not change with the model, so the next pull request after a merge is still right. `bill` (what the task costs a month today) works too, but it is the bill of the model you use now: after you merge a switch, set it to the new bill (the pull request gives the figure) or the next saving is overstated.
-- **After you merge.** The push that merges a Clearbar pull request makes no model call and ends green: the switch commit carries a `Clearbar-Switch: <from> -> <to>` line, and a push whose only id change is that switch is skipped. The new model is tested on the next schedule, or when you run the workflow by hand. A push that changes a pinned id by hand, or your rows, still runs the verdict. If your repository's squash merge default message (Settings > General > Pull Requests) is "Pull request title", merge with Clearbar's title unchanged: an edited title drops the switch's `Clearbar-Switch:` line, so that push runs the verdict and spends calls, and its summary names this setting.
-- **The other inputs:** `candidates` (default `auto`), `bar` (0.9), `margin` (0.05), `bill`, `max-spend` (dollars of your OpenRouter credit per run, default 2), `paths` (where to look for the pinned id, default the whole repository), `open-pr` (`false` for the summary and the patch only), `fake` (`true` for a simulated run: no key, no model call, no spend).
-- **Leave `baseline:` out.** Without it, every run tests from the one OpenRouter id your code pins, so after you merge a switch the next month tests from the new model with no edit. A variant such as `:nitro` or a dated form of another id is not counted as a second id. Set `baseline:` only when your code pins several ids; then, after you merge a switch, set it to the new id by hand (the pull request's first line names the line, as GitHub does not let a workflow's own token change files in `.github/workflows/`). Until you do, runs make no model call, and the run page shows a warning that names the line.
-- **Where it swaps.** It finds the pinned id with the same code as `clearbar scan` and changes exactly those strings. Your rows, your prompt and files in `.github/workflows/` are never changed. Variants such as `:nitro` or a dated id are listed under "Found but not changed".
-- **One setting.** Most repositories do not let Actions open pull requests until you tick **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. Until then the Action still pushes the branch, and the job summary says which setting to tick and gives a one-click link that opens the pull request. The patch, the pull request text and the full report are always in the run's `clearbar-verdict` artifact.
-- **What a run costs.** Your OpenRouter credit, at your rows and the current prices. The sample below, 100 rows and 7 models, is 700 calls: about $0.06 at the 2026-11-05 prices (an estimate from the rows' length, not a measured run). `max-spend` caps every run (default $2). A skipped run costs nothing.
-- **The key.** It is passed to the verdict step only and removed before the step that pushes and calls GitHub. `test/switch-action.test.mjs` runs the Action's own steps with a canary OpenRouter key and a canary GitHub token, and finds neither in the output, the summary, the pull request, the patch or the artifact.
-- **The report stays out of your repository.** The run works in the runner's temp folder; the only change to your files is the swap.
-
-### A dry run on the sample repository
-
-`examples/switch-repo` is a small app that labels product reviews with `openai/gpt-6.1-sol`, pinned in `app/classify.py` and `config/llm.yaml`, with 100 labelled reviews and the workflow above. This is the Action's run on it with `fake: true`, so the numbers are simulated: they show what you get, not how real models do. Real runs use your key and your rows.
-
-The pull request it opens is titled **Switch openai/gpt-6.1-sol to anthropic/claude-haiku-5.5: 95.0% less per successful task**, and starts:
-
-> **`anthropic/claude-haiku-5.5` passed your rows as well as `openai/gpt-6.1-sol` and costs 95.0% less per successful task**, retries counted ($0.000017 vs $0.000341).
->
-> **Paired test:** not worse than the baseline by more than 5 points: on the 100 rows both ran, it got 3 wrong that the baseline got right, and 3 right that the baseline got wrong (one-sided p = 0.0427, under 0.05).
->
-> **At 1,500,000 tasks a month:** $511.50 becomes $25.50, saving **$486.00 a month**.
->
-> **What this pull request changes**
-> - `app/classify.py:5`: `openai/gpt-6.1-sol` → `anthropic/claude-haiku-5.5`
-> - `config/llm.yaml:3`: `openai/gpt-6.1-sol` → `anthropic/claude-haiku-5.5`
->
-> Found but not changed (check by hand):
-> - `config/llm.yaml:6`: `openai/gpt-6.1-sol:nitro`: a variant or dated form of the id; change it by hand if it should move too
-
-It goes on with the rows the new model failed (up to five shown, all in the report) and every model tried. The diff:
-
-```diff
---- a/app/classify.py
-+++ b/app/classify.py
--MODEL = "openai/gpt-6.1-sol"
-+MODEL = "anthropic/claude-haiku-5.5"
---- a/config/llm.yaml
-+++ b/config/llm.yaml
- reviews:
--  model: openai/gpt-6.1-sol
-+  model: anthropic/claude-haiku-5.5
-```
-
-To see it yourself without a GitHub run, from a clone of this repository:
-
-```bash
-cp -R examples/switch-repo /tmp/switch-repo && cd /tmp/switch-repo && git init -q && git add -A && git commit -qm init && cd -
-node bin/clearbar.mjs run --data /tmp/switch-repo/evals/reviews.csv --prompt /tmp/switch-repo/evals/prompt.txt \
-  --baseline openai/gpt-6.1-sol --candidates auto --bill 500/mo --fake --json /tmp/clearbar-result.json
-node bin/clearbar.mjs switch --result /tmp/clearbar-result.json --repo /tmp/switch-repo --out /tmp --open-pr false --bill 500/mo
-git -C /tmp/switch-repo diff
-```
-
-Here `--bill 500/mo` stands in for the workflow's `volume:`, so the saving line reads against a $500 bill. `clearbar switch` writes `pr-body.md`, `summary.md` and `clearbar-switch.patch` to `--out`; with `--open-pr false` it leaves the swap in the working tree and pushes nothing.
-
 ## How to read the verdict
 
 - **Paired test.** Both models answer the same rows. Clearbar counts the rows the candidate lost that the baseline won, and the other way, and runs a one-sided paired score test (Tango's test for paired proportions) that the candidate is not worse by more than your margin. The p is computed in every case, including when the two models never disagree, so a handful of identical rows is not a match: 20 such rows give p = 0.15; 52 are needed (p = 0.049). "Not shown" means your rows cannot rule that out yet, not that the model is worse.
@@ -292,27 +139,21 @@ Here `--bill 500/mo` stands in for the workflow's `volume:`, so the saving line 
 
 ## The key
 
-Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization header of calls to OpenRouter and nowhere else: no file, log, cache or report. `test/canary-key.test.mjs` checks this with a canary key against a local stand-in for OpenRouter. Your rows, the cache and the reports stay in your working folder; only `clearbar share` sends anything to clearbar.grain64.com, and only what is listed above. `test/share.test.mjs` runs `share` with the same canary key in the environment and checks the request, the output and every file.
+Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization header of calls to OpenRouter and nowhere else: no file, log, cache or report. Your rows, the cache and the reports stay in your working folder. One thing reaches clearbar.grain64.com: the read of the public shutdown-date list (see "What is free and what is hosted"; no key, no rows).
+
+To check where your data goes, read `lib/openrouter.mjs` (the only code that sends a request to a model, with your key), `src/guard.mjs` (the read of the public list), and `lib/resume.mjs` (the cache). This copy of the repository ships without its test suite.
 
 ## How the code is laid out
 
-- `lib/` is the verdict engine: the same files, byte for byte, that compute the verdicts in the public library. `engine.mjs` runs the calls and retries, `score.mjs` checks answers, `stats.mjs` has the Wilson interval and the paired test, `report.mjs` builds the result, `resume.mjs` keeps the cache, `openrouter.mjs` talks to OpenRouter, and `cli.mjs` is the engine's own runner, which `resume.mjs` calls. `judge.mjs` scores free-text summaries with a judge model; `engine.mjs` imports it, but `clearbar run` checks answers against `expected` or asserts and never calls a judge.
-- `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output. `logs.mjs` reads OpenAI, Langfuse and Helicone logs, `agreement.mjs` and `agreement-html.mjs` build the agreement result and report, `rescore.mjs` turns saved decisions into a verdict, `promptfoo-results.mjs` reads a promptfoo results file, and `scan.mjs` is `clearbar scan`. `switch.mjs` is `clearbar switch`: it swaps the pinned id, writes the pull request text and the patch, and opens the pull request. `share.mjs` is `clearbar share`: it builds the share document and uploads or deletes it.
-- `bin/clearbar.mjs` is the command. `action.yml` is the scan Action; `switch/action.yml` is the switch Action, and `examples/switch-repo` is its sample repository. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try, the 200-call example log with its decisions, and the promptfoo results file.
-
-## Tests
-
-```bash
-npm test
-```
-
-No key and no network. It covers the Wilson interval and the paired test against hand-worked figures, the cache (a re-run makes no new call), a 100-row simulated run with cost checked to the micro-dollar against the fixture, re-run reuse from the cache, the canary key, the CSV, JSONL and promptfoo importers, the log importers, agreement and rescore, the promptfoo results reader, the scan, `clearbar share` on a local stand-in for the share server, and the switch Action: its own steps run under bash on a fixture repository with a local stand-in for GitHub, and the pull request text and diff must match stored files exactly.
+- `lib/` is the verdict engine: the engine that computes the verdicts in the public library, without the library's payback fields. `engine.mjs` runs the calls and retries, `score.mjs` checks answers, `stats.mjs` has the Wilson interval and the paired test, `report.mjs` builds the result, `resume.mjs` keeps the cache, `openrouter.mjs` talks to OpenRouter, and `cli.mjs` is the engine's own runner, which `resume.mjs` calls. `judge.mjs` asks a judge model whether two replies say the same thing. `clearbar run` with `expected` answers or asserts never calls it. `clearbar run --logs` does, for long free-text replies (see the logs section above), and those calls are billed to your key.
+- `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output. `logs.mjs` reads OpenAI, Langfuse and Helicone logs, `agreement.mjs` and `agreement-html.mjs` build the agreement result and report, and `rescore.mjs` turns saved decisions into a verdict.
+- `bin/clearbar.mjs` is the command. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try, the 200-call example log with its decisions.
 
 ## What is free and what is hosted
 
-- **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, the CSV, JSONL and promptfoo importers, the OpenAI, Langfuse and Helicone log importers, the promptfoo results reader, and the scan and switch Actions (they run in your own GitHub workflow). Model calls go from your machine or your runner to OpenRouter with your key.
+- **Free, Apache-2.0, runs on your machine:** this CLI, the verdict engine (Wilson intervals, the paired non-inferiority test, cost per success with retries), the HTML report, the CSV, JSONL and promptfoo importers, the OpenAI, Langfuse and Helicone log importers. Model calls go from your machine to OpenRouter with your key.
+- **A read from clearbar.grain64.com, no key and none of your data:** `clearbar run --logs` fetches one public file, https://clearbar.grain64.com/guard/v1.json (shutdown dates and last listed prices), when the logged model has left the OpenRouter list or free-text replies need a judge. The request names the command and the release (`?via=run`, user-agent `clearbar-run/<release>`) so the site can count reads; the site also sees your IP address, as with any request. Nothing else is sent: no key, rows, path or repository name. `--guard <file>` reads a saved copy and makes no request.
 - **Hosted, no account needed to read:** the public verdict library at https://grain64.com/clearbar/verdicts/ and the method at https://grain64.com/clearbar/docs/.
-- **Hosted, when you ask for it:** a shared verdict page from `clearbar share`, which you can delete. Team Watch (monthly re-checks for a team) is a waitlist: no payment is taken.
 
 ## License
 

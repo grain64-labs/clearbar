@@ -7,14 +7,14 @@
 //   B. request/response:   { request: { model, messages }, response: { model, choices: [{ message }], usage } }
 //                          (response.body is read too, for wrappers that nest the HTTP body)
 //   C. merged:             { model, messages: [...up to the last user turn], choices: [{ message }], usage }
-//   D. Langfuse observations (M10 part 5): the blob-storage export `observations_v2` (snake_case: type, trace_id,
+//   D. Langfuse observations: the blob-storage export `observations_v2` (snake_case: type, trace_id,
 //      input, output, provided_model_name, usage_details{input,output}, level, tool_calls) or GET /api/public/v2/observations
 //      (camelCase: traceId, model, usageDetails, ...). Field names from langfuse.com/docs export-to-blob-storage and the
 //      public openapi.yml (2026-12-01). Only GENERATION observations are model calls; others are skipped and counted.
 //      Not in the docs: the exact input/output of an OpenAI chat generation. Read only when it is unambiguous: input
 //      an array of {role, content} or { messages: [...] }; output a string, {role, content} or { choices: [...] }. A plain
 //      string input is refused (it may be a completion prompt, not a conversation), not guessed.
-//   E. Helicone requests (M10 part 5): `npx @helicone/export --format jsonl|json --include-body` (fields request_id, model,
+//   E. Helicone requests: `npx @helicone/export --format jsonl|json --include-body` (fields request_id, model,
 //      request_model, response_model, response_status, prompt_tokens, completion_tokens, delay_ms, request_body,
 //      response_body; from the export CLI's README and source, 2026-12-01). Without --include-body there is no reply
 //      to compare, so those rows are skipped with the line to re-export. Its CSV carries no reply and is refused.
@@ -50,7 +50,7 @@ const parseMaybe = (v) => {
 const num = (v) => (v != null && v !== "" && Number.isFinite(Number(v)) ? Number(v) : null);
 /**
  * Token usage from any field set a log export carries, as { prompt_tokens, completion_tokens }, or null.
- * M10 pass 4 item 1: OpenAI chat (prompt_tokens/completion_tokens; completion includes reasoning), OpenAI Responses and
+ * OpenAI chat (prompt_tokens/completion_tokens; completion includes reasoning), OpenAI Responses and
  * Anthropic (input_tokens/output_tokens), Langfuse usage_details/usageDetails and the older usage {input, output, unit},
  * Langfuse API v2 top-level inputUsage/outputUsage, and the legacy promptTokens/completionTokens. Langfuse's breakdown
  * keys (input_cached_tokens, output_reasoning_tokens, ...) are added to input/output: Langfuse's own integrations
@@ -99,7 +99,7 @@ export function fromLangfuse(o) {
   else if (output && typeof output === "object" && "content" in output) message = output;
   else if (output == null || output === "") return { skip: "no_reply" };
   else return { skip: "shape" };
-  // M10 pass 4 item 1: every Langfuse usage shape (usage_details, usageDetails, the API v2 inputUsage/outputUsage, the
+  // every Langfuse usage shape (usage_details, usageDetails, the API v2 inputUsage/outputUsage, the
   // older usage {input, output, unit} and promptTokens/completionTokens); the first one present wins.
   const usage = usageOf(o.usage_details ?? o.usageDetails) || usageOf(o) || usageOf(o.usage) || undefined;
   const model = o.provided_model_name || o.providedModelName || o.model || undefined;
@@ -268,7 +268,7 @@ export function loadLogs(file) {
 }
 
 /**
- * M10 pass 4 item 1: how much of the baseline's cost was read and how much guessed. The line printed after the row count;
+ * how much of the baseline's cost was read and how much guessed. The line printed after the row count;
  * when any row is estimated it says that the current model's cost is a floor (text length cannot see reasoning tokens).
  */
 export function usageLine(rows) {
@@ -298,7 +298,7 @@ export function pickBaseline(data, ids, flag) {
     if (!ids.has(baseline)) return { error: "not_listed", baseline };
   } else {
     if (!named.length) throw new InputError("--logs: the log does not say which model wrote the replies; add --baseline <OpenRouter id of that model>, e.g. --baseline openai/gpt-6.1-terra");
-    // M10 pass 1 item 5: the model behind more than half the calls is the one to replace; a close split still asks.
+    // the model behind more than half the calls is the one to replace; a close split still asks.
     const total = named.reduce((t, [, n]) => t + n, 0);
     if (named.length > 1 && named[0][1] * 2 <= total) throw new InputError(`--logs: the log has replies from ${named.length} models (${named.map(([m, n]) => `${m}: ${n}`).join(", ")}). Add --baseline <OpenRouter id> to pick the one you want to replace; rows from the others are skipped.`);
     baseline = resolveModel(named[0][0], ids);

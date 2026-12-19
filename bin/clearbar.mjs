@@ -8,25 +8,12 @@ import { DEMOS } from "../src/fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "../src/verdict.mjs";
 import { html } from "../src/html.mjs";
 import { FatalRunError } from "../lib/engine.mjs";
-import { scan, ScanError } from "../src/scan.mjs";
 import { rescore, RescoreError } from "../src/rescore.mjs";
-import { verdictCommand, PromptfooError } from "../src/promptfoo-results.mjs";
-import { switchCommand, SwitchError } from "../src/switch.mjs";
-import { precheck } from "../src/precheck.mjs";
-import { shareCommand, ShareError } from "../src/share.mjs";
 
 import { VERSION } from "../src/version.mjs";
 
 const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your own data?
 
-  clearbar scan [path]
-      Finds the model ids pinned in your code, prints each one's shutdown date and the vendor's
-      replacement (public data from clearbar.grain64.com/guard/v1.json), then the ready
-      "clearbar run" line for that replacement. No key, no model call; your code stays here.
-      --format    text (default), json, or github (the GitHub Action's job summary)
-      --guard     a saved copy of the guard data (a file), instead of the public URL
-      --today     count days left from this date (YYYY-MM-DD; default today, UTC)
-      --fail-within  exit 1 when any found id shuts down within this many days (e.g. 30), for CI
 
   clearbar demo [--dataset banking77|sentiment] [--bill 500/mo] [--report]
       Prints a stored real verdict. No key, no model call.
@@ -51,7 +38,7 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --bill        what this task costs you a month today, e.g. 500/mo, for the saving on it
       --max-spend   stop before spending more than this many dollars (default 2)
       --fake        simulated run: no key, no model call, no spend (try the tool, run the tests)
-      --example     use the bundled example rows and prompt (200 product reviews) instead of
+      --example     use the bundled example rows and prompt (100 product reviews) instead of
                     --data and --prompt
 
   clearbar run --logs export.jsonl [--candidates auto] [options]
@@ -77,30 +64,8 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       otherwise listed as agreement only. No key, no model call. Writes
       clearbar-labelled-report.html and clearbar-labelled.json.
 
-  clearbar verdict --promptfoo results.json --baseline <provider id> [--candidates a,b]
-  clearbar verdict --promptfoo --example    (a bundled results file from a simulated run)
-      Already run an eval in promptfoo? Reads its "promptfoo eval -o results.json" file and
-      gives the same paired verdict: pass and fail are your own promptfoo asserts, cost is the
-      cost promptfoo wrote. No key, no model call.
 
-  clearbar switch [--result clearbar-result.json] [--open-pr]
-      After a run (or a rescore: --result clearbar-labelled.json): when a cheaper candidate is shown
-      to be as good, swaps the baseline id where your code pins it and writes pr-body.md, summary.md
-      and clearbar-switch.patch. --open-pr (the GitHub Action) commits on a branch, pushes, and opens
-      the pull request with GITHUB_TOKEN. Nothing clears: the summary only, no change.
-      Action: uses: grain64-labs/clearbar/switch@${VERSION}   (https://grain64.com/clearbar/docs/#action)
-      --repo      the repository folder (default here)     --out   where the files go (default here)
-      --paths     folders or files to scan for the pin      --exclude  files never rewritten
-      --bill            for the monthly saving              --base  the branch the PR targets
-  clearbar precheck --baseline ID   (the switch Action's first step: runs on a push only when it changed a model
-      id or the rows; skips, at no cost, when the app no longer pins the baseline. Offline.)
 
-  clearbar share [clearbar-result.json] [--with-inputs]
-  clearbar share --delete <id> [--token <token>]
-      One link to this verdict for your team: the verdict, the table, the saving and the models'
-      replies on the failed (or differing) rows, at clearbar.grain64.com/r/<id> (not listed, not
-      indexed). Inputs and expected answers are sent only with --with-inputs; your key never is.
-      Prints the delete command; the token is kept in .clearbar/shares.json.
 
   The key is read from OPENROUTER_API_KEY only, sent only to OpenRouter, and written nowhere.
   Finished calls are kept in ./.clearbar/ so a re-run never pays twice.
@@ -124,19 +89,14 @@ export function parseArgs(argv) {
 }
 
 // a flag a command does not know is an error (exit 2) with the nearest known flag, never ignored:
-// a CI script built on "scan --json" must not parse the text report quietly.
+// a CI script built on a command's --json output must not parse the text report quietly.
 const COMMON = ["help", "version"];
 export const FLAGS = {
-  scan: ["format", "guard", "today", "task", "fail-on-retired", "fail-on-unlisted", "fail-within"],
   demo: ["dataset", "bill", "volume", "report"],
   run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report"],
   rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
-  switch: ["result", "repo", "out", "paths", "exclude", "open-pr", "base", "bill", "volume", "workflow-baseline"],
-  precheck: ["baseline", "repo", "out", "paths", "exclude", "logs"],
-  share: ["with-inputs", "delete", "token"],
-  verdict: ["promptfoo", "example", "baseline", "candidates", "bar", "margin", "bill", "volume", "title", "json", "report"],
 };
-const ALIASES = { scan: { json: "--format json", github: "--format github", text: "--format text", "fail-on": "--fail-within 30", dir: "a path after scan: clearbar scan ./src" }, run: { "dry-run": "--fake", key: "OPENROUTER_API_KEY in the environment", model: "--baseline", models: "--candidates" } };
+const ALIASES = { run: { "dry-run": "--fake", key: "OPENROUTER_API_KEY in the environment", model: "--baseline", models: "--candidates" } };
 function distance(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
   for (let j = 1; j <= b.length; j++) d[0][j] = j;
@@ -189,13 +149,8 @@ async function main() {
   if (cmd === "demo") return demo(args);
   if (cmd === "run") { await run(args, { env: process.env }); return; }
   if (cmd === "rescore") { rescore(args); return; }
-  if (cmd === "verdict") { verdictCommand(args); return; }
-  if (cmd === "switch") { await switchCommand(args, { env: process.env }); return; }
-  if (cmd === "precheck") { precheck(args, { env: process.env }); return; }
-  if (cmd === "share") { await shareCommand(args, { env: process.env }); return; }
-  if (cmd === "scan") { process.exitCode = await scan(args, { env: process.env }); return; }
   if (/\.(csv|jsonl|ya?ml|json)$/i.test(cmd)) throw new UsageError(`"${cmd}" looks like your rows: put "run" first.\n  Example: ${EXAMPLE_COMMAND.replace("pairs.csv", cmd)}`);
-  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, clearbar verdict, clearbar switch, clearbar share, or clearbar --help`);
+  throw new UsageError(`unknown command "${cmd}". Try: clearbar demo, clearbar run, clearbar rescore, or clearbar --help`);
 }
 
 main().catch((e) => {
@@ -203,7 +158,7 @@ main().catch((e) => {
     console.error("clearbar: " + e.message);
     process.exit(3);
   }
-  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError || e instanceof PromptfooError || e instanceof SwitchError || e instanceof ShareError) {
+  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof RescoreError) {
     console.error("clearbar: " + e.message);
     process.exit(2);
   }
