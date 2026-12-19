@@ -261,7 +261,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   const result = r.result;
   // Prices carry the date they were read: today's for the public list, the demo's stored date offline.
   if (simulated) result.price_snapshot_at = offline ? fakePriceDate() : listedAt;
-  const files = { html: String(args.report || "clearbar-report.html"), json: String(args.json || "clearbar-result.json") };
+  const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-result.json") };
   if (logMode) {
     // with no decisions yet, a log run reports agreement only (no switch, no "as good", no bill saving).
     const cache = loadCheckpoint(checkpoint);

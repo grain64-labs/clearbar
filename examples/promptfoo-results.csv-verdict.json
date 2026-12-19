@@ -1,0 +1,39 @@
+{
+  "baseline": "openai/gpt-6.1-sol",
+  "verdict": {
+    "kind": "switch",
+    "model": "deepseek/deepseek-v4.1-flash"
+  },
+  "paired": {
+    "deepseek/deepseek-v4.1-flash": {
+      "b": 1,
+      "c": 3,
+      "n": 100
+    },
+    "anthropic/claude-haiku-5.5": {
+      "b": 3,
+      "c": 3,
+      "n": 100
+    },
+    "openai/gpt-6-luna": {
+      "b": 4,
+      "c": 3,
+      "n": 100
+    },
+    "mistralai/mistral-small-2603": {
+      "b": 2,
+      "c": 3,
+      "n": 100
+    },
+    "google/gemini-3.5-flash-lite": {
+      "b": 3,
+      "c": 3,
+      "n": 100
+    },
+    "openai/gpt-6.1-terra": {
+      "b": 2,
+      "c": 3,
+      "n": 100
+    }
+  }
+}

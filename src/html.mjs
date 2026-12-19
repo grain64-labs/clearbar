@@ -1,7 +1,7 @@
 // clearbar-report.html: one self-contained file (no script, no external request) a buyer can open, keep
 // or send to a colleague. Every number comes from the engine's result and summarize().
 import { pricesOf } from "./price-note.mjs";
-import { pairedLine, pc, usd, money, dollars, DOCS_URL, goneLines, costUnit, BILL_HINT } from "./verdict.mjs";
+import { pairedLine, pc, usd, money, dollars, DOCS_URL, goneLines, costUnit, BILL_HINT, shareLine, TEAM_WATCH_URL } from "./verdict.mjs";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -85,6 +85,7 @@ ${fails}
 <h2>How this was decided</h2>
 <p>Each model answered every row with the same prompt at temperature ${result.temperature}. An empty reply, or a reply that is not JSON when the row asks for JSON, is retried up to ${result.retries} times and every try is paid for and counted; a wrong answer is final. A candidate is recommended only if its pass rate meets your bar and a one-sided paired score test (Tango's, on the rows each model got right and the other got wrong, out of all rows both ran) shows it is not worse than the baseline by more than ${Math.round((result.margin ?? 0.05) * 1000) / 10} points (test at the 5% level). Pass-rate intervals are Wilson 95% intervals. Cost per successful task is the total cost of all tries divided by the rows passed; the retry tax is the share of that cost spent on second and later tries. Latency is per row, all tries included.</p>
 ${result.system_prompt ? `<details><summary>The prompt</summary><pre>${esc(result.system_prompt)}</pre></details>` : ""}
+${shareFile ? `<p class="share"><b>${esc(shareLine(shareFile))}</b>: one link with this verdict, the table and the models' replies on the rows shown (inputs only with --with-inputs; never your key). To have it re-checked every month when prices or models change: <a href="${TEAM_WATCH_URL}">Team Watch</a>, $29 per month per team (waitlist only, no payment taken; the CLI stays free).</p>` : ""}
 <footer>verdict by <a href="${DOCS_URL}?utm_source=report">Clearbar</a> · open source, Apache-2.0 · runs on your machine with your own OpenRouter key</footer>
 </main></body></html>
 `;

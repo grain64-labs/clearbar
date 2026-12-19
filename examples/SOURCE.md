@@ -4,3 +4,9 @@ logs-200.jsonl: 200 logged chat calls in OpenAI chat format (`messages` ending i
 
 langfuse-observations.jsonl and helicone-export.jsonl: the first 60 rows of logs-200.jsonl (same replies, model and token counts) written in the Langfuse observations export shape and the Helicone export shape (`npx @helicone/export --include-body`), with field names from each tool's public docs, plus a few rows each importer must skip (a span, an error, a tool call, a plain-string input; an error status, a row without bodies). They show the importers read the same rows; they are not files exported from a Langfuse or Helicone account.
 
+## promptfoo-results.jsonl
+The shape `promptfoo eval -o results.jsonl` writes (one EvaluateResult per line; the .json OutputFile wraps the same list; field names from promptfoo's
+src/types: EvaluateResult provider, promptIdx, testIdx, success, failureReason 0/1/2, cost, latencyMs). It was NOT
+written by promptfoo: it is filled from a simulated clearbar run (--fake, offline) of pairs.csv with prompt.txt,
+7 providers x 100 tests, provider ids prefixed "openrouter:". The same run's verdict and paired counts are kept in
+promptfoo-results.csv-verdict.json; the full repository's tests check that both paths agree.

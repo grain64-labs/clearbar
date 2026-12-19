@@ -1,5 +1,5 @@
 // The public price-and-shutdown list (/guard/v1.json): where it is, how it is fetched, how it is read. Shared by
-// `clearbar run` (the off-list notes); one copy.
+// `clearbar run` (the off-list notes) and `clearbar scan`; one copy.
 import { readFileSync } from "node:fs";
 import { VERSION } from "./version.mjs";
 

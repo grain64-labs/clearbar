@@ -1,6 +1,6 @@
 {
   "name": "clearbar",
-  "version": "36.0.0",
+  "version": "38.0.0",
   "description": "Find the cheapest LLM that is safe to switch to, on your own data, with your own OpenRouter key: a paired test, cost per successful task with retries, and a self-contained report.",
   "type": "module",
   "bin": {
@@ -12,6 +12,7 @@
     "lib",
     "demo",
     "examples",
+    "action.yml",
     "README.md",
     "LICENSE"
   ],

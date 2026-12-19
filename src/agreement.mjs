@@ -22,6 +22,17 @@ export function nextStep(r, bill = null) {
   return { text: `${head}${o ? ` ${o} row${o === 1 ? "" : "s"} where another candidate differs can also be decided in the report (optional).` : ""} For the switch verdict, run:`, command: rescoreCommand(bill, { labels: false }) };
 }
 
+/** an agreement result is not a verdict a manager can act on, so the CLI does not invite sharing it
+ *  as is. The share line comes after the step that makes it a verdict: decide and rescore (rescore writes clearbar-labelled.json,
+ *  which `clearbar share clearbar-labelled.json` sends), or export more rows when there are too few. */
+export function agreementShareLine(r) {
+  const share = "clearbar share clearbar-labelled.json";
+  if (r.verdict && r.verdict.too_few_rows) return "Export more logged calls and run again before you share: a first look is not a verdict to forward.";
+  const n = r.decisions_needed || 0;
+  if (n > 0) return `Decide the ${n} row${n === 1 ? "" : "s"} and rescore, then share: ${share}`;
+  return `Rescore, then share: ${share}`;
+}
+
 /** Under the rows a match needs (the labelled path's rule), one line every surface carries, and no saving is headlined. */
 export const tooFewLogRowsLine = (rows, margin = 0.05) => `TOO FEW ROWS: ${rows} logged row${rows === 1 ? "" : "s"}. A switch needs ${minRowsToMatch(margin)} or more even when every answer agrees, so read these numbers as a first look only. Export more logged calls (100 is a good start).`;
 
@@ -153,5 +164,6 @@ export function agreementTerminal(result, { simulated = false, files = null, bil
   if (step.command) L.push(`    ${step.command}`);
   if (files) { L.push(""); L.push(`Report: ${files.html}   Data: ${files.json}`); }
   L.push("", `verdict by Clearbar - ${DOCS_URL}?utm_source=cli`);
+  if (files && /\.json$/.test(files.json)) L.push(agreementShareLine(result));
   return L.join("\n");
 }

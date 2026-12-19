@@ -1,0 +1,89 @@
+# A promptfoo tests file: clearbar reads vars and equals / contains / icontains / is-json asserts.
+# Run: clearbar run --data promptfooconfig.yaml --prompt prompt-json.txt --baseline <id> --fake
+prompts:
+  - file://prompt-json.txt
+tests:
+  - description: "az-0"
+    vars:
+      review: "disappointing\nBought these budget bars, but wish I hadn't. They do OK for regular push ups, but try to go lateral and they will roll out on you -- no lateral stability. The grips don't feel as good as they should."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "negative"
+  - description: "az-1"
+    vars:
+      review: "Awful Speakers\nI had an older set of Altec Lansings (2.1) that were very good for inexpensive speakers. So, I decided to try this set, since they were inexpensive for a 5.1 set. I assumed they would at least be decent... Not so. These are garbage. Unless you need a novel set of paperweights, save your money."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "negative"
+  - description: "az-2"
+    vars:
+      review: "Excellent primer on Judaism\nPhenomenal overview of Judaism for anyone who is wanting to learn a little about this religious tradition. There's a little of everything in this book without it getting too in the weeds. It's a great primer and then more detailed study can come thereafter, if desired."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "positive"
+  - description: "az-3"
+    vars:
+      review: "Love them\nI had just bought a new car top carrier and I have always removed the manufactor's logos and replaced with these."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "positive"
+  - description: "az-4"
+    vars:
+      review: "Dreadfully overwritten.\nBiographing someone as remote and uncommunicative as JPM was a Herculean task at which the author proved quite mortal. The man is titan of 20th century economics and finance, yet by the end you only knew that he was involved in US Steel and the Northern trusts. You never gained a sense for the Morgan's vision. The author focuses hundreds of pages his collection of artwork. So much so that it would be better titled Morgan: Art Lover."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "negative"
+  - description: "az-5"
+    vars:
+      review: "Great Replacement\nI have an older Waterpik model WP-20W. My last jet tip broke last month and I looked everywhere for the replacement. I found that this model had been discontinued years ago and Waterpik no longer stocked the jet tips. The WP-20W works like new & I hated to throw it away for lack of jet tips. I was thrilled to have found these replacements on Amazon and they work great with no problems. Plus they will extend my use of my Waterpik for several years."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "positive"
+  - description: "az-6"
+    vars:
+      review: "Just what we wanted\nVery quick delivery. Use both the intake and exhaust settings.This fan really help move the cool evening air into the house. We use the exhaust setting in the morning to remove the dog smell."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "positive"
+  - description: "az-7"
+    vars:
+      review: "depressing writer\ni had given up on this writer years ago as one of the most bad tempered, crotchety, and ill-advised that i had ever read, but when this popped up at my library as an ebook i figured i would give it a try. my first impression stands. i have never been to the UK; i might yet. i won't be reading Theroux again, though. why on earth such a cantankerous man decided on travel at all, much less travel writing, continues to elude me."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "negative"
+  - description: "az-8"
+    vars:
+      review: "Blood Type O Food, Beverage, & Supplement Lists\nOld information. Would be handy but the information in it conflicts w/what seems to be a newer version of the original book."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "negative"
+  - description: "az-9"
+    vars:
+      review: "WILL NOT PLAY ON XBOX 360\nI received this for Christmas as my husband and I loved playing this on the original XBox that our son took with him when he moved out. It would not play, so I contacted XBox/games and was informed that this game WILL NOT play on the 360. I would give the game five stars for everything, but I wanted to warn anyone with a 360 that you are wasting your money."
+    assert:
+      - type: is-json
+      - type: contains
+        value: "negative"
+  - description: "az-10"
+    vars:
+      review: "Disappointed\nI saw this when I was going to order the 7th book. I thought it looked like a cool collecter's edition and thought it worth waiting two months to get the 7th book. I have not received mine yet but I saw some at a bookstore today. Two of the \"Boxed\" sets were broken, the handles had ripped the cardboard. I wanted to cancel my order, but it had already shipped. Wait to see if they will do something nicer to store them in. Ask how a \"privacy lock\" works on a cardboard box?"
+    assert:
+      - type: is-json
+      - type: contains
+        value: "negative"
+  - description: "az-11"
+    vars:
+      review: "the handle burnned up. leave the stove dirty\nIt seems to be falling apart. any time we use it makes a mess on the stove. It takes a long time to heat"
+    assert:
+      - type: is-json
+      - type: contains
+        value: "negative"
