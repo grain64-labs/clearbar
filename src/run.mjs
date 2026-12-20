@@ -29,7 +29,7 @@ const num = (v, name, lo, hi) => {
   return x;
 };
 
-/** Only a local stand-in may replace OpenRouter (the canary-key test); anything else is refused. */
+/** Only a local stand-in may replace OpenRouter; anything else is refused. */
 export function openRouterBase(override) {
   if (!override) return OPENROUTER_BASE;
   if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(override)) throw new UsageError("CLEARBAR_OPENROUTER_BASE may only point at 127.0.0.1 or localhost (tests)");

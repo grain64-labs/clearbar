@@ -11,6 +11,8 @@ import { FatalRunError } from "../lib/engine.mjs";
 import { scan, ScanError } from "../src/scan.mjs";
 import { rescore, RescoreError } from "../src/rescore.mjs";
 import { verdictCommand, PromptfooError } from "../src/promptfoo-results.mjs";
+import { switchCommand, SwitchError } from "../src/switch.mjs";
+import { precheck } from "../src/precheck.mjs";
 import { shareCommand, ShareError } from "../src/share.mjs";
 
 import { VERSION } from "../src/version.mjs";
@@ -81,6 +83,17 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       gives the same paired verdict: pass and fail are your own promptfoo asserts, cost is the
       cost promptfoo wrote. No key, no model call.
 
+  clearbar switch [--result clearbar-result.json] [--open-pr]
+      After a run (or a rescore: --result clearbar-labelled.json): when a cheaper candidate is shown
+      to be as good, swaps the baseline id where your code pins it and writes pr-body.md, summary.md
+      and clearbar-switch.patch. --open-pr (the GitHub Action) commits on a branch, pushes, and opens
+      the pull request with GITHUB_TOKEN. Nothing clears: the summary only, no change.
+      Action: uses: grain64-labs/clearbar/switch@<full commit SHA of a release you have read>   (https://grain64.com/clearbar/docs/#action)
+      --repo      the repository folder (default here)     --out   where the files go (default here)
+      --paths     folders or files to scan for the pin      --exclude  files never rewritten
+      --bill            for the monthly saving              --base  the branch the PR targets
+  clearbar precheck --baseline ID   (the switch Action's first step: runs on a push only when it changed a model
+      id or the rows; skips, at no cost, when the app no longer pins the baseline. Offline.)
 
   clearbar share [clearbar-result.json] [--with-inputs]
   clearbar share --delete <id> [--token <token>]
@@ -125,6 +138,8 @@ export const FLAGS = {
   demo: ["dataset", "bill", "volume", "report"],
   run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report"],
   rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
+  switch: ["result", "repo", "out", "paths", "exclude", "open-pr", "base", "bill", "volume", "workflow-baseline"],
+  precheck: ["baseline", "repo", "out", "paths", "exclude", "logs"],
   share: ["with-inputs", "delete", "token"],
   verdict: ["promptfoo", "example", "baseline", "candidates", "bar", "margin", "bill", "volume", "title", "json", "report"],
 };
@@ -182,10 +197,12 @@ async function main() {
   if (cmd === "run") { await run(args, { env: process.env }); return; }
   if (cmd === "rescore") { rescore(args); return; }
   if (cmd === "verdict") { verdictCommand(args); return; }
+  if (cmd === "switch") { await switchCommand(args, { env: process.env }); return; }
+  if (cmd === "precheck") { precheck(args, { env: process.env }); return; }
   if (cmd === "share") { await shareCommand(args, { env: process.env }); return; }
   if (cmd === "scan") { process.exitCode = await scan(args, { env: process.env }); return; }
   if (/\.(csv|jsonl|ya?ml|json)$/i.test(cmd)) throw new UsageError(`"${cmd}" looks like your rows: put "run" first.\n  Example: ${EXAMPLE_COMMAND.replace("pairs.csv", cmd)}`);
-  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, clearbar verdict, clearbar share, or clearbar --help`);
+  throw new UsageError(`unknown command "${cmd}". Try: clearbar scan, clearbar demo, clearbar run, clearbar rescore, clearbar verdict, clearbar switch, clearbar share, or clearbar --help`);
 }
 
 main().catch((e) => {
@@ -193,7 +210,7 @@ main().catch((e) => {
     console.error("clearbar: " + e.message);
     process.exit(3);
   }
-  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError || e instanceof PromptfooError || e instanceof ShareError) {
+  if (e instanceof UsageError || e instanceof InputError || e instanceof FatalRunError || e instanceof ScanError || e instanceof RescoreError || e instanceof PromptfooError || e instanceof SwitchError || e instanceof ShareError) {
     console.error("clearbar: " + e.message);
     process.exit(2);
   }

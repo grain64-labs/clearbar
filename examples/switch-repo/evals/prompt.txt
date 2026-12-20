@@ -1,0 +1,1 @@
+You label the sentiment of a product review. Reply with exactly one word, positive or negative, matching the reviewer's overall opinion, and nothing else.

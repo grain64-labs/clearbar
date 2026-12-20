@@ -44,6 +44,10 @@ export function replacementSummary(guard, r, utm = "scan") {
 /** The same run, simulated on the bundled example rows: no key, no file of your own, no spend. */
 export const exampleLine = (baseline, candidates = null) => `${NPX} run --example --baseline ${baseline}${candidates ? ` --candidates ${candidates}` : ""} --fake`;
 export const scanLine = () => `${NPX} scan`;
+/** The switch Action: the same verdict every month in the user's CI, a pull request when a cheaper model clears. */
+// pinned by full commit SHA, as the README says: the workflow holds your key (and write access once you opt in).
+export const ACTION_USES = "grain64-labs/clearbar/switch@<full-commit-sha>";
+export const actionLine = (utm) => `Every month in CI, with a pull request that swaps the id when a cheaper model passes your rows: uses: ${ACTION_USES} (pin by full commit SHA, not by tag; one workflow file: ${REPO}?utm_source=${utm}&utm_campaign=switch#the-switch-action)`;
 
 export class ScanError extends Error {}
 
@@ -116,7 +120,7 @@ export function makeResolver(guard) {
   };
 }
 
-/** a resolver with no guard data: only vendor slugs
+/** a resolver with no guard data (the switch Action's pre-check is offline): only vendor slugs
  *  ("openai/gpt-6.1-sol", any :variant kept) count, since only those are OpenRouter ids. */
 export function slugResolver() {
   return (tok) => {
@@ -323,6 +327,7 @@ export function textReport(j, { guard, files, today }) {
   } else if (j.orphans.length || ret.length) {
     L.push("", `Pick the model you will move to and test cheaper ones on your own rows:`, `  ${runLine("<the model you will move to>")}`);
   }
+  if (j.groups.length) L.push("", actionLine("scan"));
   const w = waveLines(guard, j.rows, today);
   if (w.length) L.push("", ...w);
   L.push("", `Guide: ${REPO}?utm_source=scan&utm_campaign=scan · all dates: https://grain64.com/clearbar/guard/?utm_source=scan`);
@@ -384,6 +389,7 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
       L.push("```", ...groupRunLines(g), "```", "");
     }
     L.push(`No rows yet? \`${groupExampleLine(j.groups[0])}\` runs it simulated on bundled example rows (no key, no spend).`);
+    L.push("", `**Every month, as a pull request:** add \`uses: ${ACTION_USES}\` to a workflow (pin by full commit SHA, not by tag: replace \`<full-commit-sha>\`); it runs this verdict on your rows with your key and opens a pull request that swaps the id when a cheaper model passes. [The workflow file](${REPO}?utm_source=action&utm_campaign=switch#the-switch-action)`);
   }
   L.push("", "### Cheapest model that passed, per public verdict", "", "| Task | Verdict | Cheapest passing | Cost per successful task | vs baseline |", "|---|---|---|---|---|");
   for (const v of j.shown) {

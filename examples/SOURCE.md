@@ -9,4 +9,4 @@ The shape `promptfoo eval -o results.jsonl` writes (one EvaluateResult per line;
 src/types: EvaluateResult provider, promptIdx, testIdx, success, failureReason 0/1/2, cost, latencyMs). It was NOT
 written by promptfoo: it is filled from a simulated clearbar run (--fake, offline) of pairs.csv with prompt.txt,
 7 providers x 100 tests, provider ids prefixed "openrouter:". The same run's verdict and paired counts are kept in
-promptfoo-results.csv-verdict.json; the full repository's tests check that both paths agree.
+promptfoo-results.csv-verdict.json.
