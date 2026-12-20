@@ -1,0 +1,25 @@
+diff --git a/app/classify.py b/app/classify.py
+index e5a063f..a31fff8 100644
+--- a/app/classify.py
++++ b/app/classify.py
+@@ -2,7 +2,7 @@
+ import os
+ from openai import OpenAI
+ 
+-MODEL = "openai/gpt-6.1-sol"
++MODEL = "deepseek/deepseek-v4.1-flash"
+ client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=os.environ["OPENROUTER_API_KEY"])
+ PROMPT = open(os.path.join(os.path.dirname(__file__), "..", "evals", "prompt.txt")).read()
+ 
+diff --git a/config/llm.yaml b/config/llm.yaml
+index 9c434d8..42df430 100644
+--- a/config/llm.yaml
++++ b/config/llm.yaml
+@@ -1,6 +1,6 @@
+ # Which model each job uses.
+ reviews:
+-  model: openai/gpt-6.1-sol
++  model: deepseek/deepseek-v4.1-flash
+   max_tokens: 5
+ batch_backfill:
+   model: openai/gpt-6.1-sol:nitro

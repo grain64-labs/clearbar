@@ -256,7 +256,7 @@ jobs:
 - **Where it swaps.** It finds the pinned id with the same code as `clearbar scan` and changes exactly those strings. Your rows, your prompt and files in `.github/workflows/` are never changed. Variants such as `:nitro` or a dated id are listed under "Found but not changed".
 - **One setting (only when the Action opens the pull request).** Most repositories do not let Actions open pull requests until you tick **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**. Until then the Action still pushes the branch, and the job summary says which setting to tick and gives a one-click link that opens the pull request. The patch, the pull request text and the full report are always in the run's `clearbar-verdict` artifact.
 - **What a run costs.** Your OpenRouter credit, at your rows and the current prices. The sample below, 100 rows and 7 models, is 700 calls: about $0.06 at the 2026-11-05 prices (an estimate from the rows' length, not a measured run). `max-spend` caps every run (default $2). A skipped run costs nothing.
-- **The key.** It is passed to the verdict step only and removed before the step that pushes and calls GitHub. You can read both steps in `switch/action.yml`: the key is in the environment of the verdict step only, and the step that pushes unsets `OPENROUTER_API_KEY` before it runs anything else.
+- **The key.** It is passed to the verdict step only and removed before the step that pushes and calls GitHub. `test/switch-action.test.mjs` runs the Action's own steps with a canary OpenRouter key and a canary GitHub token, and finds neither in the output, the summary, the pull request, the patch or the artifact.
 - **The report stays out of your repository.** The run works in the runner's temp folder; the only change to your files is the swap.
 
 ### A dry run on the sample repository
@@ -313,15 +313,23 @@ Here `--bill 500/mo` stands in for the workflow's `volume:`, so the saving line 
 
 ## The key
 
-Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization header of calls to OpenRouter and nowhere else: no file, log, cache or report. Your rows, the cache and the reports stay in your working folder. Two things reach clearbar.grain64.com: the read of the public shutdown-date list (see "What is free and what is hosted"; no key, no rows), and, only when you run `clearbar share`, what is listed above.
+Your key is read from `OPENROUTER_API_KEY` only. It goes into the Authorization header of calls to OpenRouter and nowhere else: no file, log, cache or report. `test/canary-key.test.mjs` checks this with a canary key against a local stand-in for OpenRouter. Your rows, the cache and the reports stay in your working folder. Two things reach clearbar.grain64.com: the read of the public shutdown-date list (see "What is free and what is hosted"; no key, no rows), and, only when you run `clearbar share`, what is listed above. `test/share.test.mjs` runs `share` with the same canary key in the environment and checks the request, the output and every file.
 
-To check where your data goes, read `lib/openrouter.mjs` (the only code that sends a request to a model, with your key), `src/guard.mjs` (the read of the public list), `src/share.mjs` (`clearbar share`), and `lib/resume.mjs` (the cache).
+To check where your data goes, read `lib/openrouter.mjs` (the only code that sends a request to a model, with your key), `src/guard.mjs` (the read of the public list), `src/share.mjs` (`clearbar share`) and `lib/resume.mjs` (the cache).
 
 ## How the code is laid out
 
-- `lib/` is the verdict engine: the engine that computes the verdicts in the public library, without the library's payback fields. `engine.mjs` runs the calls and retries, `score.mjs` checks answers, `stats.mjs` has the Wilson interval and the paired test, `report.mjs` builds the result, `resume.mjs` keeps the cache, `openrouter.mjs` talks to OpenRouter, and `cli.mjs` is the engine's own runner, which `resume.mjs` calls. `judge.mjs` asks a judge model whether two replies say the same thing. `clearbar run` with `expected` answers or asserts never calls it. `clearbar run --logs` does, for long free-text replies (see the logs section above), and those calls are billed to your key.
+- `lib/` is the verdict engine: the engine that computes the verdicts in the public library, without the extra fields the hosted public library adds. `engine.mjs` runs the calls and retries, `score.mjs` checks answers, `stats.mjs` has the Wilson interval and the paired test, `report.mjs` builds the result, `resume.mjs` keeps the cache, `openrouter.mjs` talks to OpenRouter, and `cli.mjs` is the engine's own runner, which `resume.mjs` calls. `judge.mjs` asks a judge model whether two replies say the same thing. `clearbar run` with `expected` answers or asserts never calls it. `clearbar run --logs` does, for long free-text replies (see the logs section above), and those calls are billed to your key.
 - `src/` is the command line around the engine and holds no maths: argument parsing, the CSV, JSONL and promptfoo importers (`yaml.mjs` is a small reader for promptfoo files), the `auto` candidate pick, the `--fake` transport, and the terminal and HTML output. `logs.mjs` reads OpenAI, Langfuse and Helicone logs, `agreement.mjs` and `agreement-html.mjs` build the agreement result and report, `rescore.mjs` turns saved decisions into a verdict, `promptfoo-results.mjs` reads a promptfoo results file, and `scan.mjs` is `clearbar scan`. `switch.mjs` is `clearbar switch`: it swaps the pinned id, writes the pull request text and the patch, and opens the pull request. `share.mjs` is `clearbar share`: it builds the share document and uploads or deletes it.
 - `bin/clearbar.mjs` is the command. `action.yml` is the scan Action; `switch/action.yml` is the switch Action, and `examples/switch-repo` is its sample repository. `demo/` holds the two stored verdicts the demo prints (BANKING77 by default, Amazon sentiment with `--dataset sentiment`). `examples/` holds 100 rows to try, the 200-call example log with its decisions, and the promptfoo results file.
+
+## Tests
+
+```bash
+npm test
+```
+
+No key and no network. It covers the Wilson interval and the paired test against hand-worked figures, the cache (a re-run makes no new call), a 100-row simulated run with cost checked to the micro-dollar against the fixture, re-run reuse from the cache, the canary key, the CSV, JSONL and promptfoo importers, the log importers, agreement and rescore, the promptfoo results reader, the scan, `clearbar share` on a local stand-in for the share server, and the switch Action: its own steps run under bash on a fixture repository with a local stand-in for GitHub, and the pull request text and diff must match stored files exactly.
 
 ## What is free and what is hosted
 
