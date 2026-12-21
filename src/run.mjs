@@ -18,10 +18,13 @@ import { prepareTextRows, defaultJudge, offListModel } from "./logs-judge.mjs";
 import { offListPriceFields, baselinePriceWords } from "./price-note.mjs";
 import { loadGuard, GUARD_URL } from "./guard.mjs";
 import { rescoreBlock } from "./rescore.mjs";
+import { parseOut, writeOut } from "./out.mjs";
 
 export class UsageError extends Error {}
 /** the baseline is already the cheapest current model (exit 3): nothing to test, which a CI wrapper can report as Keep. */
 export class NothingCheaperError extends UsageError {}
+/** the exit code when a pairs run ends on "keep": no candidate is both at the bar and shown to be as good as the baseline. */
+export const EXIT_KEEP = 4;
 
 const num = (v, name, lo, hi) => {
   const x = Number(v);
@@ -98,6 +101,9 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   const cap = num(args["max-spend"] ?? 2, "max-spend", 0, 10000);
   const maxTokens = Math.round(num(args["max-tokens"] ?? 512, "max-tokens", 1, 100000));
   const concurrency = Math.round(num(args.concurrency ?? 6, "concurrency", 1, 32));
+  const outFormats = parseOut(args.out);
+  if (outFormats.error) throw new UsageError(outFormats.error);
+  if (outFormats.length && args.logs) throw new UsageError("--out csv|jsonl|junit writes a verdict, and a --logs run has none until you decide the rows that differ (clearbar rescore). Its clearbar-result.json holds the agreement table.");
   let volume;
   try { volume = parseVolume(args.volume); } catch (e) { throw new UsageError(e.message); }
   let bill;
@@ -256,7 +262,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   // a simulated run paid for nothing, so its cache line says only where the calls came from.
   if (r.resumedCells) err(`${r.resumedCells} of ${cachedCells} ${logMode ? "answers" : "calls"} reused from .clearbar/${simulated ? "" : " (paid for earlier, not paid again)"}`);
   if (r.status === "estimate_exceeds_cap") {
-    throw new UsageError(`a probe of the first rows puts the whole run at about $${r.estimate_usd ?? "?"}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
+    throw new UsageError(`a probe of the first rows puts the whole run at ${r.estimate_usd == null ? "an unknown cost" : "about $" + r.estimate_usd}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
   }
   const result = r.result;
   // Prices carry the date they were read: today's for the public list, the demo's stored date offline.
@@ -282,6 +288,10 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
   writeFileSync(resolve(cwd, files.html), html(result, sum, { simulated }));
   out(terminal(result, sum, { simulated, files }));
+  const outFiles = writeOut(result, outFormats, files.json, cwd);
+  if (outFiles.length) err(`also wrote ${outFiles.join(", ")}`);
+  const keep = result.verdict.kind === "keep" && r.status !== "capped";
+  if (keep) err(`exit ${EXIT_KEEP}: no candidate is both at your bar and shown to be as good as ${baseline}, so the verdict is to keep it (a CI job fails here; 0 means a switch was found).`);
   if (r.status === "capped") err(`stopped at --max-spend $${cap}: run the same command with a higher --max-spend to finish; finished calls are reused.`);
-  return { result: json, status: r.status };
+  return { result: json, status: r.status, exitCode: keep ? EXIT_KEEP : 0 };
 }

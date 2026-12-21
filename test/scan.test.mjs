@@ -199,17 +199,22 @@ test("scan points to the switch Action in the terminal and the job summary", asy
   assert.match(summary, /utm_source=action&utm_campaign=switch#the-switch-action/);
 });
 
-test("scan: a dated row whose vendor page names no replacement prints 'no other model named' with the note, never 'none named'", () => {
+test("scan: a dated row whose vendor page names no replacement prints 'no other model named' with the note, never 'none named'; one whose page points somewhere prints the note only", () => {
   const g = JSON.parse(readFileSync(GUARD, "utf8"));
   const note = "Microsoft lists Phi-4 for retirement on 2027-01-17 and names the same model on Foundry Managed Compute as its replacement, a hosting change, not another model. The 2026-12-31 date is OpenRouter's.";
-  g.models.push({ id: "microsoft/phi-4", name: "Phi 4", exp: "2026-12-31", no_replacement: true, source_url: "https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/model-lifecycle-retirement", note, price: { in: 0.000000065, out: 0.00000014 } });
+  g.models.push({ id: "microsoft/phi-4", name: "Phi 4", exp: "2026-12-31", no_replacement: true, date_by: "openrouter", points_to: "the same model on Foundry Managed Compute", source_url: "https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/model-lifecycle-retirement", note, price: { in: 0.000000065, out: 0.00000014 } });
   const dir = mkdtempSync(join(tmpdir(), "scan-nr-"));
   try {
     writeFileSync(join(dir, "app.py"), 'MODEL = "microsoft/phi-4"\n');
     const guardFile = join(dir, "guard.json");
     writeFileSync(guardFile, JSON.stringify(g));
     const out = cli(["scan", dir, "--guard", guardFile, "--today", "2026-12-01"]).stdout;
-    assert.match(out, /^ {6}vendor replacement: no other model named\. Microsoft lists Phi-4 for retirement on 2027-01-17 and names the same model on Foundry Managed Compute as its replacement/m);
+    assert.match(out, /^ {2}microsoft\/phi-4 {2}OpenRouter lists 2026-12-31 \(30 days\); not confirmed by the vendor/m);
+    assert.ok(!/shuts down 2026-12-31/.test(out));
+    const js = JSON.parse(cli(["scan", dir, "--guard", guardFile, "--today", "2026-12-01", "--format", "json"]).stdout);
+    const row = js.ids.find((x) => x.id === "microsoft/phi-4");
+    assert.ok(!("vendor_names_no_replacement" in row)); assert.equal(row.vendor_points_to, "the same model on Foundry Managed Compute"); assert.equal(row.date_by, "openrouter");
+    assert.match(out, /^ {6}note: Microsoft lists Phi-4 for retirement on 2027-01-17 and names the same model on Foundry Managed Compute as its replacement/m);
     assert.ok(!out.includes("none named"));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
@@ -219,10 +224,11 @@ test("scan: inclusionai ids are pinned ids too (two of them carry a shutdown dat
   try {
     writeFileSync(join(dir, "app.py"), 'MODEL = "inclusionai/ling-3.0-flash-vl"\n');
     const g = JSON.parse(readFileSync(GUARD, "utf8"));
-    g.models.push({ id: "inclusionai/ling-3.0-flash-vl", name: "Ling 3.0 Flash VL", exp: "2026-12-15", no_replacement: true, source_url: "https://openrouter.ai/inclusionai/ling-3.0-flash-vl", note: "No vendor deprecation page found; OpenRouter's model page gives the date and names no replacement. The 2026-12-15 date is OpenRouter's.", price: { in: 0.00000006, out: 0.00000018 } });
+    g.models.push({ id: "inclusionai/ling-3.0-flash-vl", name: "Ling 3.0 Flash VL", exp: "2026-12-15", no_replacement: true, date_by: "openrouter", no_vendor_page: true, source_url: "https://openrouter.ai/inclusionai/ling-3.0-flash-vl", note: "No vendor deprecation page found; OpenRouter's model page gives the date and names no replacement. The 2026-12-15 date is OpenRouter's.", price: { in: 0.00000006, out: 0.00000018 } });
     const gf = join(dir, "guard.json"); writeFileSync(gf, JSON.stringify(g));
     const out = cli(["scan", dir, "--guard", gf, "--today", "2026-12-01"]).stdout;
-    assert.match(out, /^ {2}inclusionai\/ling-3\.0-flash-vl {2}shuts down 2026-12-15/m);
-    assert.match(out, /vendor replacement: no other model named\. No vendor deprecation page found; OpenRouter's model page gives the date and names no replacement\./);
+    assert.match(out, /^ {2}inclusionai\/ling-3\.0-flash-vl {2}OpenRouter lists 2026-12-15 \(14 days\); not confirmed by the vendor/m);
+    assert.match(out, /OpenRouter's page: https:\/\/openrouter\.ai\/inclusionai\/ling-3\.0-flash-vl/);
+    assert.match(out, /^ {6}note: No vendor deprecation page found; OpenRouter's model page gives the date and names no replacement\./m);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -80,7 +80,7 @@ export function listFiles(root, targets = ["."]) {
 }
 
 // ---- 2. What counts as a model id ----
-const PROVIDERS = /^(?:openai|anthropic|google|meta-llama|mistralai|deepseek|x-ai|qwen|cohere|amazon|microsoft|nvidia|perplexity|moonshotai|z-ai|minimax|ai21|nousresearch|inclusionai)$/;
+const PROVIDERS = /^(?:openai|anthropic|google|meta-llama|mistralai|deepseek|x-ai|qwen|cohere|amazon|microsoft|nvidia|perplexity|moonshotai|z-ai|minimax|ai21|nousresearch|inclusionai|thinkingmachines)$/;
 const BARE = /^(?:gpt|o\d|chatgpt|claude|gemini|gemma|llama|mistral|mixtral|ministral|codestral|deepseek|qwen|command|grok|glm|kimi|phi|nova|sonar)[a-z0-9._:-]*$/;
 export const TOKEN = /[A-Za-z0-9][A-Za-z0-9._:/-]*/g;
 const VARIANT = /:(free|extended|online|nitro|floor|thinking|exacto|batch|beta)$/;
@@ -194,7 +194,7 @@ export function judge(guard, found, { today, task = "" }) {
   const rows = [];
   for (const key of [...found.keys()].sort()) {
     const e = found.get(key);
-    const row = { id: e.id, where: e.where, status: "listed", exp: null, days: null, replacement: null, replacementId: null, sourceUrl: null, noReplacement: null, price: null, replacementPrice: null, beaten: null, verdict: null };
+    const row = { id: e.id, where: e.where, status: "listed", exp: null, days: null, replacement: null, replacementId: null, sourceUrl: null, noReplacement: null, dateBy: null, pointsTo: null, noVendorPage: false, noVendorShutdown: false, dateNote: null, price: null, replacementPrice: null, beaten: null, verdict: null };
     if (e.kind === "unknown") {
       row.status = retired.has(e.id) ? "retired" : "unlisted";
       rows.push(row);
@@ -205,7 +205,10 @@ export function judge(guard, found, { today, task = "" }) {
     if (m.exp) {
       row.status = "expiring"; row.exp = m.exp; row.days = daysBetween(today, m.exp);
       row.sourceUrl = m.source_url || null;
-      if (m.no_replacement) row.noReplacement = m.note || "the vendor's page names no replacement model";
+      if (m.no_replacement) {
+        row.noReplacement = m.note || "the vendor's page names no replacement model";
+        row.dateBy = m.date_by || "openrouter"; row.pointsTo = m.points_to || null; row.noVendorPage = !!m.no_vendor_page; row.noVendorShutdown = !!m.no_vendor_shutdown;
+      } else if (m.note) row.dateNote = m.note;
       if (m.source_url && m.replacement) {
         row.replacement = m.replacement; row.replacementId = m.replacement_id || null;
         const rm = row.replacementId && models.get(row.replacementId);
@@ -248,7 +251,14 @@ export function judge(guard, found, { today, task = "" }) {
 }
 
 // ---- 4. Output ----
-const when = (r) => r.days < 0 ? `retired on ${r.exp}` : r.days === 0 ? `shuts down today (${r.exp})` : `shuts down ${r.exp} (${r.days} day${r.days === 1 ? "" : "s"})`;
+// A date only OpenRouter's list gives (a no_replacement row the vendor's page does not date) is printed as OpenRouter's, never as the vendor's shutdown.
+const orDate = (r) => r.noReplacement && r.dateBy !== "vendor";
+const orWhy = (r) => r.noVendorShutdown ? "the vendor's page shows no shutdown" : "not confirmed by the vendor";
+const when = (r) => orDate(r)
+  ? (r.days < 0 ? `OpenRouter listed ${r.exp}, now past; ${orWhy(r)}` : r.days === 0 ? `OpenRouter lists today (${r.exp}); ${orWhy(r)}` : `OpenRouter lists ${r.exp} (${r.days} day${r.days === 1 ? "" : "s"}); ${orWhy(r)}`)
+  : (r.days < 0 ? `retired on ${r.exp}` : r.days === 0 ? `shuts down today (${r.exp})` : `shuts down ${r.exp} (${r.days} day${r.days === 1 ? "" : "s"})`) + (r.dateNote ? " (the vendor's page; see the note)" : "");
+// 'the vendor names no replacement' only where the vendor's page was read and says nothing more; a page that points somewhere, or no page, is printed as a note.
+const namesNone = (r) => r.noReplacement && !r.pointsTo && !r.noVendorPage;
 const at = (where) => where.slice(0, 3).join(", ") + (where.length > 3 ? ` +${where.length - 3} more` : "");
 const priceTxt = (p) => `$${g6(p.in)} / $${g6(p.out)} per Mtok in/out`;
 
@@ -288,12 +298,14 @@ export function textReport(j, { guard, files, today }) {
     for (const r of exp) {
       L.push(`  ${r.id}  ${when(r)}  at ${at(r.where)}`);
       if (r.replacement) L.push(`      vendor replacement: ${r.replacement}${r.replacementId && r.replacementId.split("/")[1] !== r.replacement ? ` (OpenRouter id ${r.replacementId})` : ""}${r.replacementPrice ? `, list price ${priceTxt(r.replacementPrice)} (was $${g6(r.price.in)} / $${g6(r.price.out)})` : ""}`);
-      else if (r.noReplacement) L.push(`      vendor replacement: no other model named. ${r.noReplacement}`);
+      else if (namesNone(r)) L.push(`      vendor replacement: no other model named. ${r.noReplacement}`);
+      else if (r.noReplacement) L.push(`      note: ${r.noReplacement}`);
       else L.push(`      vendor replacement: not on file; check the vendor's page`);
       const rs = r.replacementId && !r.beaten && !r.verdict ? replacementSummary(guard, r) : null;
       if (rs) L.push(`      ${rs.text}${rs.url ? `: ${rs.url}` : ""}`);
       else if (r.replacementId && !r.beaten && !r.verdict) L.push(`      vs its replacement: no public verdict yet`);
-      if (r.sourceUrl) L.push(`      vendor page: ${r.sourceUrl}`);
+      if (r.dateNote) L.push(`      note: ${r.dateNote}`);
+      if (r.sourceUrl) L.push(`      ${r.noVendorPage ? "OpenRouter's page" : "vendor page"}: ${r.sourceUrl}`);
       else L.push(`      date not confirmed on a vendor page`);
     }
   }
@@ -351,10 +363,11 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
       if (r.status === "retired" && !r.price) { L.push(`| \`${r.id}\` | ${where} | **retired** |  | a published verdict ranked it once; the ${listDate} price list no longer carries it |`); continue; }
       let status = "listed";
       if (r.status === "expiring") {
-        status = r.days < 0 ? `**retired on ${r.exp}**` : r.days === 0 ? `**shuts down today (${r.exp})**` : `**expires ${r.exp} (${r.days} day${r.days !== 1 ? "s" : ""})**`;
+        status = orDate(r) ? `**${when(r)}**` : r.days < 0 ? `**retired on ${r.exp}**` : r.days === 0 ? `**shuts down today (${r.exp})**` : `**expires ${r.exp} (${r.days} day${r.days !== 1 ? "s" : ""})**`;
         if (!r.sourceUrl) status += " · date not confirmed on a vendor page; check the vendor's page";
-        else if (r.noReplacement && !r.replacement) status += ` · vendor names no replacement: ${r.noReplacement} · [vendor page](${r.sourceUrl})`;
+        else if (r.noReplacement && !r.replacement) status += ` · ${namesNone(r) ? "vendor names no replacement: " : "note: "}${r.noReplacement} · [${r.noVendorPage ? "OpenRouter's page" : "vendor page"}](${r.sourceUrl})`;
         else status += (r.replacement ? ` · vendor replacement: \`${r.replacement}\`${r.replacementPrice ? ` ($${g6(r.replacementPrice.in)} / $${g6(r.replacementPrice.out)} per Mtok in/out)` : ""}` : "") + ` · [vendor page](${r.sourceUrl})`;
+        if (r.dateNote) status += ` · note: ${r.dateNote}`;
       } else if (r.status === "retired") status = "retired";
       let ev;
       if (r.beaten) {
@@ -408,7 +421,7 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
 export function jsonReport(j, { guard, files, today }) {
   return JSON.stringify({
     schema: "clearbar.scan.v1", today, guard_data: guard.price_list.date, files, counts: j.counts,
-    ids: j.rows.map((r) => ({ id: r.id, status: r.status, shutdown: r.exp, days_left: r.days, replacement: r.replacement, replacement_id: r.replacementId, ...(r.noReplacement ? { vendor_names_no_replacement: true } : {}), source_url: r.sourceUrl, where: r.where })),
+    ids: j.rows.map((r) => ({ id: r.id, status: r.status, shutdown: r.exp, days_left: r.days, replacement: r.replacement, replacement_id: r.replacementId, ...(namesNone(r) ? { vendor_names_no_replacement: true } : {}), ...(r.pointsTo ? { vendor_points_to: r.pointsTo } : {}), ...(r.noVendorPage ? { no_vendor_page: true } : {}), ...(orDate(r) ? { date_by: "openrouter" } : {}), ...(r.noReplacement || r.dateNote ? { note: r.noReplacement || r.dateNote } : {}), source_url: r.sourceUrl, where: r.where })),
     commands: j.groups.map((g) => ({ ids: g.ids, baseline: g.baseline, logs: groupLogsLine(g), run: groupRunLines(g)[0], runs: groupRunLines(g), try: groupExampleLine(g) })),
   }, null, 2);
 }
@@ -473,7 +486,7 @@ export async function scan(args, { out = (s) => process.stdout.write(s + "\n"), 
   if (within != null) {
     const soon = j.rows.filter((r) => r.status === "expiring" && r.days <= within).sort((a, b) => a.days - b.days || a.id.localeCompare(b.id));
     if (soon.length) {
-      const line = `--fail-within ${within}: ${soon.map((r) => `${r.id} ${r.days < 0 ? `retired on ${r.exp}` : `shuts down ${r.exp} (${r.days} day${r.days === 1 ? "" : "s"})`}`).join(", ")}. Exit 1.`;
+      const line = `--fail-within ${within}: ${soon.map((r) => `${r.id} ${when(r)}`).join(", ")}. Exit 1.`;
       if (format === "github") out(`::error::clearbar scan ${line}`); else err(line);
       return 1;
     }

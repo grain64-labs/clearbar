@@ -50,9 +50,16 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --margin      how much worse than the baseline still counts as the same, 0-0.5 (default 0.05)
       --bill        what this task costs you a month today, e.g. 500/mo, for the saving on it
       --max-spend   stop before spending more than this many dollars (default 2)
+      --concurrency how many calls run at once, 1-32 (default 6); lower it if OpenRouter rate-limits you
+      --out         also write the verdict as csv, jsonl and/or junit (a list: --out csv,junit) beside
+                    clearbar-result.json: clearbar-result.csv, .jsonl, .junit.xml (a pairs run, not --logs)
       --fake        simulated run: no key, no model call, no spend (try the tool, run the tests)
       --example     use the bundled example rows and prompt (100 product reviews) instead of
                     --data and --prompt
+
+      Exit code: 0 a switch was found, 4 no candidate is both at your bar and shown to be as good as the
+      baseline (keep it; a CI job fails here), 3 nothing on the list is cheaper than the baseline,
+      2 a mistake in the command or the data, 1 anything else. A run stopped by --max-spend exits 0.
 
   clearbar run --logs export.jsonl [--candidates auto] [options]
       No labels needed: your production chat logs are the rows. Reads OpenAI chat logs (one
@@ -136,7 +143,7 @@ const COMMON = ["help", "version"];
 export const FLAGS = {
   scan: ["format", "guard", "today", "task", "fail-on-retired", "fail-on-unlisted", "fail-within"],
   demo: ["dataset", "bill", "volume", "report"],
-  run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report"],
+  run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report", "out"],
   rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
   switch: ["result", "repo", "out", "paths", "exclude", "open-pr", "base", "bill", "volume", "workflow-baseline"],
   precheck: ["baseline", "repo", "out", "paths", "exclude", "logs"],
@@ -194,7 +201,7 @@ async function main() {
   const bad = unknownFlag(cmd, args);
   if (bad) throw new UsageError(bad);
   if (cmd === "demo") return demo(args);
-  if (cmd === "run") { await run(args, { env: process.env }); return; }
+  if (cmd === "run") { const r = await run(args, { env: process.env }); if (r && r.exitCode) process.exitCode = r.exitCode; return; }
   if (cmd === "rescore") { rescore(args); return; }
   if (cmd === "verdict") { verdictCommand(args); return; }
   if (cmd === "switch") { await switchCommand(args, { env: process.env }); return; }

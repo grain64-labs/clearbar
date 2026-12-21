@@ -113,7 +113,7 @@ test("100-row CSV, simulated: verdict, report, result; cost to the micro-dollar;
 test("promptfoo tests file with is-json and contains asserts runs", () => {
   const dir = mkdtempSync(join(tmpdir(), "cb-pf-"));
   const r = cli(["run", "--data", join(EX, "promptfooconfig.yaml"), "--prompt", join(EX, "prompt-json.txt"), "--baseline", "openai/gpt-6.1-sol", "--candidates", "mistralai/mistral-small-2603", "--fake"], dir);
-  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.status, 4, r.stderr); // 12 rows: no candidate can be shown as good, so keep (exit 4)
   const res = JSON.parse(readFileSync(join(dir, "clearbar-result.json"), "utf8"));
   assert.equal(res.dataset.rows, 12);
   // under 52 rows the CLI says no switch verdict is possible before it spends anything.

@@ -156,9 +156,31 @@ A row passes when the answer equals `expected` (ignoring case, extra spaces, sur
 | `--margin 0.05` | how much worse than the baseline still counts as the same (5 points) |
 | `--bill 500/mo` | what this task costs you a month today, for the saving on that bill |
 | `--max-spend 2` | dollars; the run stops before it spends more |
+| `--concurrency 6` | how many calls run at once, 1 to 32; lower it if OpenRouter rate-limits you |
+| `--out csv,jsonl,junit` | also write the verdict as `clearbar-result.csv`, `.jsonl` and `.junit.xml` beside the JSON (one row, or one test case, per model) |
 | `--fake` | simulated run, no key, no model call, no spend |
 
 `--candidates id,auto` runs the model you name first, then the automatic picks (no model twice).
+
+### In a CI job
+
+`clearbar run` ends with an exit code a pipeline can read:
+
+| Exit code | Meaning |
+|---|---|
+| 0 | a candidate is both at your bar and shown to be as good as the baseline: the verdict is *switch* |
+| 4 | no candidate is both at your bar and shown to be as good as the baseline: the verdict is *keep*, so a CI job fails here (at the default 5-point margin, a run with fewer than 52 rows can never show it, so it ends here too) |
+| 3 | no current model on the list is cheaper than the baseline, so nothing was tested or spent |
+| 2 | a mistake in the command or the data |
+
+A run stopped by `--max-spend` before every row ran exits 0 and says so. A cap set below the probe's estimate refuses the run before it spends, and exits 2. A `--logs` run has no verdict until you decide the rows that differ, so it exits 0.
+
+```bash
+npx github:grain64-labs/clearbar run --data pairs.csv --prompt prompt.txt \
+  --baseline openai/gpt-6.1-sol --bar 0.9 --out junit,csv
+```
+
+`--out junit` writes `clearbar-result.junit.xml` for the test report your CI already shows: a `verdict` case that fails on *keep*, the baseline (fails only when it is below your bar) and one skipped case, with the reason, for each candidate that is not the answer. `csv` and `jsonl` give one row per model with the pass rate, interval, cost per successful task and the paired counts. Try it with no key: `npx github:grain64-labs/clearbar run --example --baseline openai/gpt-6.1-sol --fake --out junit`.
 
 ## No labels? Start from your production logs
 

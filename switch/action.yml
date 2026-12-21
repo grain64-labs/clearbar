@@ -156,7 +156,8 @@ runs:
           echo "result=" >> "$GITHUB_OUTPUT"
           exit 0
         fi
-        if [ "$rc" != 0 ]; then exit "$rc"; fi
+        # Exit 4 is a keep verdict (no candidate is both at the bar and shown as good): the result file is written, the next step prints the summary.
+        if [ "$rc" != 0 ] && [ "$rc" != 4 ]; then exit "$rc"; fi
         result=clearbar-result.json
         if [ -n "${CB_LOGS:-}" ] && [ -n "${CB_LABELS:-}" ]; then
           rargs=(rescore --labels "$ws/$CB_LABELS" --result clearbar-result.json --json clearbar-labelled.json --report clearbar-labelled-report.html)

@@ -30,7 +30,7 @@ test("a 12-row run in the CLI: no 'switch', no promise under 52 rows, in the tex
   const rows = readFileSync(join(EX, "pairs.csv"), "utf8").trim().split("\n");
   writeFileSync(join(dir, "pairs.csv"), rows.slice(0, 13).join("\n") + "\n");
   const r = spawnSync(process.execPath, [BIN, "run", "--data", "pairs.csv", "--prompt", join(EX, "prompt.txt"), "--baseline", "openai/gpt-6.1-sol", "--candidates", "auto", "--bill", "300/mo", "--fake"], { cwd: dir, env, encoding: "utf8", timeout: 60000 });
-  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.status, 4, r.stderr); // keep verdict: the CI exit code
   const out = r.stdout + r.stderr;
   assert.match(out, /the test needs 52 or more/);
   assert.doesNotMatch(out, /VERDICT: switch/);
