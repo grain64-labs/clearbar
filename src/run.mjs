@@ -1,6 +1,6 @@
 // `clearbar run`: rows + prompt + baseline -> a paired switch verdict, on the buyer's machine with their key.
-import { writeFileSync, mkdirSync, readFileSync, statSync, appendFileSync } from "node:fs";
-import { resolve, basename, join } from "node:path";
+import { writeFileSync, mkdirSync, readFileSync, statSync, existsSync, appendFileSync } from "node:fs";
+import { resolve, basename, join, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runResumable, loadCheckpoint } from "../lib/resume.mjs";
 import { cellKey } from "../lib/engine.mjs";
@@ -8,7 +8,7 @@ import { minRowsToMatch, tooFewRowsLine } from "../lib/stats.mjs";
 import { makeOpenRouterTransport, fetchModels, OPENROUTER_BASE } from "../lib/openrouter.mjs";
 import { loadData, InputError } from "./importers.mjs";
 import { loadLogs, pickBaseline, skippedLine, resolveModel, usageLine } from "./logs.mjs";
-import { pickCandidates, suggest } from "./candidates.mjs";
+import { pickCandidates, suggest, shortName } from "./candidates.mjs";
 import { makeFakeTransport, fakeModels, fakePriceDate, withDemoRates, FAKE_OFFLINE_ERROR } from "./fake.mjs";
 import { summarize, terminal, parseVolume, parseBill } from "./verdict.mjs";
 import { html } from "./html.mjs";
@@ -19,6 +19,7 @@ import { offListPriceFields, baselinePriceWords } from "./price-note.mjs";
 import { loadGuard, GUARD_URL } from "./guard.mjs";
 import { rescoreBlock } from "./rescore.mjs";
 import { parseOut, writeOut } from "./out.mjs";
+import { effortPlan, effortLine } from "./effort.mjs";
 
 export class UsageError extends Error {}
 /** the baseline is already the cheapest current model (exit 3): nothing to test, which a CI wrapper can report as Keep. */
@@ -169,8 +170,10 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     err(usageLine(data.rows));
     if (data.rows.length < minRowsToMatch(margin)) err(`note: ${tooFewRowsLine(data.rows.length, margin)} Export more logged calls (${minRowsToMatch(margin)} or more; 100 is a good start).`);
   } else {
-    baseline = String(args.baseline);
-    if (!ids.has(baseline)) throw notListed("--baseline", baseline);
+    const typed = String(args.baseline);
+    baseline = shortName(typed, ids).id;
+    if (!baseline) throw notListed("--baseline", typed);
+    if (baseline !== typed) err(`note: --baseline ${typed} read as ${baseline}.`);
   }
   let candidates;
   let exampleSet = null;
@@ -183,7 +186,11 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
   }
   const cand = exampleSet ? exampleSet.join(",") : args.candidates == null || args.candidates === true ? "auto" : String(args.candidates);
   // "auto" alone, a list of ids, or both: "openai/gpt-6.1-sol,auto" (a replacement plus cheaper ones).
-  const named = cand.split(",").map((s) => s.trim()).filter(Boolean);
+  const named = [...new Set(cand.split(",").map((s) => s.trim()).filter(Boolean).map((c) => {
+    const id = c === "auto" ? c : shortName(c, ids).id || c;
+    if (id !== c) err(`note: --candidates ${c} read as ${id}.`);
+    return id;
+  }))];
   const withAuto = named.includes("auto");
   candidates = named.filter((c) => c !== "auto" && c !== baseline);
   for (const c of candidates) if (!callable.has(c)) throw notListed("--candidates:", c);
@@ -215,6 +222,15 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     max_tokens: maxTokens,
     spend_cap_usd: cap,
   };
+  let effort = null;
+  if (args.effort != null) {
+    if (args.effort === true) throw new UsageError("--effort needs a level, e.g. --effort none");
+    const plan = effortPlan(models, baseline, candidates, args.effort, maxTokens);
+    if (plan.error) throw new UsageError("--" + plan.error);
+    config.model_extra = plan.extra;
+    effort = plan.effort;
+    err(effortLine(effort));
+  }
   const dir = resolve(cwd, ".clearbar");
   mkdirSync(dir, { recursive: true });
   const checkpoint = join(dir, simulated ? "cells-simulated.jsonl" : "cells.jsonl");
@@ -265,18 +281,24 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     throw new UsageError(`a probe of the first rows puts the whole run at ${r.estimate_usd == null ? "an unknown cost" : "about $" + r.estimate_usd}, over --max-spend $${cap}. Nothing more was spent; raise --max-spend to go on (the probe's calls are kept).`);
   }
   const result = r.result;
+  if (effort) result.effort = effort;
   // Prices carry the date they were read: today's for the public list, the demo's stored date offline.
   if (simulated) result.price_snapshot_at = offline ? fakePriceDate() : listedAt;
   const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-result.json") };
+  // the files this run read, from the result's own folder: `switch` leaves them as they are. (--example's are ours.)
+  const inputs = (args.example ? [] : logMode ? [args.logs] : [args.data, args.prompt])
+    .filter((f) => existsSync(resolve(cwd, String(f)))) // a prompt given as text is no file
+    .map((f) => relative(dirname(resolve(cwd, files.json)), resolve(cwd, String(f))));
   if (logMode) {
     // with no decisions yet, a log run reports agreement only (no switch, no "as good", no bill saving).
     const cache = loadCheckpoint(checkpoint);
     const cell = (m, row) => cache.get(cellKey(config, m, row));
     const agreed = agreementResult(result, { rows: data.rows, cell });
     if (offList) Object.assign(agreed, offListPriceFields(offList, guard));
+    if (effort) agreed.effort = effort;
     // what `clearbar rescore --labels` needs, so it runs with no cache, no key and no call.
     agreed.rescore = rescoreBlock({ config, rows: data.rows, models: [baseline, ...candidates], prices, cell });
-    const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, logs: { rows: data.rows.length, usage_read: data.rows.filter((r) => r.ref_usage).length, skipped: data.skipped }, ...(bill ? { bill_per_month: bill } : {}), ...(volume ? { volume_per_month: volume } : {}) } };
+    const json = { ...agreed, clearbar: { cli: "clearbar", simulated, data_format: data.format, inputs, logs: { rows: data.rows.length, usage_read: data.rows.filter((r) => r.ref_usage).length, skipped: data.skipped }, ...(bill ? { bill_per_month: bill } : {}), ...(volume ? { volume_per_month: volume } : {}) } };
     writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
     writeFileSync(resolve(cwd, files.html), agreementHtml(agreed, { simulated, skipped: data.skipped, bill, usageNote: usageLine(data.rows) }));
     out(agreementTerminal(agreed, { simulated, files, bill }));
@@ -284,7 +306,7 @@ export async function run(args, { env, out = (s) => process.stdout.write(s + "\n
     return { result: json, status: r.status };
   }
   const sum = summarize(result, { volume, bill });
-  const json = { ...result, clearbar: { cli: "clearbar", simulated, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, data_format: data.format } };
+  const json = { ...result, clearbar: { cli: "clearbar", simulated, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, data_format: data.format, inputs } };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
   writeFileSync(resolve(cwd, files.html), html(result, sum, { simulated }));
   out(terminal(result, sum, { simulated, files }));

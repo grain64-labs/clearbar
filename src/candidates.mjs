@@ -31,6 +31,21 @@ function textModel(m) {
   return true;
 }
 
+// OpenAI shuts these down on 2027-01-14: people still run them, so they can be a baseline, but they are never suggested.
+export const RETIRING = ["openai/gpt-4o", "openai/gpt-4o-mini", "openai/gpt-4.1", "openai/gpt-4.1-mini"];
+
+/**
+ * A typed model name as a list id: as written, in lower case, or without its vendor when only one vendor has it
+ * ("GPT-4o" is openai/gpt-4o). Returns { id } or { matches } (none, or several to choose from).
+ */
+export function shortName(name, ids) {
+  const typed = String(name).trim(), low = typed.toLowerCase();
+  if (ids.has(typed)) return { id: typed };
+  if (ids.has(low)) return { id: low };
+  const matches = low.includes("/") ? [] : [...ids].filter((x) => x.slice(x.indexOf("/") + 1).toLowerCase() === low);
+  return matches.length === 1 ? { id: matches[0] } : { matches };
+}
+
 /** The id alone says it is a general text model from an established provider (also used where only ids are known). */
 export function generalTextId(id) {
   if (typeof id !== "string" || id.includes(":") || id.startsWith("openrouter/") || id.startsWith("~")) return false;
@@ -71,7 +86,7 @@ export function pool(models, baselineId) {
   const bar = blended(base);
   const ids = new Set(models.map((m) => m.id));
   const since = ageMs(base) ? ageMs(base) - YEAR_MS : null;
-  return models.filter((m) => m.id !== baselineId && eligible(m) && generalTextId(m.id) && !snapshotOf(m.id, ids)
+  return models.filter((m) => m.id !== baselineId && !RETIRING.includes(m.id) && eligible(m) && generalTextId(m.id) && !snapshotOf(m.id, ids)
     && blended(m) < bar && (since == null || (ageMs(m) != null && ageMs(m) >= since)));
 }
 

@@ -3,6 +3,7 @@
 // prints them, the table, the saving, and the failed (or differing) rows' replies. Inputs and expected answers go only
 // with --with-inputs. The key is never read here; a body holding anything shaped like a key is not sent at all
 // (the server refuses it too). The delete token is printed once and kept in .clearbar/shares.json (mode 600).
+import { effortLine } from "./effort.mjs";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, chmodSync } from "node:fs";
 import { resolve, basename } from "node:path";
 import { summarize, terminal, costUnit, pc, usd, shareLine } from "./verdict.mjs";
@@ -34,6 +35,9 @@ function headlineFrom(text) {
   for (; i < L.length && L[i].trim() !== ""; i++) out.push(L[i].trim());
   return [out[0], ...pre, ...out.slice(1)].filter(Boolean).slice(0, 14);
 }
+
+// a shared verdict got at a chosen reasoning effort says so (the server keeps at most 14 headline lines of 600).
+const withEffort = (lines, effort) => (effort ? [...lines.slice(0, 13), clip(effortLine(effort), 600)] : lines);
 
 /** The share document for a result file's JSON. Pure: no I/O. */
 export function shareDoc(result, { withInputs = false } = {}) {
@@ -69,7 +73,7 @@ export function shareDoc(result, { withInputs = false } = {}) {
       ...base,
       pick: null,
       lead,
-      headline: headlineFrom(agreementTerminal(result, { bill })),
+      headline: withEffort(headlineFrom(agreementTerminal(result, { bill })), result.effort),
       cost_label: "$/1k tasks",
       table: sorted.slice(0, 24).map((m) => ({
         model: m.model, baseline: !!m.is_baseline,
@@ -102,7 +106,7 @@ export function shareDoc(result, { withInputs = false } = {}) {
     ...base,
     pick,
     lead: null,
-    headline: headlineFrom(terminal(result, sum)),
+    headline: withEffort(headlineFrom(terminal(result, sum)), result.effort),
     cost_label: u.col,
     table: sorted.slice(0, 24).map((m) => ({
       model: m.model, baseline: !!m.is_baseline, passed: `${m.successes}/${m.cells}`,

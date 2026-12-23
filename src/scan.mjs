@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync, statSync, appendFileSync } from "node:fs";
 import { join, relative, resolve, isAbsolute } from "node:path";
 import { VERSION } from "./version.mjs";
+import { isGpt6, paramHits, paramAdvice, paramSources, saysSetNone, NOT_SEEN } from "./params.mjs";
 
 import { GUARD_URL, guardRequest, loadGuard } from "./guard.mjs";
 export { GUARD_URL, guardRequest, loadGuard };
@@ -57,6 +58,17 @@ const SKIP_DIRS = new Set([".git", "node_modules", "vendor", "dist", "build", ".
 const SKIP_FILES = new Set(["package-lock.json", "pnpm-lock.yaml", "yarn.lock", "poetry.lock", "uv.lock", "composer.lock", "Cargo.lock", "npm-shrinkwrap.json", "tsconfig.json"]);
 const MAX_BYTES = 1_000_000;
 
+// What Clearbar writes (results with their failed rows, decisions) is never the app's code: a walk that read it
+// would report its ids, and `switch` would rewrite a verdict the buyer paid for. Known names, or the file's own mark
+// for one saved under another name (--json). A file named as a target is still read.
+const OWN_NAME = /^clearbar-(?:result|labelled|labels.*)\.json$/i;
+const OWN_MARK = /"schema":\s*"clearbar\.|"cli":\s*"clearbar"/;
+function ownOutput(path, name) {
+  if (OWN_NAME.test(name)) return true;
+  if (!name.toLowerCase().endsWith(".json")) return false;
+  try { return statSync(path).size <= 20 * MAX_BYTES && OWN_MARK.test(readFileSync(path, "utf8")); } catch { return false; }
+}
+
 export function listFiles(root, targets = ["."]) {
   const files = [];
   const walk = (dir) => {
@@ -65,7 +77,7 @@ export function listFiles(root, targets = ["."]) {
     ents.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const e of ents) if (e.isFile()) {
       const low = e.name.toLowerCase();
-      if (SKIP_FILES.has(e.name) || low.endsWith(".min.js")) continue;
+      if (SKIP_FILES.has(e.name) || low.endsWith(".min.js") || ownOutput(join(dir, e.name), e.name)) continue;
       if (EXTS.some((x) => low.endsWith(x)) || (low.startsWith(".env") && (low.endsWith(".example") || low.endsWith(".sample")))) files.push(join(dir, e.name));
     }
     for (const e of ents) if (e.isDirectory() && !SKIP_DIRS.has(e.name) && !(e.name.startsWith(".") && e.name !== ".github")) walk(join(dir, e.name));
@@ -250,6 +262,25 @@ export function judge(guard, found, { today, task = "" }) {
   };
 }
 
+const atDefaultEffort = (j) => (j.alsoChange || []).some((m) => saysSetNone(m.lines, m.to));
+
+/** For the retiring ids whose replacement is a gpt-6 model: the lines, in the files that pin them, that pass a
+ *  setting the new model treats differently. One entry per target: { to, ids, lines }. */
+export function alsoChange(root, rows) {
+  const moves = new Map();
+  for (const r of rows) {
+    if (r.status !== "expiring" || !r.replacement || !isGpt6(r.replacement)) continue;
+    if (!moves.has(r.replacement)) moves.set(r.replacement, { to: r.replacement, ids: [], files: [] });
+    const m = moves.get(r.replacement);
+    m.ids.push(r.id);
+    m.files.push(...r.where.map((w) => w.slice(0, w.lastIndexOf(":"))));
+  }
+  return [...moves.values()].map(({ to, ids, files }) => ({ to, ids, lines: paramHits(root, files) }));
+}
+
+const NOT_ENOUGH = "Changing the model name is not enough";
+const noneFound = (ids) => `No tools, stop, temperature, top_p or logprobs found in the files that pin ${ids}. ${NOT_SEEN}`;
+
 // ---- 4. Output ----
 // A date only OpenRouter's list gives (a no_replacement row the vendor's page does not date) is printed as OpenRouter's, never as the vendor's shutdown.
 const orDate = (r) => r.noReplacement && r.dateBy !== "vendor";
@@ -309,6 +340,13 @@ export function textReport(j, { guard, files, today }) {
       else L.push(`      date not confirmed on a vendor page`);
     }
   }
+  for (const m of j.alsoChange || []) {
+    if (!m.lines.length) { L.push("", noneFound(m.ids.join(", "))); continue; }
+    L.push("", `${NOT_ENOUGH} (${m.ids.join(", ")} -> ${m.to}):`);
+    for (const a of paramAdvice(m.lines, m.to)) L.push(`  - ${a}`);
+    for (const u of paramSources(m.to)) L.push(`    ${u}`);
+    L.push(`  ${NOT_SEEN}`);
+  }
   if (ret.length) {
     L.push("", `Retired, no longer on the price list (${ret.length}):`);
     for (const r of ret) L.push(`  ${r.id}  at ${at(r.where)}`);
@@ -323,6 +361,7 @@ export function textReport(j, { guard, files, today }) {
     L.push("", moving
       ? `Before you move: is a cheaper model good enough for your task? Test the replacement against cheaper models on your own rows (key from OPENROUTER_API_KEY, a few cents to a dollar):`
       : `Is a cheaper model good enough for your task? Test against cheaper models on your own rows (key from OPENROUTER_API_KEY, a few cents to a dollar):`);
+    if (atDefaultEffort(j)) L.push(`These commands run gpt-6-luna at its default reasoning effort, medium. To test "none", add --effort none.`);
     const shownGroups = moving ? j.groups : j.groups.slice(0, 3);
     for (const g of shownGroups) {
       L.push("", moving ? `  ${g.ids.join(", ")} -> ${g.baseline}` : `  ${g.baseline}`);
@@ -390,9 +429,19 @@ export function githubReport(j, { guard, files, today, dataUrl }) {
       L.push(`| \`${r.id}\` | ${where} | ${status} | ${priceTxt(r.price)} | ${ev} |`);
     }
   }
+  for (const m of j.alsoChange || []) {
+    const ids = m.ids.map((i) => "`" + i + "`").join(", ");
+    if (!m.lines.length) { L.push("", noneFound(ids)); continue; }
+    L.push("", `### ${NOT_ENOUGH}: ${ids} → \`${m.to}\``, "");
+    for (const a of paramAdvice(m.lines, m.to, { md: true })) L.push(`- ${a}`);
+    const src = paramSources(m.to);
+    if (src.length) L.push("", `OpenAI's pages: ${src.map((u, i) => `[${["model page", "API reference", "migration guide"][i]}](${u})`).join(", ")}. ${NOT_SEEN}`);
+    else L.push("", NOT_SEEN);
+  }
   if (j.groups.length) {
     L.push("", j.groups[0].why === "replacement" ? "### Before you move: is a cheaper model good enough for your task?" : "### Is a cheaper model good enough for your task?", "");
     L.push(`Run it on your own rows with your own key (\`OPENROUTER_API_KEY\`), on your machine. [How](${REPO}?utm_source=action&utm_campaign=guard)`, "");
+    if (atDefaultEffort(j)) L.push(`These commands run gpt-6-luna at its default reasoning effort, medium. To test "none", add --effort none.`, "");
     for (const g of j.groups) {
       L.push(`${g.ids.map((i) => "`" + i + "`").join(", ")} → \`${g.baseline}\``, "");
       const ll = groupLogsLine(g);
@@ -423,6 +472,7 @@ export function jsonReport(j, { guard, files, today }) {
     schema: "clearbar.scan.v1", today, guard_data: guard.price_list.date, files, counts: j.counts,
     ids: j.rows.map((r) => ({ id: r.id, status: r.status, shutdown: r.exp, days_left: r.days, replacement: r.replacement, replacement_id: r.replacementId, ...(namesNone(r) ? { vendor_names_no_replacement: true } : {}), ...(r.pointsTo ? { vendor_points_to: r.pointsTo } : {}), ...(r.noVendorPage ? { no_vendor_page: true } : {}), ...(orDate(r) ? { date_by: "openrouter" } : {}), ...(r.noReplacement || r.dateNote ? { note: r.noReplacement || r.dateNote } : {}), source_url: r.sourceUrl, where: r.where })),
     commands: j.groups.map((g) => ({ ids: g.ids, baseline: g.baseline, logs: groupLogsLine(g), run: groupRunLines(g)[0], runs: groupRunLines(g), try: groupExampleLine(g) })),
+    ...(j.alsoChange && j.alsoChange.length ? { also_change: j.alsoChange.map((m) => ({ to: m.to, ids: m.ids, lines: m.lines, advice: paramAdvice(m.lines, m.to), sources: paramSources(m.to), note: NOT_SEEN })) } : {}),
   }, null, 2);
 }
 
@@ -467,6 +517,7 @@ export async function scan(args, { out = (s) => process.stdout.write(s + "\n"), 
   const found = findIds(root, files, makeResolver(guard));
   const task = args.task && args.task !== true ? String(args.task).trim().toLowerCase() : "";
   const j = judge(guard, found, { today, task });
+  j.alsoChange = alsoChange(root, j.rows);
   const ctx = { guard, files: files.length, today, dataUrl: src };
   if (format === "json") out(jsonReport(j, ctx));
   else if (format === "text") out(textReport(j, ctx));

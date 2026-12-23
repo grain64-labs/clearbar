@@ -89,7 +89,7 @@ async function runAction(inputs, { mode = "ok", seedFiles = {}, ws: reuse = null
     writeFileSync(ev, JSON.stringify(event.payload));
     Object.assign(base, { GITHUB_EVENT_NAME: event.name, GITHUB_EVENT_PATH: ev, GITHUB_SHA: event.payload.after });
   }
-  const inp = { data: "", prompt: "", logs: "", labels: "", baseline: "", candidates: "auto", bar: "0.9", margin: "0.05", bill: "", volume: "", "max-spend": "2", paths: ".", "open-pr": "true", fake: "true", "openrouter-api-key": OR_KEY, "github-token": GH_TOKEN, ...inputs };
+  const inp = { data: "", prompt: "", logs: "", labels: "", baseline: "", candidates: "auto", effort: "", bar: "0.9", margin: "0.05", bill: "", volume: "", "max-spend": "2", paths: ".", "open-pr": "true", fake: "true", "openrouter-api-key": OR_KEY, "github-token": GH_TOKEN, ...inputs };
   const [s0, s1, s2] = steps();
   // The run counts as one with a model call when the verdict step runs at all (fake or real: the same calls).
   const r0 = await sh(s0, { ...base, OPENROUTER_API_KEY: OR_KEY, CB_BASELINE: inp.baseline, CB_PATHS: inp.paths, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels }, ws);
@@ -98,7 +98,7 @@ async function runAction(inputs, { mode = "ok", seedFiles = {}, ws: reuse = null
     api.server.close();
     return { t, ws, origin, r0, r1: null, r2: null, calls: api.calls, outputs: o0, summary: readFileSync(files.summary, "utf8"), verdictRan: false };
   }
-  const r1 = await sh(s1, { ...base, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, CB_BASELINE: o0.baseline, CB_CANDIDATES: inp.candidates, CB_BAR: inp.bar, CB_MARGIN: inp.margin, CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_MAX_SPEND: inp["max-spend"], CB_FAKE: inp.fake, CB_KEY: inp["openrouter-api-key"] }, ws);
+  const r1 = await sh(s1, { ...base, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, CB_BASELINE: o0.baseline, CB_CANDIDATES: inp.candidates, CB_EFFORT: inp.effort, CB_BAR: inp.bar, CB_MARGIN: inp.margin, CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_MAX_SPEND: inp["max-spend"], CB_FAKE: inp.fake, CB_KEY: inp["openrouter-api-key"] }, ws);
   const o1 = Object.fromEntries(readFileSync(files.out, "utf8").trim().split("\n").filter(Boolean).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
   const r2 = r1.status === 0 && o1.result
     ? await sh(s2, { ...base, OPENROUTER_API_KEY: OR_KEY, CB_DIR: o1.dir, CB_RESULT: o1.result, CB_PATHS: inp.paths, CB_OPEN_PR: inp["open-pr"], CB_BILL: inp.bill, CB_VOLUME: inp.volume, CB_DATA: inp.data, CB_PROMPT: inp.prompt, CB_LOGS: inp.logs, CB_LABELS: inp.labels, CB_BASELINE_INPUT: inp.baseline, GITHUB_TOKEN: inp["github-token"] }, ws)

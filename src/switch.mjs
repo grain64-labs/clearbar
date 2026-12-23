@@ -3,13 +3,15 @@
 // token rules), swaps it for the winner, and writes the pull request body, the job summary and a patch. With --open-pr
 // (the GitHub Action) it commits on a branch, pushes, and opens or updates the pull request with GITHUB_TOKEN.
 // No OpenRouter key is read here; GITHUB_TOKEN goes only into the GitHub API's Authorization header.
+import { effortLine } from "./effort.mjs";
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync } from "node:fs";
-import { resolve, relative, join } from "node:path";
+import { resolve, relative, join, dirname } from "node:path";
 import { spawnSync } from "node:child_process";
 import { listFiles, TOKEN, CONFIG, modelContext } from "./scan.mjs";
 import { summarize, pairedLine, pc, usd, money, dollars, parseBill, parseVolume } from "./verdict.mjs";
 import { pricesOf } from "./price-note.mjs";
 import { decisionsLine } from "./agreement.mjs";
+import { isGpt6, paramHits, paramAdvice, paramSources, saysSetNone, NOT_SEEN } from "./params.mjs";
 
 export class SwitchError extends Error {}
 
@@ -145,6 +147,7 @@ function meta(result, simulated, env, kind = "pr") {
   const L = [];
   L.push(`Rows: \`${result.dataset.file || result.dataset.name}\`, ${result.dataset.rows} rows · bar ${pc(result.threshold)} · tolerance ${Math.round((result.margin ?? 0.05) * 1000) / 10} points · retries ${result.retries} · ${result.price_snapshot_at ? pricesOf(result) : "costs as the file wrote them"} · run cost ${usd(result.run_cost_usd)}`);
   if (result.mode === "labelled" && result.mode_note) L.push("", `Scored from your decisions: ${result.mode_note}`);
+  if (result.effort) L.push("", effortLine(result.effort, { md: true }));
   const link = runLink(env);
   // an agreement run has no failed rows; "Do not merge" only where there is something to merge.
   const what = kind === "agreement" ? "every row where a model differs, every model" : "every failed row, every model";
@@ -153,11 +156,37 @@ function meta(result, simulated, env, kind = "pr") {
   return L;
 }
 
+/** A move onto a gpt-6 model from another family changes more than the name. null when that is not this move;
+ *  else { lines } = the settings found in the files that pin the baseline. */
+export function moveCheck(repo, baseline, pick, pins) {
+  if (!pick || !isGpt6(pick) || isGpt6(baseline)) return null;
+  return { lines: paramHits(repo, pins.map((x) => x.file).filter((f) => !WORKFLOW.test(f))) };
+}
+const UNSAFE = "Not safe to merge as it is";
+/** The effort level the picked model was measured at, when the run set one for it. */
+const effortOf = (result, pick) => (result.effort && result.effort.models.includes(pick) ? result.effort.level : null);
+
+/** What the model id swap leaves to the reader, at the top of the PR and the job summary. */
+function checkBlock(check, pick, level) {
+  // the swap changes the id only: results measured at a set effort need the app to set it too.
+  const set = level ? [`The figures here were measured with reasoning effort "${level}". This pull request changes only the model name: set \`reasoning_effort: "${level}"\` where you call \`${pick}\`, or these results do not apply.`, ""] : [];
+  const clean = check && !check.lines.length ? [`No \`tools\`, \`stop\`, \`temperature\`, \`top_p\` or \`logprobs\` found in the files that pin the old id. ${NOT_SEEN}`, ""] : [];
+  if (!check || !check.lines.length) return [...(level ? [`### ${UNSAFE}`, "", ...set] : []), ...clean];
+  const L = [`### ${UNSAFE}`, "", `This changes only the model name. These lines also need a look before \`${pick}\` can take over:`, ""];
+  for (const a of paramAdvice(check.lines, pick, { md: true })) L.push(`- ${a}`);
+  if (level) L.push("", set[0]);
+  else if (saysSetNone(check.lines, pick)) L.push("", "The figures here were measured at the default effort, medium. To measure `none`, set the Action's `effort` input to `none`.");
+  const src = paramSources(pick);
+  L.push("", `${src.length ? `OpenAI's pages: ${src.map((u, i) => `[${["model page", "API reference", "migration guide"][i]}](${u})`).join(", ")}. These are OpenAI's limits for its own API; calls through another provider were not checked. ` : ""}${NOT_SEEN}`, "");
+  return L;
+}
+
 /** The pull request: { title, body }. */
-export function prText(result, sum, d, pins, { simulated = false, env = {}, baselineSet = false } = {}) {
+export function prText(result, sum, d, pins, { simulated = false, env = {}, baselineSet = false, check = null } = {}) {
   const b = sum.base, p = result.models.find((m) => m.model === d.pick);
   const L = [];
   const title = d.action === "move" ? `Move off ${result.baseline} (no longer on OpenRouter) to ${d.pick}` : `Switch ${result.baseline} to ${d.pick}: ${pc(result.verdict.saving_pct)} less per successful task`;
+  L.push(...checkBlock(check, d.pick, effortOf(result, d.pick)));
   if (d.action === "move") {
     L.push(`**\`${result.baseline}\` is no longer on the OpenRouter list.** \`${d.pick}\` is the cheapest candidate that passed your rows at the bar and is shown to be as good. Its cost per successful task, retries counted, is ${usd(p.cost_per_success)} (\`${result.baseline}\` was ${usd(b.cost_per_success)} at its last listed price, no longer on offer).`);
   } else {
@@ -183,11 +212,11 @@ export function prText(result, sum, d, pins, { simulated = false, env = {}, base
   L.push("---", `Opened by the [Clearbar](${DOCS}) Action in your own workflow, with your own OpenRouter key. Merging it starts no new run: the next one, on its schedule, tests from \`${d.pick}\`. Review the failed rows above before you merge.`);
   // the push that merges this is recognised by this line (kept by a squash that uses the PR text).
   L.push("", switchTrailer(result.baseline, d.pick, true));
-  return { title, body: L.join("\n") + "\n" };
+  return { title: (check && check.lines.length) || effortOf(result, d.pick) ? `${UNSAFE}: ${title}` : title, body: L.join("\n") + "\n" };
 }
 
 /** The job summary when no pull request is due (or as the first part when one is). */
-export function summaryText(result, sum, d, pins, { simulated = false, env = {}, pr = null } = {}) {
+export function summaryText(result, sum, d, pins, { simulated = false, env = {}, pr = null, check = null } = {}) {
   const L = ["## Clearbar: is a cheaper model safe to switch to?", ""];
   if (d.action === "none" && d.why === "agreement") {
     const lead = result.decisions_lead || "the leading candidate";
@@ -205,6 +234,7 @@ export function summaryText(result, sum, d, pins, { simulated = false, env = {},
     for (const u of sum.unsettled.slice(0, 3)) L.push(`Not settled: ${u.text}`, "");
   } else {
     L.push(`**${d.action === "move" ? `Move off \`${result.baseline}\` (no longer on OpenRouter) to \`${d.pick}\`` : `Switch \`${result.baseline}\` to \`${d.pick}\`: ${pc(result.verdict.saving_pct)} less per successful task, shown as good on your rows`}.**`, "");
+    L.push(...checkBlock(check, d.pick, effortOf(result, d.pick)));
     if (d.action === "switch") L.push(...moneyLines(sum), "");
     if (pr && pr.url) L.push(`Pull request: ${pr.url}${pr.updated ? " (updated)" : ""}`, "");
     else if (pr && pr.fallback) L.push(...pr.fallback, "");
@@ -285,14 +315,17 @@ export async function switchCommand(args, { env = {}, cwd = process.cwd(), out =
   const sum = result.mode === "agreement" ? { unsettled: [] } : summarize(result, { volume, bill });
   const d = decision(result, sum);
   const list = (v) => (v && v !== true ? String(v).split(/[\s,]+/).filter(Boolean) : []);
-  let pins = [], edits = new Map(), pr = null, text = null;
+  let pins = [], edits = new Map(), pr = null, text = null, check = null;
   if (d.action !== "none") {
-    ({ pins, edits } = findPins(repo, result.baseline, d.pick, { paths: list(args.paths).length ? list(args.paths) : ["."], exclude: list(args.exclude) }));
+    // The result file and the run's own rows, prompt and log are what the verdict was measured from: never edited.
+    const ran = (result.clearbar?.inputs || [result.dataset?.file]).filter(Boolean).map((p) => resolve(dirname(resultFile), p));
+    ({ pins, edits } = findPins(repo, result.baseline, d.pick, { paths: list(args.paths).length ? list(args.paths) : ["."], exclude: [...list(args.exclude), resultFile, ...ran] }));
     for (const [f, t] of edits) writeFileSync(f, t);
+    check = moveCheck(repo, result.baseline, d.pick, pins);
     if (edits.size) {
       const diff = spawnSync("git", ["diff", "--no-color", "--", ...[...edits.keys()].map((f) => relative(repo, f))], { cwd: repo, encoding: "utf8" });
       writeFileSync(join(outDir, "clearbar-switch.patch"), diff.status === 0 ? diff.stdout : "");
-      text = prText(result, sum, d, pins, { simulated, env, baselineSet: !!(args["workflow-baseline"] && args["workflow-baseline"] !== true) });
+      text = prText(result, sum, d, pins, { simulated, env, baselineSet: !!(args["workflow-baseline"] && args["workflow-baseline"] !== true), check });
       writeFileSync(join(outDir, "pr-body.md"), `# ${text.title}\n\n${text.body}`);
       if (args["open-pr"] === true || String(args["open-pr"]).toLowerCase() === "true") {
         const branch = `clearbar/switch-${slug(tail(result.baseline))}-to-${slug(tail(d.pick))}`;
@@ -302,7 +335,7 @@ export async function switchCommand(args, { env = {}, cwd = process.cwd(), out =
       }
     }
   }
-  const summary = summaryText(result, sum, d, pins, { simulated, env, pr });
+  const summary = summaryText(result, sum, d, pins, { simulated, env, pr, check });
   writeFileSync(join(outDir, "summary.md"), summary);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `verdict=${d.action === "none" ? (d.why === "agreement" ? "agreement" : "keep") : d.action}\npick=${d.pick || ""}\npull-request=${pr && pr.url ? pr.url : ""}\nchanged=${pins.filter((x) => x.to).length}\n`);

@@ -11,7 +11,7 @@
 // On rows where every model agreed, all are right or all wrong together, so they never enter the paired test's
 // discordant counts: the "taken as right" assumption there does not move the non-inferiority result.
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
-import { resolve, join, basename } from "node:path";
+import { resolve, join, basename, dirname, relative } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 /** The decisions for the bundled log (`run --logs --example`), from BANKING77's own labels. */
@@ -150,6 +150,7 @@ export function labelledResult(result, labels) {
     run_cost_usd: result.run_cost_usd,
     ...(result.baseline_price_source ? { baseline_price_source: result.baseline_price_source, baseline_price_date: result.baseline_price_date, baseline_price_note: result.baseline_price_note } : {}),
     ...(result.judge ? { judge: result.judge } : {}),
+    ...(result.effort ? { effort: result.effort } : {}),
     mode: "labelled",
     mode_line: `${decisions.size} decision${decisions.size === 1 ? "" : "s"}; your current model wrong on ${flips}`,
     mode_note: `Scored from your decisions on ${decisions.size} row${decisions.size === 1 ? "" : "s"} where answers differed (your current model was wrong on ${flips}). Rows with no decision take your current model's answer as right (how: ${DOCS_URL}#rescore).`,
@@ -207,7 +208,9 @@ export function rescore(args, { out = (s) => process.stdout.write(s + "\n"), err
   const sum = summarize(labelled, { volume, bill });
   const simulated = !!(result.clearbar && result.clearbar.simulated);
   const files = { html: String(args.report && args.report !== true ? args.report : "clearbar-labelled-report.html"), json: String(args.json && args.json !== true ? args.json : "clearbar-labelled.json") };
-  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.jsonl" : labelsFile, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
+  // the run's input files, re-based on where this result is written, so `switch` leaves them as they are.
+  const inputs = (result.clearbar?.inputs || []).map((p) => relative(dirname(resolve(cwd, files.json)), resolve(dirname(resolve(cwd, resultFile)), p)));
+  const json = { ...labelled, clearbar: { cli: "clearbar", simulated, inputs, from: resultFile, labels_file: args.example ? "examples/logs-200.labels.jsonl" : labelsFile, volume_per_month: volume, monthly: sum.monthly, bill: sum.bill, unsettled: sum.unsettled, ...(sum.gone ? { baseline_gone: { model: sum.gone.model, cheapest_passing: sum.gone.pick ? sum.gone.pick.model : null, shown_as_good: sum.gone.matched } } : {}) } };
   writeFileSync(resolve(cwd, files.json), JSON.stringify(json, null, 2) + "\n");
   writeFileSync(resolve(cwd, files.html), html(labelled, sum, { simulated, billHint: true, shareFile: files.json, modeNote: labelled.mode_note + (labelled.not_scored_line ? ` ${labelled.not_scored_line}.` : "") }));
   out(`MODE: labelled (${labelled.mode_line})\n`);

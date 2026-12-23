@@ -46,6 +46,9 @@ const HELP = `clearbar ${VERSION}: is a cheaper model safe to switch to, on your
       --baseline    the OpenRouter model id you use today, e.g. openai/gpt-6.1-sol
       --candidates  auto (default: up to 6 cheaper current text models from the live list,
                     each printed with its reason), id,id,... or both (openai/gpt-6.1-sol,auto)
+      --effort      ask candidates for a reasoning effort (none, minimal, low, medium, high, xhigh, max),
+                    e.g. --effort none. Sent only to candidates whose OpenRouter listing names the level;
+                    your current model is never changed. The result says which models got it.
       --bar         pass rate a model must reach, 0-1 (default 0.9)
       --margin      how much worse than the baseline still counts as the same, 0-0.5 (default 0.05)
       --bill        what this task costs you a month today, e.g. 500/mo, for the saving on it
@@ -143,7 +146,7 @@ const COMMON = ["help", "version"];
 export const FLAGS = {
   scan: ["format", "guard", "today", "task", "fail-on-retired", "fail-on-unlisted", "fail-within"],
   demo: ["dataset", "bill", "volume", "report"],
-  run: ["data", "prompt", "baseline", "candidates", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report", "out"],
+  run: ["data", "prompt", "baseline", "candidates", "effort", "bar", "margin", "bill", "volume", "max-spend", "max-tokens", "concurrency", "fake", "example", "title", "logs", "judge", "guard", "json", "report", "out"],
   rescore: ["labels", "result", "bill", "volume", "json", "report", "example"],
   switch: ["result", "repo", "out", "paths", "exclude", "open-pr", "base", "bill", "volume", "workflow-baseline"],
   precheck: ["baseline", "repo", "out", "paths", "exclude", "logs"],

@@ -3,6 +3,7 @@
 // for `clearbar rescore`). With no script the page still reads in full; the choices simply do not show.
 // It says how often each candidate gives the same answer as the logged model and lists the rows where any differs.
 // It never claims a candidate is as good or names a switch: that needs decisions on those rows (mode "labelled").
+import { effortLine } from "./effort.mjs";
 import { pricesOf, baselinePriceWords } from "./price-note.mjs";
 import { nextStep, rescoreCommand, agreementShareLine } from "./agreement.mjs";
 import { pc, usd, DOCS_URL, TEAM_WATCH_URL } from "./verdict.mjs";
@@ -102,7 +103,7 @@ ${d.answers.filter((a) => !a.agrees && (a.outcome === "wrong" || !a.outcome)).ma
 <p class="meta">${result.dataset.rows} logged row${result.dataset.rows === 1 ? "" : "s"} · your current model <code>${esc(result.baseline)}</code> (not called again: its answers come from the log) · bar ${pc(result.threshold)} · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · ${pricesOf(result, esc)} · run cost ${usd(result.run_cost_usd)}</p>
 ${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was called and nothing was spent. The numbers show the method, not a real model.</div>` : ""}
 ${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}
-<div class="mode"><b>Mode: agreement.</b> ${esc(result.mode_note)}${result.judge ? ` Free-text replies were graded by <code>${esc(result.judge.model)}</code> ("same answer as the logged reply?"), after it passed a check: ${result.judge.calibration.agree} of ${result.judge.calibration.n} right on replies set against themselves (must be "same") and against other rows' replies (must be "differs"). The check shows it tells same from different; it does not prove it catches every small difference.` : ""}</div>
+${result.effort ? `<p class="meta">${esc(effortLine(result.effort))}</p>\n` : ""}<div class="mode"><b>Mode: agreement.</b> ${esc(result.mode_note)}${result.judge ? ` Free-text replies were graded by <code>${esc(result.judge.model)}</code> ("same answer as the logged reply?"), after it passed a check: ${result.judge.calibration.agree} of ${result.judge.calibration.n} right on replies set against themselves (must be "same") and against other rows' replies (must be "differs"). The check shows it tells same from different; it does not prove it catches every small difference.` : ""}</div>
 ${box}
 <h2>Every candidate on the same logged rows</h2>
 <table><thead><tr><th>Model</th><th>Same answer</th><th>Agreement</th><th>Rows that differ</th><th>$ per 1k tasks</th><th>Tries per task</th></tr></thead><tbody>

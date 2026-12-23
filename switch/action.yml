@@ -30,6 +30,10 @@ inputs:
     description: auto (up to 6 cheaper current models), or ids separated by commas, or both.
     required: false
     default: "auto"
+  effort:
+    description: Reasoning effort to ask of the candidates that list it (none, minimal, low, medium, high, xhigh, max). Empty leaves each model at its default.
+    required: false
+    default: ""
   bar:
     description: Pass rate a model must reach, 0 to 1.
     required: false
@@ -116,6 +120,7 @@ runs:
         CB_LABELS: ${{ inputs.labels }}
         CB_BASELINE: ${{ steps.precheck.outputs.baseline }}
         CB_CANDIDATES: ${{ inputs.candidates }}
+        CB_EFFORT: ${{ inputs.effort }}
         CB_BAR: ${{ inputs.bar }}
         CB_MARGIN: ${{ inputs.margin }}
         CB_BILL: ${{ inputs.bill }}
@@ -145,6 +150,7 @@ runs:
         fi
         if [ -n "${CB_BASELINE:-}" ]; then args+=(--baseline "$CB_BASELINE"); fi
         if [ -n "${CB_BILL:-}" ]; then args+=(--bill "$CB_BILL"); fi
+        if [ -n "${CB_EFFORT:-}" ]; then args+=(--effort "$CB_EFFORT"); fi
         if [ -n "${CB_VOLUME:-}" ]; then args+=(--volume "$CB_VOLUME"); fi
         if [ "${CB_FAKE:-false}" = "true" ]; then args+=(--fake); fi
         cd "$out"

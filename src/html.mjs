@@ -1,5 +1,6 @@
 // clearbar-report.html: one self-contained file (no script, no external request) a buyer can open, keep
 // or send to a colleague. Every number comes from the engine's result and summarize().
+import { effortLine } from "./effort.mjs";
 import { pricesOf } from "./price-note.mjs";
 import { pairedLine, pc, usd, money, dollars, DOCS_URL, goneLines, costUnit, BILL_HINT, shareLine, TEAM_WATCH_URL } from "./verdict.mjs";
 
@@ -71,6 +72,7 @@ ${sum.monthly ? `<p>At ${sum.monthly.volume.toLocaleString("en-US")} tasks a mon
 <title>Clearbar verdict: ${esc(result.title)}</title><style>${CSS}</style></head><body><main>
 <h1>Clearbar verdict: ${esc(result.title)}</h1>
 <p class="meta">${result.dataset.rows} rows · bar ${pc(result.threshold)} · tolerance ${Math.round((result.margin ?? 0.05) * 1000) / 10} points · retries ${result.retries} · run ${esc(String(result.ran_at).slice(0, 16).replace("T", " "))} UTC · ${result.price_snapshot_at ? pricesOf(result, esc) : "costs as your file wrote them"} · run cost ${usd(result.run_cost_usd)}</p>
+${result.effort ? `<p class="meta">${esc(effortLine(result.effort))}</p>` : ""}
 ${simulated ? `<div class="sim"><b>Simulated run (--fake).</b> No model was called and nothing was spent. The numbers show the method, not a real model.</div>` : ""}
 ${modeNote ? `<div class="sim"><b>Mode: labelled.</b> ${esc(modeNote)}</div>` : ""}
 ${result.capped ? `<div class="sim"><b>Stopped at the spend cap.</b> Not every row ran; run again with a higher --max-spend to finish (finished calls are reused).</div>` : ""}

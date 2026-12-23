@@ -104,7 +104,7 @@ export function switchTrailers(repo, ev, before, after) {
   if (!out.length) for (const m of msgs.join("\n").matchAll(TITLE_RE)) add(m[1] || m[3], m[2] || m[4]);
   return out;
 }
-const TITLE_RE = /^(?:Switch (\S+) to (\S+): \d+(?:\.\d+)?% less per successful task|Move off (\S+) \(no longer on OpenRouter\) to (\S+?))(?: \(#\d+\))?\s*$/gm;
+const TITLE_RE = /^(?:Not safe to merge as it is: )?(?:Switch (\S+) to (\S+): \d+(?:\.\d+)?% less per successful task|Move off (\S+) \(no longer on OpenRouter\) to (\S+?))(?: \(#\d+\))?\s*$/gm;
 
 /**
  * a push that changed exactly two model ids, rows untouched, with no Clearbar-Switch: line and a squash-merge

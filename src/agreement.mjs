@@ -3,6 +3,7 @@
 // result is rewritten to mode "agreement": per candidate, how often it agrees (paired, with a 95% lower bound) and the
 // rows where it differs. It never says "not worse", never names a switch and never prices a saving on the bill: those
 // come only in mode "labelled", after every disagreement row has a decision.
+import { effortLine } from "./effort.mjs";
 import { pricesOf } from "./price-note.mjs";
 import { pc, usd, DOCS_URL } from "./verdict.mjs";
 import { minRowsToMatch } from "../lib/stats.mjs";
@@ -135,6 +136,7 @@ export function agreementTerminal(result, { simulated = false, files = null, bil
   if (simulated) L.push("SIMULATED RUN (--fake): no model was called and nothing was spent. The numbers show the method, not a real model.", "");
   L.push(`${result.title}: ${result.dataset.rows} logged row${result.dataset.rows === 1 ? "" : "s"}, bar ${pc(result.threshold)}, retries ${result.retries}`);
   L.push(`${pricesOf(result)}, run ${String(result.ran_at).slice(0, 10)}, run cost ${usd(result.run_cost_usd)} (your current model was not called: its answers come from the log)${result.capped ? "  (STOPPED AT THE SPEND CAP: not every row ran)" : ""}`);
+  if (result.effort) L.push(effortLine(result.effort));
   L.push("", `MODE: agreement. ${result.mode_note}`);
   if (result.judge) L.push(`Free-text replies graded by ${result.judge.model} ("same answer as the logged reply?"), after it passed a check: ${result.judge.calibration.agree} of ${result.judge.calibration.n} right on replies set against themselves and against other rows' replies.`);
   L.push("");
